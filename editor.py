@@ -98,7 +98,9 @@ def _frame(source, size, mode, form):
         mask = Image.new("L", size, 255)
         mask.paste(0, (x, y, x + image.width, y + image.height))
         # Feather the outer edge only. Do not resample the protected center.
-        masked = mask.filter(ImageFilter.GaussianBlur(4))
+        masked = mask.filter(
+            ImageFilter.GaussianBlur(4 + _number(form, "editorFeather", 0, 0, 1) * 12)
+        )
         return frame, ImageChops.darker(mask, masked)
     frame = ImageOps.fit(source, size, Image.Resampling.LANCZOS)
     if mode == "paint":

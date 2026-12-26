@@ -134,6 +134,7 @@ async def monitor():
                         j.get("file")
                         and j.get("model") != "local-edit"
                         and not j.get("tags")
+                        and ops.settings().get("autotag")
                     ):
                         asyncio.create_task(autotag(j))
                 records.put(j)
@@ -592,7 +593,7 @@ async def page(req):
 
 
 app = web.Application(
-    client_max_size=65 * 1024**2, middlewares=[local, json_errors]
+    client_max_size=1024**4, middlewares=[local, json_errors]
 )
 app.cleanup_ctx.append(session)
 library_ext.install(app, jobs)

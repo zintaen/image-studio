@@ -161,6 +161,7 @@
       choose(page,t("Ngôn ngữ"),"language",[["vi","Tiếng Việt"],["en","English"]],t("Đổi giao diện giữa tiếng Việt và English."));
       choose(page,t("Giao diện"),"appearance",[["system",t("Theo macOS")],["light",t("Sáng")],["dark",t("Tối")]],t("Đổi màu tự động theo hệ thống."));
       choose(page,t("AI viết mô tả"),"provider",[["apple","Apple Intelligence"],["lmstudio","LM Studio"],["ollama","Ollama"]],t("Dùng AI trên máy. LM Studio (1234) và Ollama (11434) cần máy chủ cục bộ và chọn model đầu tiên."));
+      choose(page,t("Tự gắn thẻ khi tạo xong"),"autotag",yesNo,t("Dùng Vision trên máy để gợi ý thẻ cho ảnh mới. Ảnh đã có thẻ không bị ghi đè."));
       choose(page,t("Thông báo khi hoàn tất"),"notifications",yesNo,t("Cho phép trong Cài đặt hệ thống của macOS."));
       choose(page,t("Âm báo"),"sound",yesNo,t("Phát âm báo hệ thống khi có ảnh mới."));
       page.append(node("p",t("⌘ ↵  Tạo ảnh     ·     Space  Xem nhanh     ·     ← →  Đổi ảnh     ·     ⌘ ⌫  Xóa ảnh")));
@@ -192,7 +193,17 @@
     tab(t("Dữ liệu"),page=>{
       page.append(node("p",t("Sao lưu cơ sở dữ liệu và danh mục model trong thư mục backup của dự án. Ảnh và trọng số cần sao lưu riêng.")),
         button(t("Sao lưu ngay"),async()=>say(t("Đã tạo backup/")+(await api("/maintain/snapshot",{})).name)),
-        button(t("Sao lưu thư viện"),async()=>say(t("Đã tạo backup/")+(await api("/maintain/library",{})).name)),
+        button(t("Sao lưu thư viện"),async()=>say(t("Đã tạo backup/")+(await api("/maintain/library",{})).name)));
+      const restore=document.createElement("input");restore.type="file";restore.accept=".zip,application/zip";restore.hidden=true;
+      restore.onchange=safe(async()=>{
+        const f=restore.files[0];restore.value="";if(!f)return;
+        if(!confirm(t("Nhập thư viện từ bản sao lưu? Ảnh và mục lịch sử trong tệp sẽ được thêm vào thư viện hiện tại.")))return;
+        const r=await fetch("/maintain/restore",{method:"POST",headers:{"Content-Type":"application/zip"},body:f});
+        if(!r.ok)throw new Error(tDeep((await r.text()).slice(0,200)));
+        const d=await r.json();
+        say(t("Đã khôi phục ")+d.restored+t(" mục lịch sử, ")+d.images+t(" ảnh mới."));refresh();
+      });
+      page.append(restore,button(t("Khôi phục thư viện"),()=>restore.click()),
         button(t("Xuất cài đặt"),async()=>saveFile("image-studio-settings.json",{settings:options,favorites:(await api("/notebook")).filter(x=>x.saved).map(x=>x.text)})));
       const file=document.createElement("input");file.type="file";file.accept="application/json";file.hidden=true;
       file.onchange=safe(async()=>{const f=file.files[0];if(!f)return;if(f.size>4e6)throw Error(t("Tệp quá lớn."));

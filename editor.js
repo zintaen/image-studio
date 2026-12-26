@@ -34,11 +34,11 @@
           <button type="button" id="undoStroke">${t("Hoàn tác")}</button>
           <button type="button" id="clearMask">${t("Xóa vùng tô")}</button>
         </div>
-        <div class="row">
-          <label for="feather">${t("Độ mềm mép")}</label>
-          <input type="range" id="feather" min="0" max="100" value="0">
-          <output></output>
-        </div>
+      </div>
+      <div class="row" id="featherTools">
+        <label for="feather">${t("Độ mềm mép")}</label>
+        <input type="range" id="feather" min="0" max="100" value="0">
+        <output></output>
       </div>
       <label class="editorSlider" id="extendTools">
         ${t("Ảnh bên trong")} <input type="range" id="frameScale" min="35" max="95" value="75">
@@ -236,6 +236,7 @@
       b.setAttribute("aria-pressed", String(mode === b.dataset.region)),
     );
     $("#paintTools").hidden = mode !== "paint";
+    $("#featherTools").hidden = mode === "plain";
     $("#extendTools").hidden = $("#frameTools").hidden = mode !== "extend";
     $("#editSurface").hidden =
       mode === "plain" && strength.value === "100" && qwen();
@@ -427,6 +428,7 @@
       data.set("editorScale", String(+scale.value / 100));
       data.set("editorX", String(+frameX.value / 100));
       data.set("editorY", String(+frameY.value / 100));
+      data.set("editorFeather", String(+feather.value / 100));
     }
     if (mode === "paint") {
       let maskCanvas = canvas;

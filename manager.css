@@ -324,3 +324,53 @@
     grid-template-columns: 1fr;
   }
 }
+.assetGroup {
+  margin: 18px 0 4px;
+}
+.assetGroup h4 {
+  margin: 0 0 2px;
+  font-size: 14px;
+}
+.assetGroup small {
+  display: block;
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+.setupCard {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  background: var(--panel);
+}
+.setupCard h3 {
+  margin: 0 0 4px;
+}
+.setupCard > small {
+  display: block;
+  color: var(--dim);
+  margin-bottom: 10px;
+}
+.setupStep {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.setupStep strong {
+  font-size: 14px;
+  min-width: 0;
+}
+.setupStep small {
+  color: var(--dim);
+  flex: 1;
+}
+.setupStep button {
+  flex-shrink: 0;
+}
+.assetNote {
+  display: block;
+  color: var(--dim);
+  margin: -6px 0 10px;
+}

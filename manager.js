@@ -137,7 +137,10 @@
     render();
   }
   const assets = element("div", "", "assetList"),
-    partialList = element("div", "", "assetList");
+    partialList = element("div", "", "assetList"),
+    setupCard = element("div", "", "setupCard");
+  setupCard.hidden = true;
+  $(".managerGrid").before(setupCard);
   $(".diskCard").before(assets);
   $(".diskCard").after(partialList);
   $(".cost").textContent =
@@ -574,48 +577,154 @@
     window.dispatchEvent(new Event("modelchange"));
   }
   picker.onchange = () => choose(picker.value);
-  function drawAssets(partials) {
-    assets.replaceChildren(element("h3", "Thành phần bổ sung"));
-    for (const c of components) {
-      const card = element("div", "", "assetItem");
-      const row = element("div", "", "row"),
-        info = element("div");
-      info.append(
-        element("strong", c.name),
+  const PURPOSE = {
+    text_encoders: [
+      "Bộ mã hóa văn bản",
+      "Đọc mô tả và ảnh tham chiếu trước khi tạo ảnh. INT8 nhẹ hơn, BF16 đầy đủ hơn.",
+    ],
+    vae: [
+      "Bộ giải mã ảnh (VAE)",
+      "Chuyển kết quả trung gian thành ảnh hoàn chỉnh.",
+    ],
+    "loras-speed": [
+      "LoRA tốc độ",
+      "Cho chế độ Nhanh: ít bước lấy mẫu hơn, ảnh ra nhanh hơn.",
+    ],
+    "loras-style": [
+      "LoRA phong cách",
+      "Điều chỉnh phong cách ảnh. Chỉ dùng LoRA tương thích với model.",
+    ],
+  };
+  const groupOf = (c) =>
+    c.category === "loras"
+      ? c.id === "turbo"
+        ? "loras-speed"
+        : "loras-style"
+      : PURPOSE[c.category]
+        ? c.category
+        : "other";
+  function componentCard(c) {
+    const card = element("div", "", "assetItem");
+    const row = element("div", "", "row"),
+      info = element("div");
+    info.append(
+      element("strong", c.name),
+      element(
+        "small",
+        [
+          prettySize(c.bytes),
+          c.custom
+            ? c.arch
+            : c.category === "text_encoders"
+              ? "Encoder"
+              : "Qwen 2.1",
+          c.online ? c.location : tt(c.issue),
+        ].join(" · "),
+      ),
+    );
+    row.append(info);
+    if (!c.installed) {
+      row.append(
+        button("Cài", () => {
+          role.value = c.id;
+          changeSource("hf");
+          $(".importCard").scrollIntoView({ block: "center" });
+          add.focus({ preventScroll: true });
+        }),
+      );
+    } else
+      row.append(
         element(
           "small",
-          [
-            prettySize(c.bytes),
-            c.custom
-              ? c.arch
-              : c.category === "text_encoders"
-                ? "Encoder"
-                : "Qwen 2.1",
-            c.online ? c.location : tt(c.issue),
-          ].join(" · "),
+          c.online ? (c.verified ? "Đã xác minh" : "Có sẵn") : "Kiểm tra",
+          c.online ? "ok" : "issue",
         ),
       );
-      row.append(info);
-      if (!c.installed) {
-        row.append(
-          button("Cài", () => {
-            role.value = c.id;
-            changeSource("hf");
-            $(".importCard").scrollIntoView({ block: "center" });
-            add.focus({ preventScroll: true });
-          }),
-        );
-      } else
-        row.append(
-          element(
-            "small",
-            c.online ? (c.verified ? "Đã xác minh" : "Có sẵn") : "Kiểm tra",
-            c.online ? "ok" : "issue",
-          ),
-        );
-      card.append(row);
-      if (c.installed) storageTools(c, card, true);
-      assets.append(card);
+    card.append(row);
+    if (c.installed) storageTools(c, card, true);
+    return card;
+  }
+  function drawSetup() {
+    const online = (id) => !!component(id)?.online;
+    const sdReady = items.some((m) => m.online && isSD(m));
+    const steps = [];
+    if (!items.some((m) => m.online))
+      steps.push({
+        role: "model",
+        preset: "Q4_K_M",
+        name: "Model tạo ảnh · Q4_K_M",
+        size: "≈ 4,5 GB",
+        desc: "Bắt buộc. Trái tim của việc tạo ảnh.",
+      });
+    if (!sdReady && !online("INT8") && !online("BF16"))
+      steps.push({
+        role: "INT8",
+        name: "Bộ mã hóa văn bản · INT8",
+        size: "≈ 9,4 GB",
+        desc: "Bắt buộc. Bản nhẹ, đủ dùng.",
+      });
+    if (!sdReady && !online("vae"))
+      steps.push({
+        role: "vae",
+        name: "Bộ giải mã ảnh · VAE",
+        size: "≈ 0,7 GB",
+        desc: "Bắt buộc. Giải mã ảnh cuối cùng.",
+      });
+    if (!online("turbo"))
+      steps.push({
+        role: "turbo",
+        name: "LoRA Turbo · 8 bước",
+        size: "≈ 0,7 GB",
+        desc: "Tùy chọn. Cần cho chế độ Nhanh.",
+        optional: true,
+      });
+    setupCard.hidden = !steps.length;
+    if (!steps.length) return;
+    setupCard.replaceChildren(
+      element("h3", steps.every((s) => s.optional) ? "Gợi ý thêm" : "Thiết lập lần đầu"),
+      element(
+        "small",
+        "Studio cần các thành phần sau để tạo ảnh. Tải một lần, dùng mãi trên máy này.",
+      ),
+    );
+    for (const s of steps) {
+      const row = element("div", "", "setupStep");
+      row.append(
+        element("strong", s.name),
+        element("small", s.size + " · " + tt(s.desc)),
+      );
+      row.append(
+        button(s.optional ? "Tải thêm" : "Tải", () => {
+          role.value = s.role;
+          if (s.preset) preset.value = s.preset;
+          changeSource("hf");
+          $(".importCard").scrollIntoView({ block: "center" });
+          add.focus({ preventScroll: true });
+        }),
+      );
+      setupCard.append(row);
+    }
+  }
+  function drawAssets(partials) {
+    assets.replaceChildren(
+      element("h3", "Thành phần tạo ảnh"),
+      element(
+        "small",
+        "Các thành phần trên trang này phục vụ tạo ảnh. AI phỏng vấn và viết mô tả dùng trợ lý trong Cài đặt.",
+        "assetNote",
+      ),
+    );
+    const buckets = {};
+    for (const c of components) (buckets[groupOf(c)] ||= []).push(c);
+    const order = ["text_encoders", "vae", "loras-speed", "loras-style", "other"];
+    for (const key of order) {
+      const list = buckets[key];
+      if (!list?.length) continue;
+      const [title, desc] = PURPOSE[key] || ["Thành phần khác", ""];
+      const head = element("div", "", "assetGroup");
+      head.append(element("h4", title), element("small", desc));
+      assets.append(head);
+      for (const c of list) assets.append(componentCard(c));
     }
     partialList.replaceChildren();
     partialList.hidden = !partials.length;
@@ -712,6 +821,7 @@
         previous = signature;
         drawModels(first && !!items.find((x) => x.id === chosen)?.profileSaved);
         drawAssets(partials);
+        drawSetup();
         changeSourceWithoutReset();
         render();
       }

@@ -27,6 +27,7 @@ DEFAULTS = dict(
     appearance="system",
     provider="apple",
     language="vi",
+    autotag=True,
 )
 _bus = asyncio.Lock()
 _prompt_lock = asyncio.Lock()
@@ -80,6 +81,7 @@ def validate(values):
         and v["appearance"] in ("system", "light", "dark")
         and v["provider"] in ("apple", "lmstudio", "ollama")
         and v["language"] in ("vi", "en")
+        and type(v["autotag"]) is bool
     ):
         raise web.HTTPBadRequest(text="Kiểm tra dung lượng dự phòng và chế độ.")
     return v
@@ -337,27 +339,109 @@ def snapshot():
 
 
 def library_snapshot():
+    import tempfile
     import zipfile
 
     target = ROOT / "backup" / (
         "library-" + time.strftime("%Y%m%d-%H%M%S") + ".zip"
     )
     target.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as z:
-        z.write(ROOT / "studio.sqlite3", "studio.sqlite3")
-        for (data,) in records.db.execute("SELECT data FROM jobs"):
-            j = json.loads(data)
-            name = j.get("file", "")
-            if name and Path(name).name == name:
-                path = records.OUTPUT / name
-                if path.is_file() and not path.is_symlink():
-                    z.write(path, "images/" + name)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        db_copy = Path(tmp) / "studio.sqlite3"
+        with (
+            sqlite3.connect(ROOT / "studio.sqlite3") as src,
+            sqlite3.connect(db_copy) as dst,
+        ):
+            src.backup(dst)
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as z:
+            z.write(db_copy, "studio.sqlite3")
+            for (data,) in records.db.execute("SELECT data FROM jobs"):
+                j = json.loads(data)
+                name = j.get("file", "")
+                if name and Path(name).name == name:
+                    path = records.OUTPUT / name
+                    if path.is_file() and not path.is_symlink():
+                        z.write(path, "images/" + name)
     return target.name
+
+
+def library_restore(path):
+    import zipfile
+
+    work = ROOT / "backup" / ("restore-" + time.strftime("%Y%m%d-%H%M%S"))
+    work.mkdir(parents=True)
+    try:
+        with zipfile.ZipFile(path) as z:
+            if any(
+                n.startswith("/") or ".." in Path(n).parts
+                for n in z.namelist()
+            ):
+                raise ValueError("Tệp sao lưu không hợp lệ.")
+            if "studio.sqlite3" not in z.namelist():
+                raise ValueError("Tệp không phải bản sao lưu thư viện.")
+            z.extractall(work)
+        src = work / "studio.sqlite3"
+        with sqlite3.connect(src.as_uri() + "?mode=ro", uri=True) as s:
+            if s.execute("PRAGMA integrity_check").fetchone() != ("ok",):
+                raise ValueError("Bản sao lưu bị lỗi.")
+            jobs = s.execute("SELECT id,data FROM jobs").fetchall()
+            try:
+                notes = s.execute(
+                    "SELECT text,saved,touched FROM notebook"
+                ).fetchall()
+            except sqlite3.Error:
+                notes = []
+        copied = 0
+        images = work / "images"
+        if images.is_dir():
+            records.OUTPUT.mkdir(parents=True, exist_ok=True)
+            for f in images.iterdir():
+                dest = records.OUTPUT / f.name
+                if f.is_file() and f.name == Path(f.name).name and not dest.exists():
+                    shutil.copy2(f, dest)
+                    copied += 1
+        with records.db as db:
+            db.executemany(
+                "INSERT INTO jobs VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+                jobs,
+            )
+            if notes:
+                db.executemany(
+                    "INSERT INTO notebook(text,saved,touched) VALUES(?,?,?) "
+                    "ON CONFLICT(text) DO UPDATE SET "
+                    "saved=MAX(notebook.saved,excluded.saved),"
+                    "touched=MAX(notebook.touched,excluded.touched)",
+                    notes,
+                )
+        records.revision += 1
+        return {"restored": len(jobs), "images": copied}
+    except zipfile.BadZipFile:
+        raise ValueError("Tệp không phải bản sao lưu hợp lệ.")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 async def maintain(req):
     async with _bus:
         action = req.match_info["action"]
+        if action == "restore":
+            tmp = ROOT / "backup" / ("upload-" + time.strftime("%Y%m%d-%H%M%S") + ".zip")
+            tmp.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                with tmp.open("wb") as f:
+                    while chunk := await req.content.read(4 * 1024 * 1024):
+                        f.write(chunk)
+                return web.json_response(
+                    await asyncio.to_thread(library_restore, tmp)
+                )
+            except ValueError as e:
+                raise web.HTTPBadRequest(text=str(e))
+            except (OSError, sqlite3.Error):
+                raise web.HTTPConflict(
+                    text="Không khôi phục được bản sao lưu. Kiểm tra ổ đĩa."
+                )
+            finally:
+                tmp.unlink(missing_ok=True)
         if action == "snapshot":
             try:
                 return web.json_response({"name": await asyncio.to_thread(snapshot)})
@@ -382,4 +466,4 @@ def install(app):
         app.router.add_get(route, handler)
         app.router.add_post(route, handler)
     app.router.add_get("/diagnostics", diagnostics)
-    app.router.add_post("/maintain/{action:clean|snapshot|library}", maintain)
+    app.router.add_post("/maintain/{action:clean|snapshot|library|restore}", maintain)

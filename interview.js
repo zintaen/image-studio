@@ -20,6 +20,42 @@
       ],
     },
     {
+      key: "expression",
+      when: (a) => /portrait|person|people|face|người|chân dung/i.test(a.subject || ""),
+      ask: ["Biểu cảm hoặc tạo dáng?", "Expression or pose?"],
+      kind: "choice",
+      options: [
+        ["Tự tin", "confident"],
+        ["Cười tự nhiên", "natural smile"],
+        ["Trầm tư", "thoughtful"],
+        ["Kịch tính", "dramatic"],
+        ["Tự nhiên, không tạo dáng", "candid, unposed"],
+      ],
+    },
+    {
+      key: "activity",
+      when: (a) => /\bpet\b|dog|cat|puppy|kitten|thú/i.test(a.subject || ""),
+      ask: ["Thú cưng đang làm gì?", "What is the pet doing?"],
+      kind: "choice",
+      options: [
+        ["Đang chơi", "playing happily"],
+        ["Đang nghỉ", "resting"],
+        ["Ngồi nhìn ống kính", "sitting and looking at the camera"],
+        ["Đang chạy", "running"],
+      ],
+    },
+    {
+      key: "shot",
+      when: (a) => /product|still life|food|object|đồ vật|đồ ăn|sản phẩm/i.test(a.subject || ""),
+      ask: ["Góc chụp hoặc bố cục?", "Shot or composition?"],
+      kind: "choice",
+      options: [
+        ["Cận cảnh", "close-up macro"],
+        ["Đời thường", "lifestyle in use"],
+        ["Tối giản studio", "minimal studio"],
+      ],
+    },
+    {
       key: "style",
       ask: ["Phong cách bạn thích?", "Which style do you prefer?"],
       kind: "choice",
@@ -94,9 +130,10 @@
   dialog.id = "interviewSheet";
   document.body.append(dialog);
   const answers = {};
-  let index = 0,
+  let current = "subject",
     draft = "",
     polishing = false;
+  const flow = () => STEPS.filter((s) => !s.when || s.when(answers));
 
   function L(pair) {
     return window.studioLang() === "en" ? pair[1] : pair[0];
@@ -111,6 +148,9 @@
   function buildPrompt() {
     const parts = [];
     if (answers.subject) parts.push(answers.subject);
+    if (answers.expression) parts.push(answers.expression + " expression");
+    if (answers.activity) parts.push(answers.activity);
+    if (answers.shot) parts.push(answers.shot + " shot");
     if (answers.style) parts.push(answers.style);
     if (answers.setting) parts.push(answers.setting + " scene");
     if (answers.light) parts.push(answers.light + " lighting");
@@ -120,11 +160,19 @@
   }
 
   function render() {
-    const step = STEPS[index];
+    const steps = flow();
+    let pos = steps.findIndex((s) => s.key === current);
+    if (pos < 0) {
+      const order = STEPS.findIndex((s) => s.key === current);
+      const following = steps.find((s) => STEPS.indexOf(s) > order);
+      pos = following ? steps.indexOf(following) : steps.length - 1;
+      current = steps[pos].key;
+    }
+    const step = steps[pos];
     dialog.replaceChildren();
     const head = el("div", null, "sheetHeading");
     head.append(
-      el("h2", t("Phỏng vấn") + " · " + (index + 1) + "/" + STEPS.length),
+      el("h2", t("Phỏng vấn") + " · " + (pos + 1) + "/" + steps.length),
       (() => {
         const b = el("button", "×");
         b.type = "button";
@@ -134,7 +182,7 @@
       })(),
     );
     const progress = el("div", null, "interviewProgress");
-    progress.style.width = ((index + 1) / STEPS.length) * 100 + "%";
+    progress.style.width = ((pos + 1) / steps.length) * 100 + "%";
     const body = el("div", null, "interviewBody");
     body.append(el("p", L(step.ask), "interviewAsk"));
     if (step.hint) body.append(el("small", L(step.hint)));
@@ -186,11 +234,11 @@
     }
 
     const foot = el("div", null, "sheetTools");
-    if (index > 0) {
+    if (pos > 0) {
       const back = el("button", t("← Quay lại"), "ghost");
       back.type = "button";
       back.onclick = () => {
-        index--;
+        current = steps[pos - 1].key;
         draft = "";
         render();
       };
@@ -206,7 +254,8 @@
   }
 
   function next() {
-    const step = STEPS[index];
+    const steps = flow();
+    const step = steps.find((s) => s.key === current);
     const value = (draft || "").trim();
     if (step.kind === "ratio") {
       // answers.ratio already holds the form value.
@@ -217,7 +266,9 @@
       answers[step.key] = value;
     }
     draft = "";
-    if (++index >= STEPS.length) return review();
+    const pos = steps.findIndex((s) => s.key === current);
+    if (pos + 1 >= flow().length) return review();
+    current = flow()[pos + 1].key;
     render();
   }
 
@@ -285,7 +336,7 @@
 
   $("#interview").onclick = () => {
     for (const k of Object.keys(answers)) delete answers[k];
-    index = 0;
+    current = "subject";
     draft = "";
     render();
   };
