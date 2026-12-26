@@ -198,16 +198,18 @@
     syncReference();
     addExtras(files.slice(1));
   }
-  $("#upload").addEventListener(
-    "change",
-    (e) => acceptMany(e, [...e.target.files]),
-    true,
-  );
-  form.addEventListener(
-    "drop",
-    (e) => acceptMany(e, [...e.dataTransfer.files]),
-    true,
-  );
+  const uploadChange = $("#upload").onchange;
+  $("#upload").onchange = (e) => {
+    const files = [...e.target.files];
+    if (files.length >= 2) return acceptMany(e, files);
+    uploadChange?.call(e.target, e);
+  };
+  const dropReference = form.ondrop;
+  form.ondrop = (e) => {
+    const files = [...(e.dataTransfer?.files || [])];
+    if (files.length >= 2) return acceptMany(e, files);
+    dropReference?.call(form, e);
+  };
 
   function updateSlider(el) {
     el.parentNode.querySelector("output").textContent = el.value + "%";
@@ -388,20 +390,18 @@
     history = [];
     redraw();
   };
-  form.addEventListener(
-    "submit",
-    (e) => {
-      syncReference();
-      if (reference && mode === "paint" && !history.some((s) => !s.erase)) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        $("#editRegion").hidden = false;
-        $("#toggleRegion").setAttribute("aria-expanded", "true");
-        notify("Hãy tô vùng cần chỉnh trước khi tạo ảnh.");
-      }
-    },
-    true,
-  );
+  const submitJob = form.onsubmit;
+  form.onsubmit = async (e) => {
+    syncReference();
+    if (reference && mode === "paint" && !history.some((s) => !s.erase)) {
+      e.preventDefault();
+      $("#editRegion").hidden = false;
+      $("#toggleRegion").setAttribute("aria-expanded", "true");
+      notify("Hãy tô vùng cần chỉnh trước khi tạo ảnh.");
+      return;
+    }
+    return submitJob?.call(form, e);
+  };
   form.addEventListener("formdata", (e) => {
     syncReference();
     if (!reference) return;
