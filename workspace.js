@@ -10,7 +10,7 @@
   let options, notebook=[], panelID=0;
   async function api(path,body) {
     const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    if(!r.ok)throw new Error((await r.text()).slice(0,200));
+    if(!r.ok)throw new Error(t((await r.text()).slice(0,200)));
     return r.json();
   }
   function say(msg){
@@ -103,7 +103,7 @@
       suggestion.querySelector("p").textContent=data.text;
       $("#adopt").disabled=false;
       $("#adopt").onclick=()=>{if(text!==promptBox.value.trim()&&!confirm(t("Thay phần bạn vừa sửa bằng gợi ý này?")))return;update(data.text);suggestion.hidden=true};
-    }catch(e){suggestion.querySelector("p").textContent=e.message}
+    }catch(e){suggestion.querySelector("p").textContent=t(e.message)}
     finally{$("#improve").disabled=$("#translate").disabled=false}
   });
   $("#dismiss").onclick=()=>$("#suggestion").hidden=true;
@@ -189,6 +189,7 @@
     tab(t("Dữ liệu"),page=>{
       page.append(node("p",t("Sao lưu cơ sở dữ liệu và danh mục model trong thư mục backup của dự án. Ảnh và trọng số cần sao lưu riêng.")),
         button(t("Sao lưu ngay"),async()=>say(t("Đã tạo backup/")+(await api("/maintain/snapshot",{})).name)),
+        button(t("Sao lưu thư viện"),async()=>say(t("Đã tạo backup/")+(await api("/maintain/library",{})).name)),
         button(t("Xuất cài đặt"),async()=>saveFile("image-studio-settings.json",{settings:options,favorites:(await api("/notebook")).filter(x=>x.saved).map(x=>x.text)})));
       const file=document.createElement("input");file.type="file";file.accept="application/json";file.hidden=true;
       file.onchange=safe(async()=>{const f=file.files[0];if(!f)return;if(f.size>4e6)throw Error(t("Tệp quá lớn."));

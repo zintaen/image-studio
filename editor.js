@@ -101,7 +101,7 @@
             body: data,
           });
           if (!response.ok)
-            return notify((await response.text()).slice(0, 200));
+            return notify(t((await response.text()).slice(0, 200)));
           const job = await response.json();
           await refresh();
           openImage(job);

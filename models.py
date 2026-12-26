@@ -239,6 +239,7 @@ def initialize():
         if available(m) and not m.get("sha"):
             m["sha"] = records.digest(path)
     save()
+    reconnect()
 
 
 def reconnect():

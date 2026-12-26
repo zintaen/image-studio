@@ -233,7 +233,7 @@
       body,
       headers: { "Content-Type": type },
     });
-    if (!r.ok) throw Error((await r.text()).slice(0, 200));
+    if (!r.ok) throw Error(tt((await r.text()).slice(0, 200)));
     return r.json();
   }
   async function task(fn) {

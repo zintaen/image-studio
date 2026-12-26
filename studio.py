@@ -130,6 +130,12 @@ async def monitor():
                     last_finished = time.monotonic()
                     if j.get("metrics"):
                         j["metrics"]["duration"] = j.get("seconds", 0)
+                    if (
+                        j.get("file")
+                        and j.get("model") != "local-edit"
+                        and not j.get("tags")
+                    ):
+                        asyncio.create_task(autotag(j))
                 records.put(j)
             if (
                 release_pending
@@ -144,6 +150,24 @@ async def monitor():
         await asyncio.sleep(
             2 if any(j["status"] in active for j in jobs.values()) else 5
         )
+
+
+async def autotag(j):
+    try:
+        tags = await asyncio.to_thread(
+            editor.tag_file, records.OUTPUT / j["file"]
+        )
+        fresh = [
+            t
+            for t in tags
+            if isinstance(t, str) and t and len(t) <= 48
+        ]
+        merged = list(dict.fromkeys(j.get("tags", []) + fresh))[:24]
+        if merged != j.get("tags", []):
+            j["tags"] = merged
+            records.put(j)
+    except Exception:
+        logging.debug("Auto-tag failed for %s", j.get("id"))
 
 
 async def watch():

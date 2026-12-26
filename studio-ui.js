@@ -37,6 +37,7 @@ async function forecast() {
   info.textContent =
     (d.width ? d.width+" × "+d.height+" · " : "") +
     (d.seconds ? t("Khoảng ")+time(d.seconds)+t(" mỗi ảnh") : t("Chưa có số đo thời gian")) +
+    (window.studioLastSeconds ? t(" · Lần trước ")+time(window.studioLastSeconds) : "") +
     (d.warn ? t(" · Ổ đĩa sắp đầy, hãy giải phóng thêm chỗ.") : "");
 }
 window.addEventListener("modelchange", forecast);
@@ -57,7 +58,7 @@ $("#replay").onclick = async () => {
       method: "POST",
       body: new URLSearchParams({ replay: j.id }),
     });
-    if (!r.ok) return notify((await r.text()).slice(0, 180));
+    if (!r.ok) return notify(t((await r.text()).slice(0, 180)));
     selected = null;
     notify(t("Đã gửi lại cấu hình gốc, gồm seed và model"));
     await refresh();

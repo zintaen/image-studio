@@ -260,7 +260,7 @@
           body: JSON.stringify({ action: "improve", text: promptArea.value }),
         });
         if (r.ok) promptArea.value = (await r.json()).text;
-        else notify((await r.text()).slice(0, 160));
+        else notify(t((await r.text()).slice(0, 160)));
       } catch {
         notify(t("Mất kết nối. Vui lòng thử lại."));
       } finally {

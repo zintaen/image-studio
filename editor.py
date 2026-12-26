@@ -211,6 +211,10 @@ def _vision(action, photo):
         return json.loads(output.read_text())
 
 
+def tag_file(path):
+    return _vision("tag", _load(path))
+
+
 def _enhance(photo, action):
     if action in ("x2", "x4"):
         factor = int(action[1])

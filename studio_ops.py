@@ -336,14 +336,43 @@ def snapshot():
     return target.name
 
 
+def library_snapshot():
+    import zipfile
+
+    target = ROOT / "backup" / (
+        "library-" + time.strftime("%Y%m%d-%H%M%S") + ".zip"
+    )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as z:
+        z.write(ROOT / "studio.sqlite3", "studio.sqlite3")
+        for (data,) in records.db.execute("SELECT data FROM jobs"):
+            j = json.loads(data)
+            name = j.get("file", "")
+            if name and Path(name).name == name:
+                path = records.OUTPUT / name
+                if path.is_file() and not path.is_symlink():
+                    z.write(path, "images/" + name)
+    return target.name
+
+
 async def maintain(req):
     async with _bus:
-        if req.match_info["action"] == "snapshot":
+        action = req.match_info["action"]
+        if action == "snapshot":
             try:
                 return web.json_response({"name": await asyncio.to_thread(snapshot)})
             except (OSError, sqlite3.Error, ValueError):
                 raise web.HTTPConflict(
                     text="Không tạo được bản sao lưu. Kiểm tra ổ đĩa."
+                )
+        if action == "library":
+            try:
+                return web.json_response(
+                    {"name": await asyncio.to_thread(library_snapshot)}
+                )
+            except (OSError, sqlite3.Error, ValueError):
+                raise web.HTTPConflict(
+                    text="Không tạo được bản sao lưu thư viện. Kiểm tra ổ đĩa."
                 )
         return web.json_response({"removed": await asyncio.to_thread(clean, True)})
 
@@ -353,4 +382,4 @@ def install(app):
         app.router.add_get(route, handler)
         app.router.add_post(route, handler)
     app.router.add_get("/diagnostics", diagnostics)
-    app.router.add_post("/maintain/{action:clean|snapshot}", maintain)
+    app.router.add_post("/maintain/{action:clean|snapshot|library}", maintain)

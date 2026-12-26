@@ -182,7 +182,7 @@ async function trashImage(j) {
   if (!j || !confirm(t("Chuyển ") + j.file + t(" vào Thùng rác và xóa lượt này khỏi lịch sử? Ảnh tham chiếu vẫn được giữ."))) return;
   try {
     const r = await fetch("/library/" + encodeURIComponent(j.id) + "/trash", {method:"POST"});
-    if (!r.ok) return notify((await r.text()).slice(0,160));
+    if (!r.ok) return notify(t((await r.text()).slice(0,160)));
     stars.delete(j.id);
     localStorage.stars = JSON.stringify([...stars]);
     if (selectedArchive?.id === j.id) selectedArchive = null;
@@ -286,7 +286,7 @@ function tasks() {
         btn = document.createElement("button");
       title.textContent =
         label(j) + " · " + (j.seconds ? time(j.seconds) : j.steps + " " + t("bước"));
-      p.textContent = j.error || j.text;
+      p.textContent = j.error ? t(j.error) : j.text;
       info.append(title, p);
       row.append(info);
       btn.textContent = live(j) ? t("Hủy") : j.file ? t("Xem ảnh") : t("Thử lại");
@@ -336,7 +336,7 @@ function render() {
   const reason = (check && !check.ready && check.reason) || deviceLimits.reason || forecastBlock ||
      (pending.length + count > deviceLimits.capacity ? t("Có thể xếp thêm ")+Math.max(0,deviceLimits.capacity-pending.length)+t(" ảnh. Giảm số ảnh hoặc chờ lượt hiện tại.") : "");
   $("#blocker").hidden = !reason;
-  $("#blocker").textContent = reason;
+  $("#blocker").textContent = t(reason);
   submit.disabled =
     sending || !!reason || check?.ready===false ||
     !connected ||
@@ -523,7 +523,7 @@ form.onsubmit = async (e) => {
       if(seed) data.set("seed",String(Number(seed)+n));
       const r = await fetch("/job", { method: "POST", body: data });
       if (!r.ok) {
-        notify((n ? t("Đã gửi ")+n+"/"+copies+t(" ảnh. ") : "") + (await r.text()).slice(0, 160));
+        notify((n ? t("Đã gửi ")+n+"/"+copies+t(" ảnh. ") : "") + t((await r.text()).slice(0, 160)));
         return;
       }
       const j = await r.json();
@@ -560,6 +560,10 @@ async function refresh() {
     )
       notify(t("Tác vụ đã dừng. Xem chi tiết trong Hàng đợi."));
     jobs = data.jobs;
+    const last = jobs
+      .filter((j) => j.status === "completed" && j.seconds)
+      .sort((a, b) => (b.start || 0) - (a.start || 0))[0];
+    window.studioLastSeconds = last && last.seconds;
     connected = data.online;
     turbo = data.turbo;
     deviceLimits=data.limits||{capacity:5};

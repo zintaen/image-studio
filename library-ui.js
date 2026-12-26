@@ -94,7 +94,7 @@
           }
         : { cache: "no-store" },
     );
-    if (!response.ok) throw Error((await response.text()).slice(0, 180));
+    if (!response.ok) throw Error(t((await response.text()).slice(0, 180)));
     return response.json();
   }
   library.querySelector(".row").classList.add("lib-heading");
@@ -468,7 +468,7 @@
       bulk();
     } catch (e) {
       if (token === searchToken)
-        notify(t("Không tải được thư viện. ") + e.message);
+        notify(t("Không tải được thư viện. ") + t(e.message));
     } finally {
       if (token === searchToken) grid.setAttribute("aria-busy", "false");
     }
@@ -477,6 +477,13 @@
   undo.hidden = true;
   undo.setAttribute("role", "status");
   document.body.append(undo);
+  let undoBarTimer;
+  function undoBar(nodes) {
+    undo.replaceChildren(...nodes);
+    undo.hidden = false;
+    clearTimeout(undoBarTimer);
+    undoBarTimer = setTimeout(() => (undo.hidden = true), 9000);
+  }
   async function change(action, ids, extra = {}) {
     if (!ids.length || mutating) return;
     if (
@@ -510,13 +517,10 @@
           if (ids.includes(selectedArchive?.id)) selectedArchive = null;
           if (ids.includes(selected)) selected = null;
           jobs = jobs.filter((j) => !ids.includes(j.id));
-          undo.replaceChildren(
+          undoBar([
             textNode("span", ids.length + " " + t("ảnh đã vào Thùng rác Studio")),
             btn("reset", t("Hoàn tác"), () => change("restore", ids)),
-          );
-          clearTimeout(undoTimer);
-          undo.hidden = false;
-          undoTimer = setTimeout(() => (undo.hidden = true), 9000);
+          ]);
         } else {
           undo.hidden = true;
           notify(t("Đã khôi phục ") + ids.length + t(" ảnh."));
@@ -688,9 +692,11 @@
       const pad = d.querySelector("#lib-pad").checked;
       if (!prefix) return message(t("Nhập tên trước."));
       const names = {};
+      const oldNames = {};
       items.forEach((j, i) => {
         const n = String(start + i);
         names[j.id] = prefix + " " + (pad ? n.padStart(2, "0") : n);
+        oldNames[j.id] = j.name || "";
       });
       try {
         await data("actions", {
@@ -699,9 +705,14 @@
           names,
         });
         d.close();
+        undoBar([
+          textNode("span", t("Đã đổi tên ") + items.length + " " + t("ảnh")),
+          btn("reset", t("Hoàn tác"), () =>
+            change("label", items.map((j) => j.id), { names: oldNames }),
+          ),
+        ]);
         await refresh();
         await gallery();
-        notify(t("Đã đổi tên ") + items.length + t(" ảnh."));
       } catch (e) {
         message(e.message);
       }
