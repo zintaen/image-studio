@@ -1,5 +1,6 @@
 const enc = $("#encoder");
-const t = window.t;
+const t = window.t,
+  tDeep = window.tDeep;
 preferences.then((p) => {
   if (p.theme) theme(p.theme === "dark");
   if (p.stars) {
@@ -20,7 +21,7 @@ async function forecast() {
   const token=++forecastRequest;
   const sd = architecture() !== "Qwen Image 2.1";
   $("#encoding").hidden = sd;
-  $(".modes small").textContent = sd ? "20 bước" : "8 bước";
+  $(".modes small").textContent = sd ? t("20 bước") : t("8 bước");
   const params = new URLSearchParams({
     model: $("#pickModel").value,
     encoder: sd ? "Built-in" : enc.value,
@@ -58,7 +59,7 @@ $("#replay").onclick = async () => {
       method: "POST",
       body: new URLSearchParams({ replay: j.id }),
     });
-    if (!r.ok) return notify(t((await r.text()).slice(0, 180)));
+    if (!r.ok) return notify(tDeep((await r.text()).slice(0, 180)));
     selected = null;
     notify(t("Đã gửi lại cấu hình gốc, gồm seed và model"));
     await refresh();

@@ -4,7 +4,8 @@
   const root = document.createElement("div");
   root.id = "imageEditor";
   root.hidden = true;
-  const t = window.t;
+  const t = window.t,
+    tDeep = window.tDeep;
   root.innerHTML = `
     <div class="row editBar">
       <button type="button" id="addReference">＋ ${t("Thêm tham chiếu")}</button>
@@ -101,7 +102,7 @@
             body: data,
           });
           if (!response.ok)
-            return notify(t((await response.text()).slice(0, 200)));
+            return notify(tDeep((await response.text()).slice(0, 200)));
           const job = await response.json();
           await refresh();
           openImage(job);

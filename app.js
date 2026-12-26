@@ -93,12 +93,24 @@ const stars = new Set(JSON.parse(localStorage.stars || "[]"));
 const live = (j) =>
   ["in_progress", "pending", "running", "queued"].includes(j.status);
 const t = window.t,
+  tDeep = window.tDeep,
   lang = window.studioLang;
 const time = (s) =>
   lang() === "en"
     ? Math.floor(s / 60) + "m " + (s % 60) + "s"
     : Math.floor(s / 60) + " phút " + (s % 60) + " giây";
 const url = (j) => "/image/" + j.id;
+function syncCopies() {
+  const sel = $("#copies"),
+    cap = Math.max(1, deviceLimits.capacity || 5);
+  if (sel.options.length === cap) return;
+  sel.replaceChildren(
+    ...Array.from({ length: cap }, (_, i) => {
+      const n = i + 1;
+      return new Option(n === 1 ? t("1 ảnh") : n + " " + t("ảnh"), String(n));
+    }),
+  );
+}
 const current = () =>
   jobs.find((j) => j.id === selected && j.file) ||
   (selectedArchive?.id === selected ? selectedArchive : null) ||
@@ -134,7 +146,7 @@ function tile(j, caption = false) {
   im.loading = "lazy";
   im.src = "/thumb/" + j.id;
   im.alt = j.text;
-  im.onerror = () => { im.alt = "Không tìm thấy file ảnh"; b.classList.add("missing"); };
+  im.onerror = () => { im.alt = t("Không tìm thấy file ảnh"); b.classList.add("missing"); };
   b.className = "tile";
   b.title = j.text;
   b.append(im);
@@ -182,7 +194,7 @@ async function trashImage(j) {
   if (!j || !confirm(t("Chuyển ") + j.file + t(" vào Thùng rác và xóa lượt này khỏi lịch sử? Ảnh tham chiếu vẫn được giữ."))) return;
   try {
     const r = await fetch("/library/" + encodeURIComponent(j.id) + "/trash", {method:"POST"});
-    if (!r.ok) return notify(t((await r.text()).slice(0,160)));
+    if (!r.ok) return notify(tDeep((await r.text()).slice(0,160)));
     stars.delete(j.id);
     localStorage.stars = JSON.stringify([...stars]);
     if (selectedArchive?.id === j.id) selectedArchive = null;
@@ -286,7 +298,7 @@ function tasks() {
         btn = document.createElement("button");
       title.textContent =
         label(j) + " · " + (j.seconds ? time(j.seconds) : j.steps + " " + t("bước"));
-      p.textContent = j.error ? t(j.error) : j.text;
+      p.textContent = j.error ? tDeep(j.error) : j.text;
       info.append(title, p);
       row.append(info);
       btn.textContent = live(j) ? t("Hủy") : j.file ? t("Xem ảnh") : t("Thử lại");
@@ -332,11 +344,12 @@ function render() {
   $("#title").textContent =
     running && j ? t("Ảnh đã tạo") : running ? t("Đang tạo ảnh") : t("Kết quả");
   const check = window.studioCheck?.();
+  syncCopies();
   const count = Number($("#copies").value);
   const reason = (check && !check.ready && check.reason) || deviceLimits.reason || forecastBlock ||
      (pending.length + count > deviceLimits.capacity ? t("Có thể xếp thêm ")+Math.max(0,deviceLimits.capacity-pending.length)+t(" ảnh. Giảm số ảnh hoặc chờ lượt hiện tại.") : "");
   $("#blocker").hidden = !reason;
-  $("#blocker").textContent = t(reason);
+  $("#blocker").textContent = tDeep(reason);
   submit.disabled =
     sending || !!reason || check?.ready===false ||
     !connected ||
@@ -424,8 +437,8 @@ function setRef(file) {
     $("#ref img").src = preview;
   }
   promptBox.placeholder = file
-    ? "Bạn muốn thay đổi điều gì trong ảnh?"
-    : "Bạn muốn tạo hình ảnh như thế nào?";
+    ? t("Bạn muốn thay đổi điều gì trong ảnh?")
+    : t("Bạn muốn tạo hình ảnh như thế nào?");
 }
 $("#attach").onclick = () => $("#upload").click();
 $("#upload").onchange = (e) => {
@@ -479,7 +492,7 @@ async function reuse(j, variation = false) {
     fill(j);
     if (variation==="fallback") {
       $("#seed").value = String(j.seed ?? "");
-      notify("Đã nạp mô tả và seed. Kiểm tra rồi bấm Tạo ảnh.");
+      notify(t("Đã nạp mô tả và seed. Kiểm tra rồi bấm Tạo ảnh."));
     } else if (variation) form.requestSubmit();
   } catch {
     notify(t("Không mở được ảnh tham chiếu."));
@@ -523,7 +536,7 @@ form.onsubmit = async (e) => {
       if(seed) data.set("seed",String(Number(seed)+n));
       const r = await fetch("/job", { method: "POST", body: data });
       if (!r.ok) {
-        notify((n ? t("Đã gửi ")+n+"/"+copies+t(" ảnh. ") : "") + t((await r.text()).slice(0, 160)));
+        notify((n ? t("Đã gửi ")+n+"/"+copies+t(" ảnh. ") : "") + tDeep((await r.text()).slice(0, 160)));
         return;
       }
       const j = await r.json();

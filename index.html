@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width, initial-scale=1"
   />
-  <title>Image Studio · Tạo ảnh</title>
+  <title data-i18n="Image Studio · Tạo ảnh">Image Studio · Tạo ảnh</title>
   <link rel="stylesheet" href="/style.css" />
   <script defer src="/i18n.js"></script>
   <script defer src="/app.js"></script>
@@ -45,7 +45,7 @@
       <button data-view="models" data-i="layers" data-i18n="Model">Model</button>
     </nav>
     <div class="tools">
-      <button id="settingsButton" title="Cài đặt" aria-label="Cài đặt" data-i="settings" data-i18n-title="Cài đặt"></button>
+      <button id="settingsButton" title="Cài đặt" aria-label="Cài đặt" data-i="settings" data-i18n-title="Cài đặt" data-i18n-aria="Cài đặt"></button>
       <small id="status" data-i18n="Đang kết nối">Đang kết nối</small
       ><button
         id="theme"
@@ -66,8 +66,8 @@
         <div class="model">
           <span class="mark" data-i="layers"></span>
           <div class="modelSelect">
-            <select name="model" id="pickModel" aria-label="Model tạo ảnh">
-              <option value="" disabled selected>Đang đọc model…</option></select
+            <select name="model" id="pickModel" aria-label="Model tạo ảnh" data-i18n-aria="Model tạo ảnh">
+              <option value="" disabled selected data-i18n="Đang đọc model…">Đang đọc model…</option></select
             ><small id="modelInfo">Qwen Image 2.1</small>
           </div>
           <button
@@ -75,6 +75,8 @@
             data-view="models"
             title="Quản lý model"
             aria-label="Quản lý model"
+            data-i18n-title="Quản lý model"
+            data-i18n-aria="Quản lý model"
             data-i="plus"
           ></button>
         </div>
@@ -148,7 +150,7 @@
             ><button type="button" id="presetDel" data-i18n="Xóa">Xóa</button>
           </div>
           <label for="copies" data-i18n="Số ảnh · lần lượt theo tải máy">Số ảnh · lần lượt theo tải máy</label>
-          <select id="copies"><option value="1">1 ảnh</option><option value="2">2 ảnh</option><option value="3">3 ảnh</option><option value="4">4 ảnh</option><option value="5">5 ảnh</option></select>
+          <select id="copies"><option value="1" data-i18n="1 ảnh">1 ảnh</option><option value="2" data-i18n="2 ảnh">2 ảnh</option><option value="3" data-i18n="3 ảnh">3 ảnh</option><option value="4" data-i18n="4 ảnh">4 ảnh</option><option value="5" data-i18n="5 ảnh">5 ảnh</option></select>
           <div id="encoding">
             <label for="encoder" data-i18n="Bộ mã hóa văn bản">Bộ mã hóa văn bản</label
             ><select id="encoder" name="encoder">
@@ -211,7 +213,7 @@
             <button id="reuse" data-i="copy" data-i18n="Nạp mô tả">Nạp mô tả</button
             ><button id="edit" data-i="edit" data-i18n="Chỉnh ảnh">Chỉnh ảnh</button
             ><button id="variation" data-i="reset" data-i18n="Tạo biến thể">Tạo biến thể</button
-            ><button id="replay" data-i="bolt">Chạy lại</button>
+            ><button id="replay" data-i="bolt" data-i18n="Chạy lại">Chạy lại</button>
             <button id="trashImage" data-i="trash" data-i18n="Xóa ảnh">Xóa ảnh</button>
           </div>
         </div>
@@ -232,7 +234,7 @@
         type="search"
         placeholder="Tìm theo mô tả…"
         data-i18n-ph="Tìm theo mô tả…"
-        aria-label="Tìm theo mô tả"
+        aria-label="Tìm theo mô tả" data-i18n-aria="Tìm theo mô tả"
       />
       <div id="gallery"></div>
       <div class="paging">
@@ -291,13 +293,13 @@
             <select id="preset">
               <option value="Q4_K_M">Omni v0.2 · 4-bit · 4,47 GB</option>
               <option value="Q8_0">Omni v0.2 · 8-bit · 7,69 GB</option>
-              <option value="custom">Dán liên kết khác…</option>
+              <option value="custom" data-i18n="Dán liên kết khác…">Dán liên kết khác…</option>
             </select>
             <input
               type="url"
               id="hfUrl"
               placeholder="https://huggingface.co/…/model.gguf"
-              aria-label="Liên kết model"
+              aria-label="Liên kết model" data-i18n-aria="Liên kết model"
               data-i18n-ph="https://huggingface.co/…/model.gguf"
               hidden
             />

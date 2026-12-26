@@ -180,19 +180,19 @@
       ? fixed.name +
         " · " +
         prettySize(fixed.bytes) +
-        " · Xác minh SHA-256 trước khi cài."
+        tt(" · Xác minh SHA-256 trước khi cài.")
       : "";
     $("#hfHint").textContent = custom
-      ? "Dán liên kết công khai đến từng file trên huggingface.co."
+      ? tt("Dán liên kết công khai đến từng file trên huggingface.co.")
       : preset.value === "Q4_K_M"
-        ? "Bản nhẹ cho máy ít dung lượng."
-        : "Giữ độ chính xác cao hơn Q4, cần nhiều bộ nhớ hơn.";
+        ? tt("Bản nhẹ cho máy ít dung lượng.")
+        : tt("Giữ độ chính xác cao hơn Q4, cần nhiều bộ nhớ hơn.");
     $("#gguf").accept =
       role.value === "model" ? ".gguf,.safetensors" : ".safetensors";
     add.textContent = {
-      hf: "Kiểm tra và tải",
-      link: "Kiểm tra và liên kết",
-      file: "Kiểm tra và nhập",
+      hf: tt("Kiểm tra và tải"),
+      link: tt("Kiểm tra và liên kết"),
+      file: tt("Kiểm tra và nhập"),
     }[v];
     message("");
   }
@@ -205,7 +205,7 @@
     drive.replaceChildren();
     $("#disks").replaceChildren();
     for (const d of drives) {
-      drive.add(new Option(d.label + " · Còn " + d.free + " GiB", d.id));
+      drive.add(new Option(d.label + tt(" · Còn ") + d.free + tt(" GiB"), d.id));
       const row = element("div", "", "row");
       row.append(
         element("strong", d.label),
@@ -217,7 +217,7 @@
       drive.value = requestedDrive;
     else {
       requestedDrive = "";
-      drive.prepend(new Option("Chọn lại ổ đĩa…", "", true, true));
+      drive.prepend(new Option(tt("Chọn lại ổ đĩa…"), "", true, true));
       drive.options[0].disabled = true;
       drive.value = "";
       message("Ổ đĩa đã ngắt. Hãy chọn lại nơi lưu.", true);
@@ -233,7 +233,7 @@
       body,
       headers: { "Content-Type": type },
     });
-    if (!r.ok) throw Error(tt((await r.text()).slice(0, 200)));
+    if (!r.ok) throw Error(window.tDeep((await r.text()).slice(0, 200)));
     return r.json();
   }
   async function task(fn) {
@@ -282,16 +282,16 @@
           entry.owned ? "Chuyển vào Thùng rác" : "Gỡ liên kết",
           () => {
             const prompt = entry.owned
-              ? "Chuyển " +
+              ? tt("Chuyển ") +
                 entry.name +
-                " trên " +
+                tt(" trên ") +
                 entry.location +
-                " vào Thùng rác?"
-              : "Gỡ liên kết " + entry.name + " và giữ file gốc?";
+                tt(" vào Thùng rác?")
+              : tt("Gỡ liên kết ") + entry.name + tt(" và giữ file gốc?");
             if (
               confirm(
                 prompt +
-                  " Các cấu hình phụ thuộc vào file có thể ngừng hoạt động.",
+                  tt(" Các cấu hình phụ thuộc vào file có thể ngừng hoạt động."),
               )
             )
               perform("detach", { id: entry.id });
@@ -314,13 +314,13 @@
         button("Chuyển file", () => {
           if (
             confirm(
-              "Chuyển " +
+              tt("Chuyển ") +
                 entry.name +
-                " từ " +
+                tt(" từ ") +
                 entry.location +
-                " sang " +
+                tt(" sang ") +
                 target.selectedOptions[0].text +
-                "? Bản gốc sẽ được xóa sau khi xác minh bản sao.",
+                tt("? Bản gốc sẽ được xóa sau khi xác minh bản sao."),
             )
           )
             perform("move", { id: entry.id, drive: target.value });
@@ -352,10 +352,10 @@
       [
         [
           "fast",
-          "Nhanh · " + (isSD(m) ? 20 : 8) + " bước",
+          tt("Nhanh · ") + (isSD(m) ? 20 : 8) + tt(" bước"),
           !isSD(m) && !component("turbo")?.online,
         ],
-        ["quality", "Chất lượng · 35 bước"],
+        ["quality", tt("Chất lượng · 35 bước")],
       ],
       p.mode,
     );
@@ -372,7 +372,7 @@
           "Bộ mã hóa",
           ["INT8", "BF16"].map((x) => [
             x,
-            x + (component(x)?.online ? "" : " · Chưa cài"),
+            x + (component(x)?.online ? "" : tt(" · Chưa cài")),
             !component(x)?.online,
           ]),
           p.encoder,
@@ -421,13 +421,13 @@
     if (!state.ready) return message(state.reason, true);
     if (
       !confirm(
-        "Đo một lượt tạo ảnh với " +
+        tt("Đo một lượt tạo ảnh với ") +
           label(m) +
           " · " +
           p.encoder +
           " · " +
-          (p.mode === "fast" ? "Nhanh" : "Chất lượng") +
-          "? Studio dùng tỉ lệ 1:1, seed 42 và lưu ảnh vào thư viện.",
+          (p.mode === "fast" ? tt("Nhanh") : tt("Chất lượng")) +
+          tt("? Studio dùng tỉ lệ 1:1, seed 42 và lưu ảnh vào thư viện."),
       )
     )
       return;
@@ -445,9 +445,7 @@
       await post("/job", data, "application/x-www-form-urlencoded");
       await refresh();
       view("queue");
-      notify(
-        "Đang đo. Xem thời gian, RAM và swap trong Hiệu năng khi hoàn tất.",
-      );
+      notify(tt("Đang đo. Xem kết quả trong Hàng đợi khi hoàn tất."));
     });
   }
   function drawModels(apply = false) {
@@ -460,12 +458,13 @@
     $("#installed").replaceChildren();
     $("#modelCount").textContent = items.length + " " + tt("model");
     if (!items.length)
-      $("#installed").textContent =
-        "Chưa có model. Thêm file hoặc liên kết SSD để bắt đầu.";
+      $("#installed").textContent = tt(
+        "Chưa có model. Thêm file hoặc liên kết SSD để bắt đầu.",
+      );
     for (const m of items) {
       const selected = m.id === chosen;
       const option = new Option(
-        label(m) + (m.online ? "" : " · Ngoại tuyến"),
+        tt(label(m)) + (m.online ? "" : tt(" · Ngoại tuyến")),
         m.id,
         selected,
         selected,
@@ -486,7 +485,13 @@
         element("strong", label(m)),
         element(
           "small",
-          m.location + " · " + m.size + " GiB · Trọng số ≈ " + m.ram + " GiB",
+          m.location +
+            " · " +
+            m.size +
+            " GiB" +
+            tt(" · Trọng số ≈ ") +
+            m.ram +
+            " GiB",
         ),
       );
       row.append(mark, info);
@@ -497,10 +502,11 @@
         const note = element(
           "small",
           result.ready
-            ? "Sẵn sàng · " +
+            ? tt("Sẵn sàng") +
+                " · " +
                 p.encoder +
                 " · " +
-                (p.mode === "fast" ? "Nhanh" : "Chất lượng") +
+                (p.mode === "fast" ? tt("Nhanh") : tt("Chất lượng")) +
                 " · " +
                 p.ratio +
                 (p.lora ? " · " + component(p.lora)?.name : "")
@@ -514,7 +520,7 @@
         !m.online ? "Ngoại tuyến" : selected ? "✓ Đang chọn" : "Chọn model",
         () => {
           choose(m.id);
-          notify("Đã chọn " + label(m));
+          notify(tt("Đã chọn ") + label(m));
         },
         selected ? "on" : "",
       );
@@ -529,14 +535,14 @@
             if (
               !confirm(
                 m.owned
-                  ? "Chuyển file " +
+                  ? tt("Chuyển file ") +
                       m.name +
-                      " trên " +
+                      tt(" trên ") +
                       m.location +
-                      " vào Thùng rác?"
-                  : "Gỡ " +
+                      tt(" vào Thùng rác?")
+                  : tt("Gỡ ") +
                       m.name +
-                      " khỏi Studio? File gốc vẫn còn trên ổ đĩa.",
+                      tt(" khỏi Studio? File gốc vẫn còn trên ổ đĩa."),
               )
             )
               return;
@@ -564,7 +570,7 @@
         " · " +
         m.location +
         (m.profile?.lora ? " · " + component(m.profile.lora)?.name : "")
-      : "Kiểm tra ổ đĩa hoặc đổi model";
+      : tt("Kiểm tra ổ đĩa hoặc đổi model");
     window.dispatchEvent(new Event("modelchange"));
   }
   picker.onchange = () => choose(picker.value);
@@ -585,14 +591,14 @@
               : c.category === "text_encoders"
                 ? "Encoder"
                 : "Qwen 2.1",
-            c.online ? c.location : c.issue,
+            c.online ? c.location : tt(c.issue),
           ].join(" · "),
         ),
       );
       row.append(info);
       if (!c.installed) {
         row.append(
-          button("Cài đặt", () => {
+          button("Cài", () => {
             role.value = c.id;
             changeSource("hf");
             $(".importCard").scrollIntoView({ block: "center" });
@@ -629,7 +635,7 @@
       );
       if (d.url)
         buttons.append(
-          button("Tiếp tục", () => {
+          button("Tải tiếp", () => {
             requestedDrive = d.drive;
             drive.value = d.drive;
             role.value = d.role;
@@ -643,7 +649,7 @@
         button(
           "Dọn file tạm",
           () => {
-            if (confirm("Chuyển file tải dở " + d.name + " vào Thùng rác?"))
+            if (confirm(tt("Chuyển file tải dở ") + d.name + tt(" vào Thùng rác?")))
               perform("discard", { id: d.id });
           },
           "remove",
@@ -669,7 +675,7 @@
           : t.name + " · " + bar.value.toFixed(1) + "%";
     } else {
       bar.removeAttribute("value");
-      $("#transfer span").textContent = "Đang kiểm tra…";
+      $("#transfer span").textContent = tt("Đang kiểm tra…");
     }
     transferSeen = !!t;
   }
@@ -726,7 +732,7 @@
         component(role.value).name +
         " · " +
         prettySize(component(role.value).bytes) +
-        " · Xác minh SHA-256 trước khi cài.";
+        tt(" · Xác minh SHA-256 trước khi cài.");
   }
   $("#rescan").onclick = () =>
     task(async () => {
@@ -780,7 +786,7 @@
       if (meta.existing)
         return message("Đã có file trùng SHA-256. Không tạo bản sao.");
       const target =
-        source === "link" ? "Giữ tại chỗ" : drive.selectedOptions[0]?.text;
+        source === "link" ? tt("Giữ tại chỗ") : drive.selectedOptions[0]?.text;
       if (
         !confirm(
           [
@@ -788,8 +794,8 @@
             meta.arch + " · " + prettySize(meta.size),
             target,
             meta.offset
-              ? "Đã có " + prettySize(meta.offset) + ". Tiếp tục tải?"
-              : "Tiếp tục thêm vào Studio?",
+              ? tt("Đã có ") + prettySize(meta.offset) + tt(". Tiếp tục tải?")
+              : tt("Tiếp tục thêm vào Studio?"),
           ].join("\n"),
         )
       )

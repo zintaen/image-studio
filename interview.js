@@ -1,7 +1,8 @@
 /* Guided prompt interview: a deterministic state machine builds an English
    prompt the user can edit before sending. AI polish reuses /notebook. */
 (() => {
-  const t = window.t;
+  const t = window.t,
+    tDeep = window.tDeep;
   const STEPS = [
     {
       key: "subject",
@@ -161,8 +162,7 @@
           b.classList.toggle("on", answers[step.key] === pair[1]);
           b.onclick = () => {
             answers[step.key] = pair[1];
-            draft = pair[1];
-            if (step.kind === "text") draft = pair[1];
+            draft = step.kind === "text" ? pair[1] : "";
             render();
           };
           row.append(b);
@@ -213,7 +213,7 @@
     } else if (step.kind === "text") {
       if (!value && !step.optional) return;
       answers[step.key] = value || answers[step.key] || "";
-    } else if (value && !answers[step.key]) {
+    } else if (value) {
       answers[step.key] = value;
     }
     draft = "";
@@ -260,7 +260,7 @@
           body: JSON.stringify({ action: "improve", text: promptArea.value }),
         });
         if (r.ok) promptArea.value = (await r.json()).text;
-        else notify(t((await r.text()).slice(0, 160)));
+        else notify(tDeep((await r.text()).slice(0, 160)));
       } catch {
         notify(t("Mất kết nối. Vui lòng thử lại."));
       } finally {

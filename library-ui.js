@@ -1,6 +1,7 @@
 /* Image Studio collection tools. The base UI remains usable if this extension fails. */
 (() => {
-  const t = window.t;
+  const t = window.t,
+    tDeep = window.tDeep;
   const library = $("#library");
   const smallScreen = matchMedia("(max-width: 620px)");
   const chosen = new Map();
@@ -94,7 +95,7 @@
           }
         : { cache: "no-store" },
     );
-    if (!response.ok) throw Error(t((await response.text()).slice(0, 180)));
+    if (!response.ok) throw Error(tDeep((await response.text()).slice(0, 180)));
     return response.json();
   }
   library.querySelector(".row").classList.add("lib-heading");
@@ -394,9 +395,9 @@
     const notice = el("notice");
     notice.hidden = !(inTrash || duplicateMode);
     notice.textContent = inTrash
-      ? "Ảnh còn trên ổ đĩa để bạn khôi phục. Chọn ảnh để chuyển file gốc sang Thùng rác macOS. Số đo hiệu năng vẫn được giữ."
+      ? t("Ảnh còn trên ổ đĩa để bạn khôi phục. Chọn ảnh để chuyển file gốc sang Thùng rác macOS. Số đo hiệu năng vẫn được giữ.")
       : duplicateMode
-        ? "Các nhóm có điểm ảnh giống hệt nhau, kể cả khi metadata khác. Không có ảnh nào bị tự động xóa."
+        ? t("Các nhóm có điểm ảnh giống hệt nhau, kể cả khi metadata khác. Không có ảnh nào bị tự động xóa.")
         : "";
     const grid = $("#gallery");
     grid.setAttribute("aria-busy", "true");
@@ -468,7 +469,7 @@
       bulk();
     } catch (e) {
       if (token === searchToken)
-        notify(t("Không tải được thư viện. ") + t(e.message));
+        notify(t("Không tải được thư viện. ") + tDeep(e.message));
     } finally {
       if (token === searchToken) grid.setAttribute("aria-busy", "false");
     }
@@ -823,8 +824,8 @@
       "beforeend",
       `
       <div class="lib-stage">
-        <div class="lib-layer"><img class="lib-primary" draggable="false" alt="Ảnh gốc"></div>
-        <div class="lib-layer lib-after" hidden><img draggable="false" alt="Ảnh so sánh"></div>
+        <div class="lib-layer"><img class="lib-primary" draggable="false" alt="${t("Ảnh gốc")}"></div>
+        <div class="lib-layer lib-after" hidden><img draggable="false" alt="${t("Ảnh so sánh")}"></div>
         <div class="lib-split" hidden></div>
         <span class="lib-before-label" hidden></span>
         <span class="lib-after-label" hidden></span>

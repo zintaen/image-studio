@@ -1,6 +1,8 @@
 /* Prompt notebook and device controls. All requests stay on the loopback server. */
 (() => {
-  const t = window.t;
+  const t = window.t,
+    tDeep = window.tDeep,
+    lang = window.studioLang;
   const sheet=document.createElement("dialog");
   sheet.id="studioSheet";
   sheet.setAttribute("aria-labelledby","sheetTitle");
@@ -10,7 +12,7 @@
   let options, notebook=[], panelID=0;
   async function api(path,body) {
     const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    if(!r.ok)throw new Error(t((await r.text()).slice(0,200)));
+    if(!r.ok)throw new Error(tDeep((await r.text()).slice(0,200)));
     return r.json();
   }
   function say(msg){
@@ -50,19 +52,20 @@
   form.addEventListener("reset",()=>{localStorage.removeItem(draftKey);$("#suggestion").hidden=true});
   window.addEventListener("pagehide",saveDraft);
   const styles=[
-    ["Điện ảnh","Ngọn hải đăng giữa màn sương lúc bình minh","cinematic lighting, atmospheric depth, subtle film grain","dawn"],
-    ["Nhiếp ảnh","Một khu chợ ven sông sau cơn mưa","documentary photography, natural light, 35mm lens","street"],
-    ["Anime","Mái trường nhìn ra biển và những đám mây mùa hạ","original anime illustration, expressive linework, cel shading","coast"],
-    ["Sản phẩm","Chai nước hoa bằng thủy tinh mờ trên đá cẩm thạch","product photography, seamless backdrop, softbox reflections","object"],
-    ["Nội thất","Phòng đọc sách cạnh khu vườn nhỏ","architectural photography, warm materials, balanced perspective","room"],
-    ["Màu nước","Cánh đồng hoa dại dưới chân núi","loose watercolor washes, cold pressed paper, delicate edges","hills"]
+    ["Điện ảnh","Cinema","Ngọn hải đăng giữa màn sương lúc bình minh","A lighthouse in morning mist","cinematic lighting, atmospheric depth, subtle film grain","dawn"],
+    ["Nhiếp ảnh","Photography","Một khu chợ ven sông sau cơn mưa","A riverside market after rain","documentary photography, natural light, 35mm lens","street"],
+    ["Anime","Anime","Mái trường nhìn ra biển và những đám mây mùa hạ","A school rooftop overlooking the sea and summer clouds","original anime illustration, expressive linework, cel shading","coast"],
+    ["Sản phẩm","Product","Chai nước hoa bằng thủy tinh mờ trên đá cẩm thạch","A frosted glass perfume bottle on marble","product photography, seamless backdrop, softbox reflections","object"],
+    ["Nội thất","Interior","Phòng đọc sách cạnh khu vườn nhỏ","A reading room beside a small garden","architectural photography, warm materials, balanced perspective","room"],
+    ["Màu nước","Watercolor","Cánh đồng hoa dại dưới chân núi","A wildflower meadow at the mountain foot","loose watercolor washes, cold pressed paper, delicate edges","hills"]
   ];
   $("#styles").onclick=()=>{
     const body=openSheet(t("Phong cách"),promptBox.value.trim()?t("Chọn để thêm phong cách vào cuối mô tả."):t("Chọn một gợi ý rồi sửa nội dung theo ý bạn."));
     body.classList.add("styleGrid");
-    for(const [name,subject,style,cls] of styles) {
-      const b=button("",()=>update((promptBox.value.trim()||subject)+", "+style));
-      b.append(node("span","","sample "+cls),node("strong",name),node("small",subject));
+    const en=lang()==="en";
+    for(const [viName,enName,viDesc,enDesc,style,cls] of styles) {
+      const b=button("",()=>update((promptBox.value.trim()||enDesc)+", "+style));
+      b.append(node("span","","sample "+cls),node("strong",en?enName:viName),node("small",en?enDesc:viDesc));
       body.append(b);
     }
   };
@@ -103,7 +106,7 @@
       suggestion.querySelector("p").textContent=data.text;
       $("#adopt").disabled=false;
       $("#adopt").onclick=()=>{if(text!==promptBox.value.trim()&&!confirm(t("Thay phần bạn vừa sửa bằng gợi ý này?")))return;update(data.text);suggestion.hidden=true};
-    }catch(e){suggestion.querySelector("p").textContent=t(e.message)}
+    }catch(e){suggestion.querySelector("p").textContent=tDeep(e.message)}
     finally{$("#improve").disabled=$("#translate").disabled=false}
   });
   $("#dismiss").onclick=()=>$("#suggestion").hidden=true;
@@ -164,7 +167,7 @@
     });
     tab(t("Bộ nhớ"),page=>{
       choose(page,t("Eco"),"eco",yesNo,t("Giới hạn hàng đợi và giải phóng model khi xử lý xong."));
-      choose(page,t("Giữ model khi rảnh"),"warm",[[0,t("Không giữ")],[30,"30 giây"],[90,"90 giây"],[180,t("3 phút")]],t("Chỉ khi Eco tắt và còn đủ RAM, dung lượng."));
+      choose(page,t("Giữ model khi rảnh"),"warm",[[0,t("Không giữ")],[30,t("30 giây")],[90,t("90 giây")],[180,t("3 phút")]],t("Chỉ khi Eco tắt và còn đủ RAM, dung lượng."));
       query("#opt-warm").disabled=options.eco;
       choose(page,t("Dự phòng ổ trong"),"reserve",[2,5,8,10,15,20].map(n=>[n,n+" GiB"]),t("Cộng thêm dự báo swap cho từng cấu hình."));
       choose(page,t("Dọn tự động"),"cleanup",yesNo,t("Xóa ảnh thu nhỏ cũ hơn 30 ngày và log dự phòng cũ hơn 14 ngày khi mở app."));

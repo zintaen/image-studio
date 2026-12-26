@@ -185,7 +185,7 @@ async def watch():
                                     "10": "Nạp model",
                                     "3": "Nạp bộ mã hóa",
                                     "5": "Đọc mô tả",
-                                    "14": "Tạo ảnh",
+                                    "14": "Đang tạo ảnh",
                                     "15": "Giải mã",
                                     "16": "Lưu ảnh",
                                 }.get(str(d.get("node")), "Chuẩn bị")
