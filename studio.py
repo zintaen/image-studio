@@ -1,0 +1,461 @@
+import asyncio
+import models
+import records
+import workflows
+import io
+import json
+import secrets
+import shutil
+import time
+import logging
+from pathlib import Path
+import aiohttp
+import psutil
+from aiohttp import web
+from PIL import Image, ImageOps
+
+root = Path(__file__).resolve().parent
+comfy = root / "ComfyUI"
+out = comfy / "output"
+refs = comfy / "input" / "omni-studio"
+refs.mkdir(exist_ok=True)
+turbo = "chatrlabs-omni-turbo-v0.2-8step-fp32.safetensors"
+base = "http://127.0.0.1:8188/api/"
+
+sizes = {
+    "1:1": (1024, 1024),
+    "4:5": (896, 1120),
+    "5:4": (1120, 896),
+    "16:9": (1344, 768),
+    "9:16": (768, 1344),
+}
+active = {"pending", "in_progress", "running", "queued"}
+jobs = records.load()
+online = False
+lock = asyncio.Lock()
+
+
+def graph(text, ratio, fast, seed, negative, ref):
+    p = json.loads((root / "graph.json").read_text())["prompt"]
+    w, h = sizes[ratio]
+    for key in ("9", "13"):
+        p[key]["inputs"].update(width=w, height=h)
+    p["5"]["inputs"].update(prompt=text, negative_prompt=negative)
+    p["14"]["inputs"]["seed"] = seed
+    if ref:
+        p["1"] = dict(class_type="LoadImage", inputs=dict(image="omni-studio/" + ref))
+        p["2"] = dict(
+            class_type="JoinImageWithAlpha", inputs=dict(image=["1", 0], alpha=["1", 1])
+        )
+        p["5"]["inputs"].update({"images.image_1": ["2", 0], "vae": ["4", 0]})
+    if fast:
+        p["11"] = dict(
+            class_type="LoraLoaderBypassModelOnly",
+            inputs=dict(model=["10", 0], lora_name=turbo, strength_model=1.0),
+        )
+        p["12"]["inputs"]["model"] = ["11", 0]
+        p["14"]["inputs"].update(steps=8, cfg=1.0)
+    p["16"]["inputs"]["filename_prefix"] = "OmniStudio"
+    return p
+
+
+async def get(path):
+    async with client.get(base + path) as r:
+        if r.status == 404:
+            return None
+        r.raise_for_status()
+        return await r.json()
+
+
+async def release_if_idle():
+    async with lock:
+        if any(j["status"] in active for j in jobs.values()):
+            return False
+        queue = await get("queue")
+        if queue is None or queue["queue_running"] or queue["queue_pending"]:
+            return False
+        async with client.post(
+            base + "free", json={"unload_models": True, "free_memory": True}
+        ) as response:
+            response.raise_for_status()
+        logging.info("ComfyUI accepted idle memory release")
+        return True
+
+
+async def monitor():
+    global online
+    release_pending = False
+    while True:
+        try:
+            await get("system_stats")
+
+            online = True
+            for key, j in list(jobs.items()):
+                if j["status"] not in active:
+                    continue
+                d = await get("jobs/" + key)
+                if not d:
+                    j["status"] = "interrupted"
+                else:
+                    status = d["status"]
+                    if status == "completed":
+                        filename = d.get("preview_output", {}).get("filename")
+                        if not filename:
+                            hist = await get("history/" + key)
+                            filename = hist[key]["outputs"]["16"]["images"][0][
+                                "filename"
+                            ]
+                        if Path(filename).name != filename:
+                            raise ValueError()
+                        j["file"] = filename
+                    j["status"] = status
+                    j["start"] = d.get("execution_start_time") or j["start"]
+                    j["seconds"] = int(
+                        (
+                            (d.get("execution_end_time") or time.time() * 1000)
+                            - j["start"]
+                        )
+                        / 1000
+                    )
+                if j["status"] not in active:
+                    release_pending = True
+                    if j.get("metrics"):
+                        j["metrics"]["duration"] = j.get("seconds", 0)
+                records.put(j)
+            if release_pending and await release_if_idle():
+                release_pending = False
+        except Exception:
+            if online:
+                logging.exception("ComfyUI unavailable")
+            online = False
+        await asyncio.sleep(
+            2 if any(j["status"] in active for j in jobs.values()) else 5
+        )
+
+
+async def watch():
+    while True:
+        try:
+            async with client.ws_connect("http://127.0.0.1:8188/ws") as ws:
+                async for msg in ws:
+                    if msg.type == aiohttp.WSMsgType.TEXT:
+                        e = msg.json()
+                        if e.get("type") == "progress":
+                            d = e["data"]
+                            if d.get("prompt_id") in jobs:
+                                jobs[d["prompt_id"]]["step"] = d["value"]
+        except aiohttp.ClientError:
+            pass
+        await asyncio.sleep(2)
+
+
+def reference(raw):
+    try:
+        with Image.open(io.BytesIO(raw)) as image:
+            if (
+                image.format not in ("JPEG", "PNG", "WEBP")
+                or image.width * image.height > 32000000
+            ):
+                raise ValueError()
+            image.thumbnail((2048, 2048))
+            im = ImageOps.exif_transpose(image).convert("RGBA")
+            im.info.clear()
+            buf = io.BytesIO()
+            im.save(buf, format="PNG")
+            return records.shared_ref(buf.getvalue())
+    except (ValueError, OSError, Image.DecompressionBombError):
+        raise web.HTTPBadRequest(text="Chọn PNG, JPEG hoặc WebP dưới 32 megapixel.")
+
+
+async def submit(req):
+    form = await req.post()
+    original = None
+    if form.get("replay"):
+        original = jobs.get(form["replay"])
+        models.check(
+            original and original.get("workflow") and original["status"] == "completed",
+            "Không có cấu hình gốc.",
+        )
+        form = dict(
+            model=original["model"],
+            prompt=original["text"],
+            negative=original["negative"],
+            ratio=original["ratio"],
+            seed=str(original["seed"]),
+            encoder=original["encoder"],
+            mode="fast" if original["steps"] in (8, 20) else "quality",
+        )
+    text = form.get("prompt", "").strip()
+    negative = form.get("negative", "").strip()
+    ratio = form.get("ratio", "1:1")
+    fast = (
+        form.get(
+            "mode", "fast" if (comfy / "models/loras" / turbo).exists() else "quality"
+        )
+        == "fast"
+    )
+    seed = form.get("seed", "") or str(secrets.randbits(48))
+    if (
+        not text
+        or len(text) > 5000
+        or len(negative) > 1500
+        or ratio not in sizes
+        or not seed.isascii()
+        or not seed.isdigit()
+        or len(seed) > 15
+    ):
+        raise web.HTTPBadRequest(text="Kiểm tra mô tả, tỉ lệ và seed.")
+    if not online:
+        raise web.HTTPServiceUnavailable(text="Chưa kết nối ComfyUI.")
+    async with lock:
+        if sum(j["status"] in active for j in jobs.values()) >= 5:
+            raise web.HTTPConflict(text="Đã có 5 ảnh đang chờ hoặc đang tạo.")
+        model_id = form.get("model", models.preferred())
+        model = models.get_model(model_id)
+        if any(
+            j["status"] in active and j.get("model", "default") != model_id
+            for j in jobs.values()
+        ):
+            raise web.HTTPConflict(
+                text="Chờ hàng đợi hiện tại hoàn tất trước khi đổi model."
+            )
+        if not any(j["status"] in active for j in jobs.values()):
+            queue = await get("queue")
+            if queue["queue_running"] or queue["queue_pending"]:
+                raise web.HTTPConflict(
+                    text="ComfyUI đang bận. Thử lại khi hàng đợi trống."
+                )
+            async with client.post(
+                base + "free", json={"unload_models": True, "free_memory": True}
+            ) as response:
+                response.raise_for_status()
+        ref = original.get("ref") if original else None
+        if "image" in form:
+            ref = await asyncio.to_thread(reference, form["image"].file.read())
+        w, h = sizes[ratio]
+        encoder = form.get("encoder", "BF16")
+        sd = models.directory(model) == models.CHECKPOINTS
+        if sd:
+            encoder = "Built-in"
+        if any(
+            j["status"] in active and j.get("encoder") != encoder for j in jobs.values()
+        ):
+            raise web.HTTPConflict(text="Chờ hàng đợi trống trước khi đổi encoder.")
+        if original:
+            p = workflows.replay(original, model)
+            w, h = original["width"], original["height"]
+        elif sd:
+            p, w, h = workflows.standard(
+                model, text, negative, int(seed), fast, w, h, ref
+            )
+        else:
+            models.check(encoder in workflows.ENCODERS, "Encoder không hợp lệ")
+            p = graph(text, ratio, fast, int(seed), negative, ref)
+            p["10"]["inputs"]["unet_name"] = model["file"]
+            p["3"]["inputs"]["clip_name"] = workflows.ENCODERS[encoder]
+        forecast = records.forecast(jobs, model_id, encoder, w, h)
+        if forecast["free"] < 2:
+            raise web.HTTPConflict(
+                text="Ổ đĩa còn dưới 2 GiB. Cần giải phóng dung lượng."
+            )
+        hashes = await asyncio.to_thread(workflows.fingerprints, p, model)
+        if original:
+            workflows.verify(original.get("hashes", {}), hashes)
+        baseline = (
+            psutil.swap_memory().used / 2**30
+            if not any(j["status"] in active for j in jobs.values())
+            else None
+        )
+        async with client.post(base + "prompt", json={"prompt": p}) as r:
+            if r.status != 200:
+                logging.error("Validation %s", await r.text())
+                raise web.HTTPBadRequest(
+                    text="ComfyUI không nhận cấu hình. Kiểm tra model hoặc đổi chế độ."
+                )
+            key = (await r.json())["prompt_id"]
+        jobs[key] = dict(
+            id=key,
+            status="pending",
+            model=model_id,
+            encoder=encoder,
+            model_name=model["name"],
+            quant="Q4_K_M" if "Q4_K_M" in model["file"] else model["kind"],
+            workflow=p,
+            hashes=hashes,
+            forecast=forecast,
+            ref=ref,
+            text=text,
+            ratio=ratio,
+            negative=negative,
+            seed=int(seed),
+            steps=p["14"]["inputs"]["steps"],
+            start=int(time.time() * 1000),
+            width=w,
+            height=h,
+        )
+        if baseline is not None:
+            jobs[key]["baseline"] = baseline
+        records.put(jobs[key])
+        return web.json_response(records.public(jobs[key]))
+
+
+async def cancel(req):
+    key = req.match_info["id"]
+    if jobs.get(key, {}).get("status") not in active:
+        raise web.HTTPConflict(text="Tác vụ đã kết thúc.")
+    for path, data in [("queue", {"delete": [key]}), ("interrupt", {"prompt_id": key})]:
+        async with client.post(base + path, json=data) as r:
+            r.raise_for_status()
+    return web.json_response({})
+
+
+async def remove_model(req):
+    async with lock:
+        if any(j["status"] in active for j in jobs.values()):
+            raise web.HTTPConflict(text="Chờ tạo ảnh xong trước khi gỡ model.")
+        queue = await get("queue")
+        if not queue or queue["queue_running"] or queue["queue_pending"]:
+            raise web.HTTPConflict(text="Hàng đợi ComfyUI chưa trống.")
+        return await models.remove(req.match_info["key"])
+
+
+async def state(req):
+    return web.json_response(
+        dict(
+            online=online,
+            jobs=[records.public(j) for j in list(reversed(jobs.values()))[:32]],
+            revision=records.revision,
+            encoders=[
+                k
+                for k, v in workflows.ENCODERS.items()
+                if (comfy / "models/text_encoders" / v).is_file()
+            ],
+            ram=psutil.virtual_memory().percent,
+            swap=round(psutil.swap_memory().used / 2**30, 1),
+            free=round(shutil.disk_usage(root).free / 2**30, 1),
+            turbo=(comfy / "models/loras" / turbo).exists(),
+        ),
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+async def media(req):
+    j = jobs.get(req.match_info["id"], {})
+    ref = req.match_info["kind"] == "ref"
+    name = j.get("ref" if ref else "file")
+    if not name or Path(name).name != name:
+        raise web.HTTPNotFound()
+    if req.match_info["kind"] == "thumb":
+        return web.FileResponse(await asyncio.to_thread(records.thumbnail, name))
+    return web.FileResponse((refs if ref else out) / name)
+
+
+async def details(req):
+    j = jobs.get(req.match_info["id"])
+    if not j:
+        raise web.HTTPNotFound()
+    return web.json_response(records.public(j))
+
+
+async def performance(req):
+    return web.json_response(records.stats(jobs))
+
+
+async def forecast(req):
+    w, h = sizes.get(req.query.get("ratio"), sizes["1:1"])
+    return web.json_response(
+        records.forecast(jobs, req.query.get("model"), req.query.get("encoder"), w, h)
+    )
+
+
+async def events(req):
+    r = web.StreamResponse(
+        headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache"}
+    )
+    await r.prepare(req)
+    last = None
+    try:
+        while True:
+            sig = (
+                records.revision,
+                online,
+                tuple(
+                    (j["id"], j.get("step"))
+                    for j in jobs.values()
+                    if j["status"] in active
+                ),
+            )
+            if last != sig:
+                await r.write(b"data: update\n\n")
+                last = sig
+            await asyncio.sleep(1)
+            if req.transport is None or req.transport.is_closing():
+                break
+    except ConnectionError:
+        pass
+    return r
+
+
+@web.middleware
+async def local(req, handler):
+    if req.host != "127.0.0.1:8189" or (
+        req.method == "POST" and req.headers.get("Origin") != "http://127.0.0.1:8189"
+    ):
+        raise web.HTTPForbidden()
+    return await handler(req)
+
+
+async def session(app):
+    global client
+    models.initialize()
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as client:
+        tasks = [asyncio.create_task(fn()) for fn in (monitor, watch)]
+        tasks.append(asyncio.create_task(records.measure(jobs)))
+        yield
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def page(req):
+    return web.FileResponse(
+        root / (req.path[1:] or "index.html"), headers={"Cache-Control": "no-cache"}
+    )
+
+
+app = web.Application(client_max_size=16 * 1024**2, middlewares=[local])
+app.cleanup_ctx.append(session)
+app.add_routes(
+    [
+        web.get(path, page)
+        for path in (
+            "/",
+            "/style.css",
+            "/app.js",
+            "/manager.js",
+            "/manager.css",
+            "/studio-ui.js",
+            "/studio-ui.css",
+        )
+    ]
+    + [
+        web.get("/models", models.listing),
+        web.post("/models/add", models.add),
+        web.post("/models/abort", models.abort),
+        web.post("/models/remove/{key}", remove_model),
+        web.get("/job", state),
+        web.get("/events", events),
+        web.get("/library", records.library),
+        web.get("/prefs", records.prefs),
+        web.post("/prefs", records.prefs),
+        web.get("/performance", performance),
+        web.get("/details/{id}", details),
+        web.get("/forecast", forecast),
+        web.post("/models/rescan", models.rescan),
+        web.post("/job", submit),
+        web.post("/cancel/{id}", cancel),
+        web.get("/{kind:image|ref|thumb}/{id}", media),
+    ]
+)
+if __name__ == "__main__":
+    web.run_app(app, host="127.0.0.1", port=8189)

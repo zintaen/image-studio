@@ -1,0 +1,192 @@
+.modelSelect {
+  min-width: 0;
+  flex: 1;
+}
+.model select,
+#models select {
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+  width: 100%;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.model select {
+  background: transparent;
+  border: 0;
+  padding: 2px 0;
+}
+.model button {
+  color: var(--violet);
+}
+.managerGrid {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: clamp(20px, 4vw, 60px);
+  margin: 24px 0 12px;
+}
+.managerGrid > div {
+  min-width: 0;
+}
+.importCard,
+.diskCard,
+.modelItem {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+}
+.importCard {
+  background: var(--bg);
+  align-self: start;
+}
+.importCard p {
+  margin: 5px 0 18px;
+}
+.importCard label {
+  display: block;
+  margin: 18px 0 6px;
+}
+.importCard small,
+.diskCard small {
+  display: block;
+  line-height: 1.65;
+  margin-top: 8px;
+}
+.importCard input:not([type="radio"]),
+#models select,
+.sources {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 10px;
+  width: 100%;
+  font-size: 14px;
+  overflow: hidden;
+}
+.sources {
+  display: flex;
+  padding: 4px;
+  gap: 3px;
+}
+.sources button {
+  flex: auto;
+  padding: 8px 3px;
+  font-size: 13px;
+}
+#addModel {
+  margin: 22px 0 12px;
+}
+.modelItem {
+  margin: 12px 0;
+}
+.modelItem.chosen {
+  border-color: var(--violet);
+}
+.modelItem .row {
+  justify-content: start;
+  gap: 12px;
+}
+.modelItem strong {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.modelItem small {
+  display: block;
+  margin-top: 3px;
+}
+.modelItem .buttons {
+  margin-top: 14px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.buttons button {
+  padding: 6px 10px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+}
+.buttons .on {
+  opacity: 1;
+  border-color: transparent;
+}
+.buttons .remove:hover {
+  color: #c23b46;
+  background: #ffe4e6;
+}
+.diskCard {
+  margin-top: 24px;
+}
+#disks .row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#transfer,
+#modelMessage {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  margin: 16px 0 10px;
+  color: var(--violet);
+}
+#transfer progress {
+  margin: 10px 0;
+}
+#modelMessage.error {
+  color: #d44e42;
+}
+.cost {
+  margin-top: 14px;
+}
+@media (max-width: 1030px) {
+  #status {
+    display: none;
+  }
+  nav button {
+    padding: 8px;
+  }
+}
+@media (max-width: 850px) {
+  .managerGrid {
+    grid-template-columns: 1fr;
+  }
+  .importCard {
+    grid-row: 1;
+  }
+  nav button {
+    font-size: 13px;
+    padding: 6px;
+  }
+}
+@media (max-width: 540px) {
+  nav button svg {
+    display: none;
+  }
+  nav button {
+    font-size: 12px;
+    gap: 2px;
+    padding: 7px 3px;
+  }
+  nav b {
+    padding: 0 4px;
+  }
+  .importCard,
+  .modelItem {
+    padding: 13px;
+  }
+  .sources button {
+    font-size: 12px;
+  }
+  .modelSelect select {
+    font-size: 13px;
+  }
+  .managerGrid {
+    margin: 12px 0;
+  }
+  #models .row h1 {
+    font-size: 18px;
+  }
+  #rescan {
+    font-size: 12px;
+    padding: 4px;
+  }
+}

@@ -1,0 +1,110 @@
+#encoder {
+  display: block;
+  width: 100%;
+  font: inherit;
+  background: var(--bg);
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 9px;
+  margin-top: 8px;
+}
+#forecast {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+#forecast.risk {
+  color: #bc6423;
+}
+#overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+#overview div {
+  padding: 18px;
+  background: var(--soft);
+  border-radius: 16px;
+}
+#overview h2 {
+  margin: 6px 0;
+  color: var(--violet);
+  font-size: 26px;
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 9px;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+th {
+  font-size: 13px;
+  color: var(--dim);
+}
+tbody tr:hover {
+  background: var(--soft);
+  cursor: pointer;
+}
+.paging {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+#pages {
+  color: var(--dim);
+  font-size: 13px;
+}
+@media (max-width: 1160px) {
+  #status {
+    display: none;
+  }
+  nav button {
+    padding: 8px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 955px) {
+  nav svg {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  nav {
+    overflow: auto;
+  }
+  nav button {
+    white-space: nowrap;
+    font-size: 12px;
+    padding: 6px 4px;
+  }
+  #count {
+    display: none;
+  }
+  #performance .row {
+    flex-wrap: wrap;
+  }
+  .paging {
+    gap: 2px;
+  }
+  .paging button {
+    font-size: 12px;
+    padding: 6px;
+  }
+}

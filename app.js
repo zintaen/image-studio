@@ -1,0 +1,501 @@
+const preferences = fetch("/prefs")
+  .then((r) => r.json())
+  .catch(() => ({}));
+function savePrefs(data) {
+  return fetch("/prefs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+let selectedArchive = null,
+  libraryPage = 0,
+  searchToken = 0;
+const $ = (s) => document.querySelector(s),
+  all = (s) => [...document.querySelectorAll(s)];
+const icons = {
+  spark: "M10 3Q11 12 20 13Q11 14 10 23Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7",
+  grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  stack: "M4 5h16M4 12h16M4 19h10",
+  moon: "M21 14a9 9 0 0 1-11-11A9.5 9.5 0 1 0 21 14Z",
+  sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2",
+  reset: "M3 10a9 9 0 1 1 2 8M3 4v6h6",
+  layers: "m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+  plus: "M12 4v16M4 12h16",
+  close: "M5 5l14 14m0-14L5 19",
+  bolt: "M14 2 4 14h7l-1 8 10-12h-7z",
+  gem: "M2 9l5-6h10l5 6-10 12zM2 9h20M8 9l4-6 4 6-4 12z",
+  sliders: "M3 6h5m4 0h9M3 18h9m4 0h5M8 3h4v6H8zM12 15h4v6h-4z",
+  heart: "M12 21 3 12C-2 5 7-1 12 6c5-7 14-1 9 6Z",
+  expand: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
+  download: "M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5",
+  copy: "M8 8h12v13H8zM4 16V3h11",
+  edit: "M4 16 17 3l4 4-13 13-5 1zM14 6l4 4",
+  cpu: "M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
+};
+function icon(id) {
+  return (
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+    icons[id] +
+    '"/></svg>'
+  );
+}
+all("[data-i]").forEach((e) =>
+  e.insertAdjacentHTML("afterbegin", icon(e.dataset.i)),
+);
+function theme(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  $("#theme").innerHTML = icon(dark ? "sun" : "moon");
+  localStorage.theme = dark ? "dark" : "light";
+}
+theme(localStorage.theme === "dark");
+$("#theme").onclick = () => theme(localStorage.theme !== "dark");
+for (const [r, w, h] of [
+  ["1:1", 17, 17],
+  ["4:5", 15, 19],
+  ["5:4", 19, 15],
+  ["16:9", 22, 13],
+  ["9:16", 13, 22],
+]) {
+  $(".ratios").insertAdjacentHTML(
+    "beforeend",
+    '<label><input type="radio" name="ratio" value="' +
+      r +
+      '" ' +
+      (w === h ? "checked" : "") +
+      '><i style="width:' +
+      w +
+      "px;height:" +
+      h +
+      'px"></i>' +
+      r +
+      "</label>",
+  );
+}
+const form = $("form"),
+  promptBox = $("#prompt"),
+  submit = $("#submit"),
+  result = $("#result");
+let jobs = [],
+  selected,
+  reference,
+  preview,
+  sending = false,
+  connected = false,
+  onlyStars = false,
+  timer,
+  lastList = "",
+  turbo = false;
+const stars = new Set(JSON.parse(localStorage.stars || "[]"));
+const live = (j) =>
+  ["in_progress", "pending", "running", "queued"].includes(j.status);
+const time = (s) => Math.floor(s / 60) + " phút " + (s % 60) + " giây";
+const url = (j) => "/image/" + j.id;
+const current = () =>
+  jobs.find((j) => j.id === selected && j.file) ||
+  (selectedArchive?.id === selected ? selectedArchive : null) ||
+  jobs.find((j) => j.file);
+function notify(text) {
+  clearTimeout(timer);
+  $("#toast").textContent = text;
+  $("#toast").hidden = false;
+  timer = setTimeout(() => ($("#toast").hidden = true), 4200);
+}
+function view(name) {
+  for (const id of ["create", "library", "queue", "models", "performance"])
+    $("#" + id).hidden = id !== name;
+  all("nav button").forEach((e) =>
+    e.classList.toggle("on", e.dataset.view === name),
+  );
+  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+  window.scrollTo(0, 0);
+  if (name === "performance") dashboard();
+  if (name === "library") gallery();
+}
+all("[data-view]").forEach((e) => (e.onclick = () => view(e.dataset.view)));
+function openImage(j) {
+  selectedArchive = j;
+  selected = j.id;
+  view("create");
+  render();
+  if (innerWidth <= 800) $("article").scrollIntoView();
+}
+function tile(j, caption = false) {
+  const b = document.createElement("button"),
+    im = new Image();
+  im.loading = "lazy";
+  im.src = "/thumb/" + j.id;
+  im.alt = j.text;
+  b.className = "tile";
+  b.title = j.text;
+  b.append(im);
+  b.classList.toggle("on", current()?.id === j.id);
+  if (caption) {
+    let s = document.createElement("span");
+    s.textContent =
+      (stars.has(j.id) ? "♥  " : "") +
+      j.width +
+      " × " +
+      j.height +
+      "  ·  " +
+      j.steps +
+      " bước";
+    b.append(s);
+  }
+  b.onclick = () => openImage(j);
+  return b;
+}
+async function gallery() {
+  if ($("#library").hidden) return;
+  const token = ++searchToken;
+  const params = new URLSearchParams({
+    page: libraryPage,
+    q: $("#search").value,
+  });
+  if (onlyStars) params.set("stars", [...stars].join(","));
+  const { items, total } = await fetch("/library?" + params).then((r) =>
+    r.json(),
+  );
+  if (token !== searchToken) return;
+  $("#gallery").replaceChildren(...items.map((j) => tile(j, true)));
+  if (!total) $("#gallery").textContent = "Chưa có ảnh phù hợp.";
+  $("#prev").disabled = !libraryPage;
+  $("#next").disabled = (libraryPage + 1) * 24 >= total;
+  $("#pages").textContent =
+    "Trang " +
+    (libraryPage + 1) +
+    " / " +
+    Math.max(1, Math.ceil(total / 24)) +
+    " · " +
+    total +
+    " ảnh";
+}
+$("#prev").onclick = () => {
+  libraryPage--;
+  gallery();
+};
+$("#next").onclick = () => {
+  libraryPage++;
+  gallery();
+};
+$("#search").oninput = () => {
+  libraryPage = 0;
+  gallery();
+};
+$("#favorites").onclick = () => {
+  libraryPage = 0;
+  onlyStars = !onlyStars;
+  $("#favorites").classList.toggle("on", onlyStars);
+  gallery();
+};
+$("#star").onclick = () => {
+  const id = current().id;
+  stars.has(id) ? stars.delete(id) : stars.add(id);
+  localStorage.stars = JSON.stringify([...stars]);
+  savePrefs({ stars: [...stars] });
+  render();
+};
+async function cancel(j) {
+  if (!confirm("Hủy tác vụ tạo ảnh này?")) return;
+  try {
+    const r = await fetch("/cancel/" + j.id, { method: "POST" });
+    if (!r.ok) throw Error();
+    notify("Đã gửi yêu cầu hủy");
+    await refresh();
+  } catch {
+    notify("Không thể hủy tác vụ. Kiểm tra lại hàng đợi.");
+  }
+}
+function label(j) {
+  if (j.status === "completed") return "Hoàn tất";
+  if (["pending", "queued"].includes(j.status)) return "Đang chờ";
+  if (live(j))
+    return j.step ? "Bước " + j.step + " / " + j.steps : "Đang chuẩn bị";
+  if (["cancelled", "canceled", "interrupted"].includes(j.status))
+    return "Đã dừng";
+  return "Không tạo được ảnh";
+}
+function tasks() {
+  let rows = [...jobs.filter(live).reverse(), ...jobs.filter((j) => !live(j))];
+  $("#tasks").replaceChildren(
+    ...rows.map((j) => {
+      const row = document.createElement("div");
+      row.className = "task";
+      if (j.file) row.append(tile(j));
+      const info = document.createElement("div"),
+        title = document.createElement("strong"),
+        p = document.createElement("p"),
+        btn = document.createElement("button");
+      title.textContent =
+        label(j) + " · " + (j.seconds ? time(j.seconds) : j.steps + " bước");
+      p.textContent = j.text;
+      info.append(title, p);
+      row.append(info);
+      btn.textContent = live(j) ? "Hủy" : j.file ? "Xem ảnh" : "Thử lại";
+      btn.onclick = () =>
+        live(j) ? cancel(j) : j.file ? openImage(j) : reuse(j);
+      row.append(btn);
+      return row;
+    }),
+  );
+  if (!rows.length) $("#tasks").textContent = "Hàng đợi trống.";
+}
+function render() {
+  const pending = jobs.filter(live).reverse(),
+    j = current(),
+    running = pending[0];
+  $("#count").textContent = pending.length;
+  $("#progress").hidden = !running;
+  if (running) {
+    $("#stage").textContent =
+      (running.step ? "Đang tạo · " : "") +
+      label(running) +
+      " · " +
+      time(running.seconds || 0);
+    $("progress").max = running.steps;
+    if (running.step) $("progress").value = running.step;
+    else $("progress").removeAttribute("value");
+    $("#stop").onclick = () => cancel(running);
+  }
+  $("#title").textContent =
+    running && j ? "Ảnh đã tạo" : running ? "Đang tạo ảnh" : "Kết quả";
+  submit.disabled =
+    sending ||
+    !connected ||
+    pending.length >= 5 ||
+    !$("#pickModel").value ||
+    $("#pickModel").selectedOptions[0]?.disabled;
+  $("#variation").disabled = submit.disabled;
+  $("#submit span").innerHTML =
+    icon("spark") +
+    (sending ? "Đang gửi…" : pending.length ? "Thêm vào hàng đợi" : "Tạo ảnh");
+  result.hidden = $("#caption").hidden = $(".heading .actions").hidden = !j;
+  $("#placeholder").hidden = !!j;
+  if (j) {
+    if (result.getAttribute("src") !== url(j)) {
+      result.src = url(j);
+      $("#description").classList.remove("full");
+      $("#download").href = url(j);
+      $("#download").download = j.file;
+      $("#description").textContent = j.text;
+      $("#meta").textContent =
+        (j.model_name || "Omni v0.2") +
+        " · " +
+        (j.quant || "BF16") +
+        " · " +
+        (j.encoder || "BF16") +
+        " · " +
+        j.width +
+        " × " +
+        j.height +
+        "  ·  " +
+        j.steps +
+        " bước" +
+        (j.seconds ? "  ·  " + time(j.seconds) : "");
+    }
+    $("#star").classList.toggle("on", stars.has(j.id));
+  }
+  let sig = JSON.stringify([
+    jobs.map((x) => [x.id, x.status, x.file]),
+    j?.id,
+    [...stars],
+  ]);
+  if (sig !== lastList) {
+    lastList = sig;
+    gallery();
+    $("#strip").replaceChildren(
+      ...jobs
+        .filter((x) => x.file)
+        .slice(0, 12)
+        .map((x) => tile(x)),
+    );
+    tasks();
+  } else if (!$("#queue").hidden) tasks();
+}
+$("#description").onclick = (e) => e.target.classList.toggle("full");
+$("#zoom").onclick = result.onclick = () => {
+  $("dialog img").src = result.src;
+  $("dialog").showModal();
+};
+$("dialog").onclick = () => $("dialog").close();
+function setRef(file) {
+  if (
+    file &&
+    (!["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size > 15 * 1024 * 1024)
+  ) {
+    notify("Chọn JPEG, PNG hoặc WebP tối đa 15 MB.");
+    return;
+  }
+  if (preview) URL.revokeObjectURL(preview);
+  reference = file;
+  $("#ref").hidden = !file;
+  $("#upload").value = "";
+  if (file) {
+    preview = URL.createObjectURL(file);
+    $("#ref img").src = preview;
+  }
+  promptBox.placeholder = file
+    ? "Bạn muốn thay đổi điều gì trong ảnh?"
+    : "Bạn muốn tạo hình ảnh như thế nào?";
+}
+$("#attach").onclick = () => $("#upload").click();
+$("#upload").onchange = (e) => {
+  if (e.target.files[0]) setRef(e.target.files[0]);
+};
+$("#remove").onclick = () => setRef();
+form.ondragover = (e) => e.preventDefault();
+form.ondrop = (e) => {
+  e.preventDefault();
+  if (e.dataTransfer.files[0]) setRef(e.dataTransfer.files[0]);
+};
+form.onpaste = (e) => {
+  if (e.clipboardData.files[0]) {
+    e.preventDefault();
+    setRef(e.clipboardData.files[0]);
+  }
+};
+promptBox.oninput = () =>
+  ($("#chars").textContent = promptBox.value.length + " / 5000");
+form.onreset = () => {
+  setRef();
+  $("details").open = false;
+  setTimeout(promptBox.oninput);
+};
+function fill(j) {
+  view("create");
+  promptBox.value = j.text;
+  promptBox.oninput();
+  form.elements.ratio.value = j.ratio;
+  form.elements.mode.value = turbo ? "fast" : "quality";
+  $("#negative").value = j.negative || "";
+  $("#seed").value = "";
+  promptBox.focus();
+}
+async function fromImage(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw Error();
+  setRef(new File([await r.blob()], "reference.png", { type: "image/png" }));
+}
+async function reuse(j, variation = false) {
+  try {
+    setRef();
+    if (j.ref) await fromImage("/ref/" + j.id);
+    fill(j);
+    if (variation) form.requestSubmit();
+  } catch {
+    notify("Không mở được ảnh tham chiếu.");
+  }
+}
+$("#reuse").onclick = () => reuse(current());
+$("#variation").onclick = () => reuse(current(), true);
+$("#edit").onclick = async () => {
+  try {
+    const j = current();
+    await fromImage(url(j));
+    fill({ ...j, text: "", negative: "" });
+  } catch {
+    notify("Không mở được ảnh.");
+  }
+};
+form.onkeydown = (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+    e.preventDefault();
+    form.requestSubmit();
+  }
+};
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  if (submit.disabled || !promptBox.value.trim()) {
+    promptBox.focus();
+    return;
+  }
+  const data = new FormData(form);
+  data.set("model", $("#pickModel").value);
+  if (reference) data.append("image", reference);
+  sending = true;
+  render();
+  try {
+    const r = await fetch("/job", { method: "POST", body: data });
+    if (!r.ok) {
+      notify((await r.text()).slice(0, 150));
+      return;
+    }
+    const j = await r.json();
+    jobs = [j, ...jobs.filter((x) => x.id !== j.id)];
+    selected = null;
+    notify("Đã thêm vào hàng đợi");
+    if (innerWidth <= 800) $("article").scrollIntoView();
+  } catch {
+    notify("Mất kết nối. Kiểm tra hàng đợi trước khi gửi lại.");
+  } finally {
+    sending = false;
+    render();
+  }
+};
+async function refresh() {
+  try {
+    const r = await fetch("/job", { signal: AbortSignal.timeout(8000) });
+    const data = await r.json();
+    const done = data.jobs.find(
+      (j) => j.file && jobs.some((x) => x.id === j.id && live(x)),
+    );
+    if (done) {
+      selected = done.id;
+      notify("Đã tạo ảnh trong " + time(done.seconds));
+    }
+    if (
+      data.jobs.some(
+        (j) =>
+          !live(j) && !j.file && jobs.some((x) => x.id === j.id && live(x)),
+      )
+    )
+      notify("Tác vụ đã dừng. Xem chi tiết trong Hàng đợi.");
+    jobs = data.jobs;
+    connected = data.online;
+    turbo = data.turbo;
+    $("#encoder option[value=BF16]").disabled = !data.encoders.includes("BF16");
+    $("#encoder option[value=INT8]").disabled = !data.encoders.includes("INT8");
+    if (data.encoders.includes("INT8") && !$("#encoder").dataset.ready) {
+      $("#encoder").dataset.ready = 1;
+      preferences.then((p) => {
+        if (!data.encoders.includes("BF16") || p.encoder === "INT8") $("#encoder").value = "INT8";
+        forecast();
+      });
+    }
+    const fast = $("[value=fast]");
+    if (fast.disabled === turbo) {
+      fast.disabled = !turbo;
+      fast.defaultChecked = turbo;
+      $("[value=quality]").defaultChecked = !turbo;
+      form.elements.mode.value = turbo ? "fast" : "quality";
+    }
+    $("#warning").hidden = data.free >= 10;
+    $("#warning").textContent =
+      "Ổ đĩa còn " +
+      data.free +
+      " GiB trống. Nên đóng bớt ứng dụng trước khi tạo thêm ảnh.";
+    $("#resources").innerHTML =
+      icon("cpu") +
+      "RAM " +
+      data.ram +
+      "% &nbsp; · &nbsp; Swap " +
+      data.swap +
+      " GiB &nbsp; · &nbsp; Ổ đĩa còn " +
+      data.free +
+      " GiB";
+  } catch {
+    connected = false;
+  }
+  $("#status").textContent = connected ? "Chạy trên máy Mac" : "Mất kết nối";
+  $("#status").classList.toggle("ready", connected);
+  render();
+}
+submit.disabled = true;
+refresh();
+const events = new EventSource("/events");
+events.onmessage = () => {
+  refresh();
+  if (!$("#performance").hidden) dashboard();
+};
+setInterval(refresh, 15000);

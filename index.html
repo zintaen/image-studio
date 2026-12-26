@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Image Studio · Tạo ảnh</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script defer src="/app.js"></script>
+  <link rel="stylesheet" href="/manager.css" />
+
+  <script defer src="/studio-ui.js"></script>
+  <script defer src="/manager.js"></script>
+  <link rel="stylesheet" href="/studio-ui.css" />
+  <header>
+    <div class="brand">
+      <svg
+        width="35"
+        height="35"
+        viewBox="0 0 40 40"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="4"
+      >
+        <g id="petal"><rect x="14" y="3" width="12" height="34" rx="6" /></g>
+        <use href="#petal" transform="rotate(60 20 20)" />
+        <use href="#petal" transform="rotate(120 20 20)" /></svg
+      >Image <span>Studio</span>
+    </div>
+    <nav>
+      <button data-view="create" class="on" data-i="spark">Tạo ảnh</button
+      ><button data-view="library" data-i="grid">Thư viện</button
+      ><button data-view="queue" data-i="stack">
+        Hàng đợi <b id="count">0</b>
+      </button>
+      <button data-view="models" data-i="layers">Model</button>
+      <button data-view="performance" data-i="cpu">Hiệu năng</button>
+    </nav>
+    <div class="tools">
+      <small id="status">Đang kết nối</small
+      ><button
+        id="theme"
+        title="Đổi giao diện sáng / tối"
+        data-i="moon"
+      ></button>
+    </div>
+  </header>
+  <main>
+    <div id="warning" role="status" hidden></div>
+    <div id="create">
+      <form id="composer">
+        <div class="row">
+          <h1>Ảnh mới</h1>
+          <button type="reset" class="muted" data-i="reset">Đặt lại</button>
+        </div>
+        <div class="model">
+          <span class="mark" data-i="layers"></span>
+          <div class="modelSelect">
+            <select name="model" id="pickModel" aria-label="Model tạo ảnh">
+              <option value="default">Omni v0.2 · BF16</option></select
+            ><small id="modelInfo">Qwen Image 2.1</small>
+          </div>
+          <button
+            type="button"
+            data-view="models"
+            title="Quản lý model"
+            aria-label="Quản lý model"
+            data-i="plus"
+          ></button>
+        </div>
+        <label for="prompt">Mô tả của bạn</label>
+        <div class="box">
+          <textarea
+            id="prompt"
+            required
+            name="prompt"
+            maxlength="5000"
+            placeholder="Bạn muốn tạo hình ảnh như thế nào?"
+          ></textarea>
+          <div class="row">
+            <button type="button" id="attach" data-i="plus">Thêm ảnh</button
+            ><small id="chars">0 / 5000</small>
+          </div>
+          <div id="ref" hidden>
+            <img alt="Ảnh tham chiếu" /><small>Ảnh tham chiếu</small
+            ><button
+              type="button"
+              id="remove"
+              data-i="close"
+              title="Bỏ ảnh"
+            ></button>
+          </div>
+        </div>
+        <input
+          id="upload"
+          hidden
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+        />
+        <fieldset>
+          <legend>Tỉ lệ ảnh</legend>
+          <div class="ratios"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Chế độ</legend>
+          <div class="modes">
+            <label
+              ><input type="radio" name="mode" value="fast" checked /><span
+                data-i="bolt"
+                >Nhanh</span
+              ><small>8 bước</small></label
+            ><label
+              ><input type="radio" name="mode" value="quality" /><span
+                data-i="gem"
+                >Chất lượng</span
+              ><small>35 bước</small></label
+            >
+          </div>
+        </fieldset>
+        <details>
+          <summary data-i="sliders">Tuỳ chỉnh nâng cao</summary>
+          <div id="encoding">
+            <label for="encoder">Bộ mã hóa văn bản</label
+            ><select id="encoder" name="encoder">
+              <option value="BF16">BF16 · 16,33 GiB</option>
+              <option value="INT8" disabled>INT8 ConvRot · 8,71 GiB</option>
+            </select>
+          </div>
+          <label for="negative">Chi tiết cần tránh</label
+          ><textarea
+            id="negative"
+            name="negative"
+            maxlength="1500"
+            placeholder="Ví dụ, chữ, viền, nhiễu…"
+          ></textarea
+          ><label for="seed">Seed · để trống để tạo ngẫu nhiên</label
+          ><input
+            id="seed"
+            name="seed"
+            placeholder="Ngẫu nhiên"
+            inputmode="numeric"
+            pattern="[0-9]{1,15}"
+            maxlength="15"
+          />
+        </details>
+        <small id="forecast"></small
+        ><button class="primary" id="submit">
+          <span data-i="spark">Tạo ảnh</span><kbd>⌘ ↵</kbd>
+        </button>
+      </form>
+      <article>
+        <div class="row heading">
+          <h2 id="title">Kết quả</h2>
+          <div class="actions">
+            <button id="star" data-i="heart" title="Yêu thích"></button
+            ><button
+              id="zoom"
+              data-i="expand"
+              title="Xem toàn màn hình"
+            ></button
+            ><a id="download" data-i="download" download>Tải ảnh</a>
+          </div>
+        </div>
+        <div class="canvas">
+          <img id="result" alt="Ảnh đã tạo" hidden />
+          <div id="placeholder">Ảnh của bạn sẽ hiện ở đây</div>
+          <div id="progress" hidden>
+            <div class="row">
+              <strong id="stage"></strong><button id="stop">Hủy</button>
+            </div>
+            <progress max="35"></progress>
+          </div>
+        </div>
+        <div id="caption">
+          <div id="meta"></div>
+          <p id="description"></p>
+          <div class="actions">
+            <button id="reuse" data-i="copy">Dùng mô tả</button
+            ><button id="edit" data-i="edit">Chỉnh ảnh</button
+            ><button id="variation" data-i="reset">Tạo biến thể</button
+            ><button id="replay" data-i="bolt">Chạy lại</button>
+          </div>
+        </div>
+        <div class="row recent">
+          <h3>Gần đây</h3>
+          <button data-view="library">Xem tất cả →</button>
+        </div>
+        <div id="strip"></div>
+      </article>
+    </div>
+    <section id="library" hidden>
+      <div class="row">
+        <h1>Thư viện</h1>
+        <button id="favorites" data-i="heart">Yêu thích</button>
+      </div>
+      <input
+        id="search"
+        type="search"
+        placeholder="Tìm theo mô tả…"
+        aria-label="Tìm theo mô tả"
+      />
+      <div id="gallery"></div>
+      <div class="paging">
+        <button id="prev">← Trước</button><span id="pages"></span
+        ><button id="next">Sau →</button>
+      </div>
+    </section>
+    <section id="queue" hidden>
+      <h1>Hàng đợi</h1>
+      <p>
+        Máy xử lý lần lượt từng ảnh. Bạn có thể gửi tối đa 5 tác vụ cùng lúc.
+      </p>
+      <div id="tasks"></div>
+    </section>
+    <section id="models" hidden>
+      <div class="row">
+        <h1>Quản lý model</h1>
+        <button id="rescan" data-i="reset">Làm mới</button>
+      </div>
+      <p>
+        Chọn một model cho ảnh tiếp theo. Studio chỉ nạp model khi bạn bấm Tạo
+        ảnh.
+      </p>
+      <div class="managerGrid">
+        <div>
+          <div class="row">
+            <h3>Model của bạn</h3>
+            <small id="modelCount"></small>
+          </div>
+          <div id="installed"></div>
+          <p class="cost">
+            RAM ước tính gồm trọng số model và bộ mã hóa 16,3 GiB. Khi tạo ảnh,
+            máy còn cần bộ nhớ cho VAE, dữ liệu trung gian và macOS.
+          </p>
+          <div class="diskCard">
+            <h3 data-i="cpu">Bộ nhớ lưu trữ</h3>
+            <div id="disks"></div>
+            <small
+              >Cắm SSD ngoài để lưu model mới trực tiếp trên ổ đó. Giữ ổ kết nối
+              trong suốt quá trình tạo ảnh.</small
+            >
+          </div>
+        </div>
+        <div class="importCard">
+          <h2>Thêm model</h2>
+          <p>
+            Qwen Image 2.1 (GGUF) · SD 1.5 và SDXL Base (SafeTensors đầy đủ)
+          </p>
+          <div class="sources">
+            <button data-source="hf" class="on">Hugging Face</button
+            ><button data-source="file">Chọn file</button
+            ><button data-source="link">Liên kết</button>
+          </div>
+          <div id="hfSource">
+            <label for="preset">Phiên bản</label>
+            <select id="preset">
+              <option value="Q4_K_M">Omni v0.2 · 4-bit · 4,47 GB</option>
+              <option value="Q8_0">Omni v0.2 · 8-bit · 7,69 GB</option>
+              <option value="custom">Dán liên kết khác…</option>
+            </select>
+            <input
+              type="url"
+              id="hfUrl"
+              placeholder="https://huggingface.co/…/model.gguf"
+              aria-label="Liên kết model"
+              hidden
+            />
+            <small id="hfHint"></small>
+          </div>
+          <div id="fileSource" hidden>
+            <label for="gguf">File trên máy</label
+            ><input type="file" id="gguf" accept=".gguf,.safetensors" /><small
+              >Studio sao chép file vào nơi lưu bên dưới. Chọn Liên kết nếu muốn
+              giữ nguyên vị trí.</small
+            >
+          </div>
+          <div id="linkSource" hidden>
+            <label for="localPath">Đường dẫn file trên máy hoặc SSD</label
+            ><input
+              id="localPath"
+              placeholder="/Volumes/SSD/model.gguf"
+            /><small
+              >Trong Finder, chọn file rồi nhấn ⌥⌘C để sao chép đường dẫn. Không
+              tạo bản sao. Gỡ liên kết vẫn giữ file gốc.</small
+            >
+          </div>
+          <div id="destination">
+            <label for="drive">Lưu vào</label
+            ><select id="drive"></select>
+          </div>
+          <div id="transfer" hidden>
+            <span></span><progress max="100"></progress
+            ><button id="abortImport">Hủy nhập</button>
+          </div>
+          <button class="primary" id="addModel" data-i="download">
+            Tải model
+          </button>
+          <div role="status" id="modelMessage"></div>
+          <small
+            >Nếu mất mạng, chọn lại cùng file và ổ đĩa để tiếp tục. Chỉ nhập từ
+            nguồn tin cậy. Studio kiểm tra kiến trúc trước khi thêm. LoRA Nhanh
+            được thiết kế cho Omni v0.2.</small
+          >
+        </div>
+      </div>
+    </section>
+    <section id="performance" hidden>
+      <div class="row">
+        <h1>Hiệu năng</h1>
+        <button id="export" data-i="download">Lưu báo cáo</button>
+      </div>
+      <p>
+        Thời gian xử lý không gồm thời gian chờ. Bộ nhớ của ComfyUI và swap toàn
+        máy được lấy mẫu mỗi giây.
+      </p>
+      <div id="overview"></div>
+      <h3>Lịch sử đo</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Encoder</th>
+              <th>Kích thước</th>
+              <th>Bước</th>
+              <th>Thời gian</th>
+              <th>ComfyUI</th>
+              <th>RAM máy</th>
+              <th>Swap tăng</th>
+            </tr>
+          </thead>
+          <tbody id="runs"></tbody>
+        </table>
+      </div>
+      <p>
+        Đơn vị bộ nhớ là GiB. Các ứng dụng khác cũng ảnh hưởng đến RAM và swap.
+        Bấm vào một dòng để xem ảnh.
+      </p>
+    </section>
+    <footer>
+      <span data-i="cpu" id="resources"></span
+      ><span>Image Studio &nbsp; / &nbsp; ComfyUI</span>
+    </footer>
+  </main>
+  <dialog>
+    <button data-i="close" title="Đóng"></button><img alt="Ảnh gốc" />
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</html>
