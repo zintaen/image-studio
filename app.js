@@ -92,7 +92,12 @@ let jobs = [],
 const stars = new Set(JSON.parse(localStorage.stars || "[]"));
 const live = (j) =>
   ["in_progress", "pending", "running", "queued"].includes(j.status);
-const time = (s) => Math.floor(s / 60) + " phút " + (s % 60) + " giây";
+const t = window.t,
+  lang = window.studioLang;
+const time = (s) =>
+  lang() === "en"
+    ? Math.floor(s / 60) + "m " + (s % 60) + "s"
+    : Math.floor(s / 60) + " phút " + (s % 60) + " giây";
 const url = (j) => "/image/" + j.id;
 const current = () =>
   jobs.find((j) => j.id === selected && j.file) ||
@@ -143,7 +148,8 @@ function tile(j, caption = false) {
       j.height +
       "  ·  " +
       j.steps +
-      " bước";
+      " " +
+      t("bước");
     b.append(s);
   }
   b.onclick = () => openImage(j);
@@ -157,8 +163,8 @@ function libraryCard(j) {
   actions.className = "quickActions";
   const favorite = stars.has(j.id);
   for (const [name, label, fn] of [
-    ["heart", favorite ? "Bỏ yêu thích" : "Yêu thích", () => toggleStar(j.id)],
-    ["trash", "Xóa ảnh", () => trashImage(j)],
+    ["heart", favorite ? t("Bỏ yêu thích") : t("Yêu thích"), () => toggleStar(j.id)],
+    ["trash", t("Xóa ảnh"), () => trashImage(j)],
   ]) {
     const b = document.createElement("button");
     b.innerHTML = icon(name);
@@ -173,7 +179,7 @@ function libraryCard(j) {
   return card;
 }
 async function trashImage(j) {
-  if (!j || !confirm("Chuyển " + j.file + " vào Thùng rác và xóa lượt này khỏi lịch sử? Ảnh tham chiếu vẫn được giữ.")) return;
+  if (!j || !confirm(t("Chuyển ") + j.file + t(" vào Thùng rác và xóa lượt này khỏi lịch sử? Ảnh tham chiếu vẫn được giữ."))) return;
   try {
     const r = await fetch("/library/" + encodeURIComponent(j.id) + "/trash", {method:"POST"});
     if (!r.ok) return notify((await r.text()).slice(0,160));
@@ -185,9 +191,9 @@ async function trashImage(j) {
     render();
     await refresh();
     await gallery();
-    notify("Đã xóa khỏi thư viện. Ảnh gốc có thể khôi phục từ Thùng rác.");
+    notify(t("Đã xóa khỏi thư viện. Ảnh gốc có thể khôi phục từ Thùng rác."));
   } catch {
-    notify("Mất kết nối. Kiểm tra thư viện trước khi thử lại.");
+    notify(t("Mất kết nối. Kiểm tra thư viện trước khi thử lại."));
   }
 }
 $("#trashImage").onclick = () => trashImage(current());
@@ -208,17 +214,18 @@ async function gallery() {
     return gallery();
   }
   $("#gallery").replaceChildren(...items.map(libraryCard));
-  if (!total) $("#gallery").textContent = $("#search").value ? "Không tìm thấy ảnh. Thử từ khóa khác." : onlyStars ? "Bấm trái tim trên ảnh để thêm vào mục yêu thích." : "Tạo ảnh đầu tiên để bắt đầu thư viện.";
+  if (!total) $("#gallery").textContent = $("#search").value ? t("Không tìm thấy ảnh. Thử từ khóa khác.") : onlyStars ? t("Bấm trái tim trên ảnh để thêm vào mục yêu thích.") : t("Tạo ảnh đầu tiên để bắt đầu thư viện.");
   $("#prev").disabled = !libraryPage;
   $("#next").disabled = (libraryPage + 1) * 24 >= total;
   $("#pages").textContent =
-    "Trang " +
+    t("Trang ") +
     (libraryPage + 1) +
     " / " +
     Math.max(1, Math.ceil(total / 24)) +
     " · " +
     total +
-    " ảnh";
+    " " +
+    t("ảnh");
 }
 $("#prev").onclick = () => {
   libraryPage--;
@@ -247,24 +254,24 @@ function toggleStar(id) {
   render();
 };
 async function cancel(j) {
-  if (!confirm("Hủy tác vụ tạo ảnh này?")) return;
+  if (!confirm(t("Hủy tác vụ tạo ảnh này?"))) return;
   try {
     const r = await fetch("/cancel/" + j.id, { method: "POST" });
     if (!r.ok) throw Error();
-    notify("Đã gửi yêu cầu hủy");
+    notify(t("Đã gửi yêu cầu hủy"));
     await refresh();
   } catch {
-    notify("Không thể hủy tác vụ. Kiểm tra lại hàng đợi.");
+    notify(t("Không thể hủy tác vụ. Kiểm tra lại hàng đợi."));
   }
 }
 function label(j) {
-  if (j.status === "completed") return "Hoàn tất";
-  if (["pending", "queued"].includes(j.status)) return "Đang chờ";
+  if (j.status === "completed") return t("Hoàn tất");
+  if (["pending", "queued"].includes(j.status)) return t("Đang chờ");
   if (live(j))
-    return j.step ? "Bước " + j.step + " / " + j.steps : "Đang chuẩn bị";
+    return j.step ? t("Bước ") + j.step + " / " + j.steps : t("Đang chuẩn bị");
   if (["cancelled", "canceled", "interrupted"].includes(j.status))
-    return "Đã dừng";
-  return "Không tạo được ảnh";
+    return t("Đã dừng");
+  return t("Không tạo được ảnh");
 }
 function tasks() {
   let rows = [...jobs.filter(live).reverse(), ...jobs.filter((j) => !live(j))];
@@ -278,18 +285,18 @@ function tasks() {
         p = document.createElement("p"),
         btn = document.createElement("button");
       title.textContent =
-        label(j) + " · " + (j.seconds ? time(j.seconds) : j.steps + " bước");
+        label(j) + " · " + (j.seconds ? time(j.seconds) : j.steps + " " + t("bước"));
       p.textContent = j.error || j.text;
       info.append(title, p);
       row.append(info);
-      btn.textContent = live(j) ? "Hủy" : j.file ? "Xem ảnh" : "Thử lại";
+      btn.textContent = live(j) ? t("Hủy") : j.file ? t("Xem ảnh") : t("Thử lại");
       btn.onclick = () =>
         live(j) ? cancel(j) : j.file ? openImage(j) : reuse(j);
       row.append(btn);
       return row;
     }),
   );
-  if (!rows.length) $("#tasks").textContent = "Hàng đợi trống.";
+  if (!rows.length) $("#tasks").textContent = t("Hàng đợi trống.");
 }
 function syncMode(){
   const fast = $("[value=fast]");
@@ -311,23 +318,23 @@ function render() {
   if (running) {
     $("#stage").textContent =
       (running.step ? Math.min(99,Math.round(100*running.step/running.steps))+"% · " : "") +
-      (running.stage && !running.step ? running.stage+" · " : "") +
+      (running.stage && !running.step ? t(running.stage)+" · " : "") +
       label(running) +
       " · " +
       time(running.seconds || 0) +
       (running.step && running.seconds && running.step < running.steps ?
-        " · Còn khoảng " + time(Math.ceil(running.seconds / running.step * (running.steps-running.step))) : "");
+        " · " + t("Còn khoảng ") + time(Math.ceil(running.seconds / running.step * (running.steps-running.step))) : "");
     $("progress").max = running.steps;
     if (running.step) $("progress").value = running.step;
     else $("progress").removeAttribute("value");
     $("#stop").onclick = () => cancel(running);
   }
   $("#title").textContent =
-    running && j ? "Ảnh đã tạo" : running ? "Đang tạo ảnh" : "Kết quả";
+    running && j ? t("Ảnh đã tạo") : running ? t("Đang tạo ảnh") : t("Kết quả");
   const check = window.studioCheck?.();
   const count = Number($("#copies").value);
   const reason = (check && !check.ready && check.reason) || deviceLimits.reason || forecastBlock ||
-     (pending.length + count > deviceLimits.capacity ? "Có thể xếp thêm "+Math.max(0,deviceLimits.capacity-pending.length)+" ảnh. Giảm số ảnh hoặc chờ lượt hiện tại." : "");
+     (pending.length + count > deviceLimits.capacity ? t("Có thể xếp thêm ")+Math.max(0,deviceLimits.capacity-pending.length)+t(" ảnh. Giảm số ảnh hoặc chờ lượt hiện tại.") : "");
   $("#blocker").hidden = !reason;
   $("#blocker").textContent = reason;
   submit.disabled =
@@ -339,7 +346,7 @@ function render() {
   $("#variation").disabled = submit.disabled || j?.model==="local-edit";
   $("#submit span").innerHTML =
     icon("spark") +
-    (sending ? "Đang gửi…" : pending.length ? "Thêm vào hàng đợi" : "Tạo ảnh");
+    (sending ? t("Đang gửi…") : pending.length ? t("Thêm vào hàng đợi") : t("Tạo ảnh"));
   result.hidden = $("#caption").hidden = $(".heading .actions").hidden = !j;
   $("#placeholder").hidden = !!j;
   if (j) {
@@ -361,7 +368,8 @@ function render() {
         j.height +
         "  ·  " +
         j.steps +
-        " bước" +
+        " " +
+        t("bước") +
         (j.seconds ? "  ·  " + time(j.seconds) : "");
     }
     $("#star").classList.toggle("on", stars.has(j.id));
@@ -372,8 +380,8 @@ function render() {
     const replayButton=$("#replay");
     replayButton.dataset.fallback=fallback?"yes":"no";
     replayButton.disabled = sending || !connected || local || (fallback && submit.disabled);
-    replayButton.title = local ? "Dùng Chỉnh ảnh để chỉnh tiếp" : fallback ? (replay?.reason || "Thiếu model cũ") + ". Nạp mô tả, ảnh và seed với cấu hình hiện tại." : "Dùng lại seed và cấu hình gốc";
-    replayButton.lastChild.textContent = fallback ? "Dùng cấu hình hiện tại" : "Chạy lại";
+    replayButton.title = local ? t("Dùng Chỉnh ảnh để chỉnh tiếp") : fallback ? (replay?.reason || t("Thiếu model cũ")) + ". " + t("Nạp mô tả, ảnh và seed với cấu hình hiện tại.") : t("Dùng lại seed và cấu hình gốc");
+    replayButton.lastChild.textContent = fallback ? t("Dùng cấu hình hiện tại") : t("Chạy lại");
   }
   let sig = JSON.stringify([
     jobs.map((x) => [x.id, x.status, x.file]),
@@ -404,7 +412,7 @@ function setRef(file) {
     (!["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
       file.size > 15 * 1024 * 1024)
   ) {
-    notify("Chọn JPEG, PNG hoặc WebP tối đa 15 MB.");
+    notify(t("Chọn JPEG, PNG hoặc WebP tối đa 15 MB."));
     return;
   }
   if (preview) URL.revokeObjectURL(preview);
@@ -439,6 +447,7 @@ promptBox.oninput = () =>
   ($("#chars").textContent = promptBox.value.length + " / 5000");
 form.onreset = () => {
   setRef();
+  derivedFrom = null;
   $("#composer details").open = false;
   setTimeout(promptBox.oninput);
 };
@@ -461,9 +470,11 @@ async function fromImage(path) {
   if (!r.ok) throw Error();
   setRef(new File([await r.blob()], "reference.png", { type: "image/png" }));
 }
+let derivedFrom = null;
 async function reuse(j, variation = false) {
   try {
     setRef();
+    derivedFrom = j.id;
     if (j.ref) await fromImage("/ref/" + j.id);
     fill(j);
     if (variation==="fallback") {
@@ -471,7 +482,7 @@ async function reuse(j, variation = false) {
       notify("Đã nạp mô tả và seed. Kiểm tra rồi bấm Tạo ảnh.");
     } else if (variation) form.requestSubmit();
   } catch {
-    notify("Không mở được ảnh tham chiếu.");
+    notify(t("Không mở được ảnh tham chiếu."));
   }
 }
 $("#reuse").onclick = () => reuse(current());
@@ -479,10 +490,11 @@ $("#variation").onclick = () => reuse(current(), true);
 $("#edit").onclick = async () => {
   try {
     const j = current();
+    derivedFrom = j.id;
     await fromImage(url(j));
     fill({ ...j, text: "", negative: "" });
   } catch {
-    notify("Không mở được ảnh.");
+    notify(t("Không mở được ảnh."));
   }
 };
 form.onkeydown = (e) => {
@@ -501,26 +513,28 @@ form.onsubmit = async (e) => {
   const copies=Number($("#copies").value);
   data.set("model", $("#pickModel").value);
   if (reference) data.append("image", reference);
+  if (derivedFrom) data.set("source", derivedFrom);
   sending = true;
   render();
   try {
     const seed = data.get("seed");
-    if(seed && Number(seed)+copies-1>999999999999999) return notify("Giảm seed để tạo nhiều ảnh.");
+    if(seed && Number(seed)+copies-1>999999999999999) return notify(t("Giảm seed để tạo nhiều ảnh."));
     for (let n=0;n<copies;n++) {
       if(seed) data.set("seed",String(Number(seed)+n));
       const r = await fetch("/job", { method: "POST", body: data });
       if (!r.ok) {
-        notify((n ? "Đã gửi "+n+"/"+copies+" ảnh. " : "") + (await r.text()).slice(0, 160));
+        notify((n ? t("Đã gửi ")+n+"/"+copies+t(" ảnh. ") : "") + (await r.text()).slice(0, 160));
         return;
       }
       const j = await r.json();
       jobs = [j, ...jobs.filter((x) => x.id !== j.id)];
       selected = null;
     }
-    notify("Đã thêm "+copies+" ảnh vào hàng đợi");
+    notify(t("Đã thêm ")+copies+t(" ảnh vào hàng đợi"));
     if (innerWidth <= 800) $("article").scrollIntoView();
+    derivedFrom = null;
   } catch {
-    notify("Mất kết nối. Kiểm tra hàng đợi trước khi gửi lại.");
+    notify(t("Mất kết nối. Kiểm tra hàng đợi trước khi gửi lại."));
   } finally {
     sending = false;
     render();
@@ -535,7 +549,7 @@ async function refresh() {
     );
     if (done) {
       selected = done.id;
-      notify("Đã tạo ảnh trong " + time(done.seconds));
+      notify(t("Đã tạo ảnh trong ") + time(done.seconds));
       window.dispatchEvent(new CustomEvent("imagecomplete",{detail:done}));
     }
     if (
@@ -544,7 +558,7 @@ async function refresh() {
           !live(j) && !j.file && jobs.some((x) => x.id === j.id && live(x)),
       )
     )
-      notify("Tác vụ đã dừng. Xem chi tiết trong Hàng đợi.");
+      notify(t("Tác vụ đã dừng. Xem chi tiết trong Hàng đợi."));
     jobs = data.jobs;
     connected = data.online;
     turbo = data.turbo;
@@ -568,19 +582,22 @@ async function refresh() {
     if (typeof forecast==="function") forecast();
     $("#warning").hidden = data.free >= 10;
     $("#warning").textContent =
-      "Ổ đĩa còn " +
+      t("Ổ đĩa còn ") +
       data.free +
-      " GiB trống. Nên đóng bớt ứng dụng trước khi tạo thêm ảnh.";
-    $("#status").textContent = connected ? "Chạy trên máy Mac" : "Mất kết nối";
+      t(" GiB trống. Nên đóng bớt ứng dụng trước khi tạo thêm ảnh.");
+    $("#status").textContent = connected ? t("Chạy trên máy Mac") : t("Mất kết nối");
   } catch {
     connected = false;
-    $("#status").textContent = "Mất kết nối";
+    $("#status").textContent = t("Mất kết nối");
   }
   $("#status").classList.toggle("ready", connected);
-  $("#queueNote").textContent =
-    "Máy xử lý lần lượt từng ảnh. Bạn có thể gửi tối đa " +
-    deviceLimits.capacity +
-    " ảnh cùng lúc.";
+  $("#queueNote").textContent = lang()==="en"
+    ? "The machine renders one image at a time. You can queue up to " +
+      deviceLimits.capacity +
+      " images at once."
+    : "Máy xử lý lần lượt từng ảnh. Bạn có thể gửi tối đa " +
+      deviceLimits.capacity +
+      " ảnh cùng lúc.";
   render();
 }
 submit.disabled = true;

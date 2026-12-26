@@ -344,6 +344,9 @@ async def submit(req):
             width=w,
             height=h,
         )
+        source = form.get("source", "")
+        if isinstance(source, str) and source in jobs:
+            jobs[key]["source"] = source
         if baseline is not None:
             jobs[key]["baseline"] = baseline
         records.put(jobs[key])
@@ -578,6 +581,9 @@ app.add_routes(
         for path in (
             "/",
             "/style.css",
+            "/i18n.js",
+            "/interview.js",
+            "/interview.css",
             "/app.js",
             "/manager.js",
             "/manager.css",

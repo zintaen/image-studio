@@ -1,4 +1,5 @@
 const enc = $("#encoder");
+const t = window.t;
 preferences.then((p) => {
   if (p.theme) theme(p.theme === "dark");
   if (p.stars) {
@@ -28,15 +29,15 @@ async function forecast() {
   });
   const d = await fetch("/forecast?" + params).then((r) => r.ok?r.json():null).catch(()=>null);
   if (token!==forecastRequest) return;
-  if (!d) { $("#forecast").textContent="Không có dự báo lúc này."; return; }
+  if (!d) { $("#forecast").textContent=t("Không có dự báo lúc này."); return; }
   forecastBlock=d.limits?.reason||"";
   render();
   const info = $("#forecast");
   info.classList.toggle("risk", d.warn);
   info.textContent =
     (d.width ? d.width+" × "+d.height+" · " : "") +
-    (d.seconds ? "Khoảng "+time(d.seconds)+" mỗi ảnh" : "Chưa có số đo thời gian") +
-    (d.warn ? " · Ổ đĩa sắp đầy, hãy giải phóng thêm chỗ." : "");
+    (d.seconds ? t("Khoảng ")+time(d.seconds)+t(" mỗi ảnh") : t("Chưa có số đo thời gian")) +
+    (d.warn ? t(" · Ổ đĩa sắp đầy, hãy giải phóng thêm chỗ.") : "");
 }
 window.addEventListener("modelchange", forecast);
 enc.onchange = () => {
@@ -58,10 +59,10 @@ $("#replay").onclick = async () => {
     });
     if (!r.ok) return notify((await r.text()).slice(0, 180));
     selected = null;
-    notify("Đã gửi lại cấu hình gốc, gồm seed và model");
+    notify(t("Đã gửi lại cấu hình gốc, gồm seed và model"));
     await refresh();
   } catch {
-    notify("Mất kết nối. Kiểm tra hàng đợi trước khi gửi lại.");
+    notify(t("Mất kết nối. Kiểm tra hàng đợi trước khi gửi lại."));
   } finally {
     sending = false;
     render();

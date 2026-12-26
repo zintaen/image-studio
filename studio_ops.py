@@ -26,6 +26,7 @@ DEFAULTS = dict(
     notifications=False,
     appearance="system",
     provider="apple",
+    language="vi",
 )
 _bus = asyncio.Lock()
 _prompt_lock = asyncio.Lock()
@@ -78,6 +79,7 @@ def validate(values):
         and v["warm"] in (0, 30, 90, 180)
         and v["appearance"] in ("system", "light", "dark")
         and v["provider"] in ("apple", "lmstudio", "ollama")
+        and v["language"] in ("vi", "en")
     ):
         raise web.HTTPBadRequest(text="Kiểm tra dung lượng dự phòng và chế độ.")
     return v
@@ -151,7 +153,7 @@ def inventory():
         label: round(size(p) / 2**20, 2)
         for label, p in (
             ("Model nội bộ", ROOT / "ComfyUI/models"),
-            ("Ảnh đầu ra", records.OUTPUT),
+            ("Thư viện ảnh", records.OUTPUT),
             ("Tham chiếu", records.INPUT),
             ("Ảnh thu nhỏ", records.THUMBS),
             ("Môi trường Python", ROOT / "ComfyUI/.venv"),

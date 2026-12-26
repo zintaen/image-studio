@@ -1,0 +1,86 @@
+#interviewSheet {
+  width: min(560px, calc(100vw - 32px));
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 0;
+}
+#interviewSheet::backdrop {
+  background: #10142666;
+  backdrop-filter: blur(3px);
+}
+.interviewProgress {
+  height: 3px;
+  background: var(--accent, #7c6cff);
+  transition: width 0.2s;
+}
+.interviewBody {
+  padding: 18px 20px 20px;
+  display: grid;
+  gap: 12px;
+}
+.interviewAsk {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+}
+.interviewBody small {
+  color: var(--dim);
+}
+.chipRow,
+.ratioChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.chip.on {
+  background: var(--accent, #7c6cff);
+  border-color: var(--accent, #7c6cff);
+  color: #fff;
+}
+.interviewInput {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg, #fff);
+  color: var(--ink);
+  font-size: 14px;
+}
+.interviewPrompt {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg, #fff);
+  color: var(--ink);
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+}
+.interviewBody label {
+  font-size: 12px;
+  color: var(--dim);
+}
+.presetRow {
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.presetRow label {
+  font-size: 12px;
+  color: var(--dim);
+}
+.presetRow select {
+  flex: 1;
+}

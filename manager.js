@@ -1,4 +1,5 @@
 (() => {
+  const tt = window.t;
   const picker = $("#pickModel"),
     drive = $("#drive"),
     preset = $("#preset"),
@@ -27,7 +28,7 @@
     m.kind;
   function element(tag, text = "", cls = "") {
     const node = document.createElement(tag);
-    node.textContent = text;
+    node.textContent = typeof text === "string" ? tt(text) : text;
     if (cls) node.className = cls;
     return node;
   }
@@ -41,7 +42,7 @@
     const wrap = element("label", title),
       select = element("select");
     for (const [id, label, disabled] of options) {
-      const o = new Option(label, id, id === value, id === value);
+      const o = new Option(tt(label), id, id === value, id === value);
       o.disabled = !!disabled;
       select.add(o);
     }
@@ -51,7 +52,7 @@
   }
   function message(text, error = false) {
     const node = $("#modelMessage");
-    node.textContent = text;
+    node.textContent = tt(text);
     node.classList.toggle("error", error);
     if (
       text &&
@@ -457,7 +458,7 @@
         "default";
     picker.replaceChildren();
     $("#installed").replaceChildren();
-    $("#modelCount").textContent = items.length + " model";
+    $("#modelCount").textContent = items.length + " " + tt("model");
     if (!items.length)
       $("#installed").textContent =
         "Chưa có model. Thêm file hoặc liên kết SSD để bắt đầu.";

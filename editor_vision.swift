@@ -23,6 +23,11 @@ func run(_ action: String, _ input: URL, _ output: URL) throws {
         let context = CIContext(options: [.cacheIntermediates: false])
         try context.writePNGRepresentation(of: CIImage(cvPixelBuffer: mask), to: output,
                                            format: .L8, colorSpace: CGColorSpaceCreateDeviceGray())
+    } else if action == "tag" {
+        let request = VNClassifyImageRequest()
+        try requestHandler.perform([request])
+        let labels = (request.results ?? []).prefix(6).map { $0.identifier }
+        try JSONEncoder().encode(labels).write(to: output)
     } else {
         exit(2)
     }

@@ -1,5 +1,6 @@
 /* Image Studio collection tools. The base UI remains usable if this extension fails. */
 (() => {
+  const t = window.t;
   const library = $("#library");
   const smallScreen = matchMedia("(max-width: 620px)");
   const chosen = new Map();
@@ -32,26 +33,30 @@
         : (size / 1048576).toFixed(1) + " MiB";
   const dateLabel = (v) =>
     v
-      ? new Date(v).toLocaleString("vi-VN", {
+      ? new Date(v).toLocaleString(studioLang() === "en" ? "en-US" : "vi-VN", {
           day: "2-digit",
           month: "2-digit",
           year: "numeric",
           hour: "2-digit",
           minute: "2-digit",
         })
-      : "Không có ngày";
+      : t("Không có ngày");
   const shortDay = (v) =>
     v
-      ? new Date(v).toLocaleDateString("vi-VN", {
+      ? new Date(v).toLocaleDateString(studioLang() === "en" ? "en-US" : "vi-VN", {
           weekday: "long",
           day: "2-digit",
           month: "2-digit",
           year: "numeric",
         })
-      : "Không có ngày";
+      : t("Không có ngày");
   const seconds = (j) => Math.round(j.duration || j.seconds || 0);
   const shortTime = (s) =>
-    s > 59 ? Math.floor(s / 60) + " phút " + (s % 60) + " giây" : s + " giây";
+    s > 59
+      ? studioLang() === "en"
+        ? Math.floor(s / 60) + "m " + (s % 60) + "s"
+        : Math.floor(s / 60) + " phút " + (s % 60) + " giây"
+      : s + " " + t("giây");
   function textNode(tag, content, cls = "") {
     const node = document.createElement(tag);
     node.className = cls;
@@ -93,8 +98,8 @@
     return response.json();
   }
   library.querySelector(".row").classList.add("lib-heading");
-  const fullButton = btn("grid", "Tất cả", () => switchTab("all"));
-  const trashTab = btn("trash", "Thùng rác", () => switchTab("bin"));
+  const fullButton = btn("grid", t("Tất cả"), () => switchTab("all"));
+  const trashTab = btn("trash", t("Thùng rác"), () => switchTab("bin"));
   const tabs = textNode("div", "", "lib-tabs");
   tabs.append(fullButton, $("#favorites"), trashTab);
   library.querySelector(".row").append(tabs);
@@ -103,40 +108,42 @@
     "beforebegin",
     `
     <div class="lib-tools" id="lib-tools">
-      <button id="lib-filter" aria-expanded="false" aria-controls="lib-filters">${icon("sliders")} Bộ lọc</button>
-      <select id="lib-sort" aria-label="Sắp xếp">
-        <option value="new">Mới nhất</option><option value="old">Cũ nhất</option>
-        <option value="large">Dung lượng lớn</option><option value="small">Dung lượng nhỏ</option>
-        <option value="slow">Tạo lâu nhất</option><option value="fast">Tạo nhanh nhất</option>
+      <button id="lib-filter" aria-expanded="false" aria-controls="lib-filters">${icon("sliders")} ${t("Bộ lọc")}</button>
+      <select id="lib-sort" aria-label="${t("Sắp xếp")}">
+        <option value="new">${t("Mới nhất")}</option><option value="old">${t("Cũ nhất")}</option>
+        <option value="large">${t("Dung lượng lớn")}</option><option value="small">${t("Dung lượng nhỏ")}</option>
+        <option value="slow">${t("Tạo lâu nhất")}</option><option value="fast">${t("Tạo nhanh nhất")}</option>
       </select>
-      <label class="lib-resize" title="Cỡ ảnh">${icon("grid")} <input id="lib-size" aria-label="Cỡ ảnh" type="range" min="145" max="360" step="5"></label>
-      <button id="lib-select">Chọn ảnh</button>
+      <label class="lib-resize" title="${t("Cỡ ảnh")}">${icon("grid")} <input id="lib-size" aria-label="${t("Cỡ ảnh")}" type="range" min="145" max="360" step="5"></label>
+      <button id="lib-select">${t("Chọn ảnh")}</button>
     </div>
     <div id="lib-filters" class="lib-filters" hidden>
-      <label>Album<select id="lib-album"></select></label>
-      <label>Thư mục<select id="lib-folder"></select></label>
-      <label>Thẻ<select id="lib-tag"></select></label>
+      <label>${t("Album")}<select id="lib-album"></select></label>
+      <label>${t("Thư mục")}<select id="lib-folder"></select></label>
+      <label>${t("Thẻ")}<select id="lib-tag"></select></label>
       <label>Model<select id="lib-model_label"></select></label>
-      <label>Loại<select id="lib-kind"></select></label>
-      <label>Tỉ lệ<select id="lib-ratio"></select></label>
-      <label>Từ ngày<input type="date" id="lib-since"></label>
-      <label>Đến ngày<input type="date" id="lib-until"></label>
-      <button id="lib-duplicates">${icon("copy")} Tìm ảnh trùng</button>
-      <button id="lib-reset">Xóa bộ lọc</button>
+      <label>${t("Loại")}<select id="lib-kind"></select></label>
+      <label>${t("Tỉ lệ")}<select id="lib-ratio"></select></label>
+      <label>${t("Từ ngày")}<input type="date" id="lib-since"></label>
+      <label>${t("Đến ngày")}<input type="date" id="lib-until"></label>
+      <button id="lib-duplicates">${icon("copy")} ${t("Tìm ảnh trùng")}</button>
+      <button id="lib-reset">${t("Xóa bộ lọc")}</button>
     </div>
     <div class="lib-banner" id="lib-notice" hidden></div>
     <div id="lib-bulk" class="lib-bulk" hidden>
-      <strong id="lib-count"></strong><button id="lib-all">Chọn trang</button>
-      <button id="lib-clear">Bỏ chọn</button>
-      <button id="lib-compare">${icon("layers")} So sánh</button>
-      <button id="lib-label">Phân loại</button>
-      <button id="lib-export">${icon("download")} Xuất ảnh</button>
-      <button id="lib-restore">Khôi phục</button>
-      <button id="lib-remove" class="lib-danger">${icon("trash")} Xóa</button>
+      <strong id="lib-count"></strong><button id="lib-all">${t("Chọn trang")}</button>
+      <button id="lib-clear">${t("Bỏ chọn")}</button>
+      <button id="lib-compare">${icon("layers")} ${t("So sánh")}</button>
+      <button id="lib-label">${t("Phân loại")}</button>
+      <button id="lib-export">${icon("download")} ${t("Xuất ảnh")}</button>
+      <button id="lib-rename">${icon("edit")} ${t("Đổi tên")}</button>
+      <button id="lib-sheet">${icon("grid")} ${t("Contact sheet")}</button>
+      <button id="lib-restore">${t("Khôi phục")}</button>
+      <button id="lib-remove" class="lib-danger">${icon("trash")} ${t("Xóa")}</button>
     </div>`,
   );
   el("tools").prepend($("#search"));
-  $("#search").placeholder = "Tìm mô tả, thẻ, tên file hoặc seed";
+  $("#search").placeholder = t("Tìm mô tả, thẻ, tên file hoặc seed");
   $("#search").setAttribute("aria-label", $("#search").placeholder);
   const filters = [
     "album",
@@ -198,7 +205,7 @@
       return;
     }
     b.disabled = true;
-    b.textContent = "Đang kiểm tra…";
+    b.textContent = t("Đang kiểm tra…");
     try {
       const result = await data("duplicates", {});
       if (inTrash) return;
@@ -206,35 +213,33 @@
       activeButton(b, true);
       filterChanged();
       if (result.skipped)
-        notify(
-          "Không đọc được " + result.skipped + " ảnh. Kiểm tra kết nối SSD.",
-        );
+        notify(t("Không đọc được ") + result.skipped + t(" ảnh. Kiểm tra kết nối SSD."));
     } catch (e) {
       message(e.message);
     } finally {
       b.disabled = false;
-      b.innerHTML = icon("copy") + " Tìm ảnh trùng";
+      b.innerHTML = icon("copy") + " " + t("Tìm ảnh trùng");
     }
   };
   function bulk() {
     const n = chosen.size;
-    el("select").textContent = selecting ? "Xong" : "Chọn ảnh";
+    el("select").textContent = selecting ? t("Xong") : t("Chọn ảnh");
     activeButton(el("select"), selecting);
     el("bulk").hidden = !selecting;
-    el("count").textContent = n + " đã chọn";
+    el("count").textContent = n + " " + t("đã chọn");
     const selectedPage =
       pageItems.length && pageItems.every((j) => chosen.has(j.id));
-    el("all").textContent = selectedPage ? "Bỏ chọn trang" : "Chọn trang";
+    el("all").textContent = selectedPage ? t("Bỏ chọn trang") : t("Chọn trang");
     el("all").disabled = !pageItems.length;
     el("clear").disabled = !n;
-    for (const id of ["export", "label", "remove", "restore", "compare"])
+    for (const id of ["export", "label", "remove", "restore", "compare", "rename", "sheet"])
       el(id).disabled = !n || mutating;
-    for (const id of ["export", "label", "compare"]) el(id).hidden = inTrash;
+    for (const id of ["export", "label", "compare", "rename", "sheet"]) el(id).hidden = inTrash;
     el("compare").disabled = n !== 2;
-    el("compare").title = "Chọn đúng 2 ảnh để so sánh";
+    el("compare").title = t("Chọn đúng 2 ảnh để so sánh");
     el("restore").hidden = !inTrash;
     el("remove").innerHTML =
-      icon("trash") + (inTrash ? "Chuyển sang Thùng rác macOS" : "Xóa");
+      icon("trash") + (inTrash ? " " + t("Chuyển sang Thùng rác macOS") : " " + t("Xóa"));
     for (const card of all("#gallery .libraryCard")) {
       const yes = chosen.has(card.dataset.id);
       card.classList.toggle("picked", yes);
@@ -249,7 +254,7 @@
     selecting = true;
     if (chosen.has(j.id)) chosen.delete(j.id);
     else if (chosen.size < 100) chosen.set(j.id, j);
-    else notify("Mỗi lần chọn tối đa 100 ảnh.");
+    else notify(t("Mỗi lần chọn tối đa 100 ảnh."));
     bulk();
   }
   el("select").onclick = () => {
@@ -267,7 +272,7 @@
       !checked &&
       new Set([...chosen.keys(), ...pageItems.map((j) => j.id)]).size > 100
     )
-      return notify("Mỗi lần chọn tối đa 100 ảnh.");
+      return notify(t("Mỗi lần chọn tối đa 100 ảnh."));
     for (const j of pageItems)
       checked ? chosen.delete(j.id) : chosen.set(j.id, j);
     bulk();
@@ -279,13 +284,15 @@
     viewer([...chosen.values()][0], [...chosen.values()], true);
   el("label").onclick = () => organize([...chosen.values()]);
   el("export").onclick = () => exportDialog([...chosen.values()]);
+  el("rename").onclick = () => renameDialog([...chosen.values()]);
+  el("sheet").onclick = () => contactSheet([...chosen.values()]);
   function optionList(id, values) {
     const field = el(id),
       v = field.value;
     const opts = [...new Set([...(values || []), ...(v ? [v] : [])])];
     field.replaceChildren(
-      new Option("Tất cả", ""),
-      ...opts.map((t) => new Option(t, t)),
+      new Option(t("Tất cả"), ""),
+      ...opts.map((v) => new Option(id === "kind" ? t(v) : v, v)),
     );
     field.value = v;
   }
@@ -297,7 +304,7 @@
     if (j.archived_at) im.src = src(j) + "?thumb=1";
     if (j.missing) {
       im.removeAttribute("src");
-      im.alt = "Không tìm thấy ảnh gốc";
+      im.alt = t("Không tìm thấy ảnh gốc");
       tileBtn.classList.add("missing");
     }
     tileBtn.ondragstart = (e) => e.preventDefault();
@@ -305,7 +312,7 @@
       if (selecting || e.metaKey || e.ctrlKey) return toggle(j);
       if (j.missing)
         return notify(
-          "Không tìm thấy file gốc. Kiểm tra Finder hoặc kết nối SSD.",
+          t("Không tìm thấy file gốc. Kiểm tra Finder hoặc kết nối SSD."),
         );
       if (j.archived_at) return viewer(j, pageItems);
       openImage(j);
@@ -313,9 +320,9 @@
     tileBtn.title = j.name || j.text || j.file;
     const old = tileBtn.querySelector("span");
     old.textContent = j.missing
-      ? "Kiểm tra file gốc"
+      ? t("Kiểm tra file gốc")
       : j.width + " × " + j.height + " · " + bytes(j.bytes);
-    const check = btn("", "", () => toggle(j), "Chọn ảnh");
+    const check = btn("", "", () => toggle(j), t("Chọn ảnh"));
     check.className = "lib-check";
     const actions = textNode("div", "", "quickActions");
     if (!j.archived_at) {
@@ -323,7 +330,7 @@
         "heart",
         "",
         () => toggleStar(j.id),
-        stars.has(j.id) ? "Bỏ yêu thích" : "Yêu thích",
+        stars.has(j.id) ? t("Bỏ yêu thích") : t("Yêu thích"),
       );
       heart.className = "heart";
       heart.setAttribute("aria-pressed", String(stars.has(j.id)));
@@ -333,7 +340,7 @@
       "expand",
       "",
       () => viewer(j, pageItems),
-      "Xem nhanh · Space",
+      t("Xem nhanh · Space"),
     );
     quick.disabled = j.missing;
     actions.append(quick);
@@ -341,17 +348,19 @@
       j.archived_at ? "reset" : "trash",
       "",
       () => change(j.archived_at ? "restore" : "trash", [j.id]),
-      j.archived_at ? "Khôi phục" : "Xóa ảnh",
+      j.archived_at ? t("Khôi phục") : t("Xóa ảnh"),
     );
     if (!j.archived_at) del.className = "trash";
     del.disabled = j.missing;
     actions.append(del);
     card.append(tileBtn, check, actions);
-    if (j.album || j.tags?.length || j.folder)
+    if (j.kind)
+      card.append(textNode("span", t(j.kind), "lib-kind"));
+    if (j.album || j.tags?.length || j.folder || j.name)
       card.append(
         textNode(
           "div",
-          [j.name, j.folder, j.album, ...(j.tags || []).map((t) => "#" + t)]
+          [j.name, j.folder, j.album, ...(j.tags || []).map((x) => "#" + x)]
             .filter(Boolean)
             .join(" · "),
           "lib-tags",
@@ -376,7 +385,7 @@
     const count =
       filters.filter((k) => el(k).value).length + Number(duplicateMode);
     el("filter").innerHTML =
-      icon("sliders") + " Bộ lọc" + (count ? " · " + count : "");
+      icon("sliders") + " " + t("Bộ lọc") + (count ? " · " + count : "");
     activeButton(el("filter"), count > 0);
     activeButton(fullButton, !inTrash && !onlyStars);
     activeButton($("#favorites"), onlyStars);
@@ -399,7 +408,8 @@
       facets = result.facets;
       trashTab.innerHTML =
         icon("trash") +
-        " Thùng rác" +
+        " " +
+        t("Thùng rác") +
         (result.bin_count ? " · " + result.bin_count : "");
       for (const id of ["album", "folder", "tag", "kind", "model_label", "ratio"])
         optionList(id, facets[id === "tag" ? "tags" : id]);
@@ -408,7 +418,7 @@
       for (const j of pageItems) {
         let group = "";
         if (duplicateMode)
-          group = "Ảnh trùng · " + j.pixel_hash.slice(0, 8).toUpperCase();
+          group = t("Ảnh trùng · ") + j.pixel_hash.slice(0, 8).toUpperCase();
         else if (["new", "old"].includes(el("sort").value))
           group = shortDay(
             inTrash && el("sort").value === "new" ? j.archived_at : j.stamp,
@@ -425,39 +435,40 @@
           textNode(
             "h3",
             duplicateMode
-              ? "Không có ảnh trùng"
+              ? t("Không có ảnh trùng")
               : filtered
-                ? "Không tìm thấy ảnh"
+                ? t("Không tìm thấy ảnh")
                 : inTrash
-                  ? "Thùng rác trống"
+                  ? t("Thùng rác trống")
                   : onlyStars
-                    ? "Chưa có ảnh yêu thích"
-                    : "Thư viện trống",
+                    ? t("Chưa có ảnh yêu thích")
+                    : t("Thư viện trống"),
           ),
         );
         if (filtered)
-          state.append(btn("reset", "Xóa bộ lọc", () => el("reset").click()));
+          state.append(btn("reset", t("Xóa bộ lọc"), () => el("reset").click()));
         else if (onlyStars)
-          state.append(btn("heart", "Xem tất cả ảnh", () => switchTab("all")));
+          state.append(btn("heart", t("Xem tất cả ảnh"), () => switchTab("all")));
         else if (!inTrash)
-          state.append(btn("spark", "Tạo ảnh đầu tiên", () => view("create")));
+          state.append(btn("spark", t("Tạo ảnh đầu tiên"), () => view("create")));
         fragment.append(state);
       }
       grid.replaceChildren(fragment);
       $("#prev").disabled = !libraryPage;
       $("#next").disabled = (libraryPage + 1) * 24 >= result.total;
       $("#pages").textContent =
-        "Trang " +
+        t("Trang ") +
         (libraryPage + 1) +
         " / " +
         Math.max(1, Math.ceil(result.total / 24)) +
         " · " +
         result.total +
-        " ảnh";
+        " " +
+        t("ảnh");
       bulk();
     } catch (e) {
       if (token === searchToken)
-        notify("Không tải được thư viện. " + e.message);
+        notify(t("Không tải được thư viện. ") + e.message);
     } finally {
       if (token === searchToken) grid.setAttribute("aria-busy", "false");
     }
@@ -471,18 +482,18 @@
     if (
       action === "trash" &&
       !confirm(
-        "Chuyển " +
+        t("Chuyển ") +
           ids.length +
-          " ảnh vào Thùng rác Studio? Bạn có thể hoàn tác và khôi phục lại.",
+          t(" ảnh vào Thùng rác Studio? Bạn có thể hoàn tác và khôi phục lại."),
       )
     )
       return;
     if (
       action === "purge" &&
       !confirm(
-        "Chuyển " +
+        t("Chuyển ") +
           ids.length +
-          " file gốc vào Thùng rác macOS? Không thể khôi phục lịch sử ảnh trong Studio sau bước này. Số đo hiệu năng vẫn được giữ.",
+          t(" file gốc vào Thùng rác macOS? Không thể khôi phục lịch sử ảnh trong Studio sau bước này. Số đo hiệu năng vẫn được giữ."),
       )
     )
       return;
@@ -500,20 +511,20 @@
           if (ids.includes(selected)) selected = null;
           jobs = jobs.filter((j) => !ids.includes(j.id));
           undo.replaceChildren(
-            textNode("span", ids.length + " ảnh đã vào Thùng rác Studio"),
-            btn("reset", "Hoàn tác", () => change("restore", ids)),
+            textNode("span", ids.length + " " + t("ảnh đã vào Thùng rác Studio")),
+            btn("reset", t("Hoàn tác"), () => change("restore", ids)),
           );
           clearTimeout(undoTimer);
           undo.hidden = false;
           undoTimer = setTimeout(() => (undo.hidden = true), 9000);
         } else {
           undo.hidden = true;
-          notify("Đã khôi phục " + ids.length + " ảnh.");
+          notify(t("Đã khôi phục ") + ids.length + t(" ảnh."));
         }
       }
       if (action === "purge")
-        notify("Đã chuyển " + ids.length + " ảnh vào Thùng rác macOS.");
-      if (action === "label") notify("Đã cập nhật " + ids.length + " ảnh.");
+        notify(t("Đã chuyển ") + ids.length + t(" ảnh vào Thùng rác macOS."));
+      if (action === "label") notify(t("Đã cập nhật ") + ids.length + t(" ảnh."));
       chosen.clear();
       selecting = false;
       if (activeDialog()) activeDialog().close();
@@ -538,7 +549,7 @@
     const top = textNode("div", "", "lib-modal-head");
     top.append(
       textNode("h2", label),
-      btn("close", "", () => d.close(), "Đóng"),
+      btn("close", "", () => d.close(), t("Đóng")),
     );
     d.append(top);
     document.body.append(d);
@@ -547,14 +558,14 @@
   }
   function organize(items) {
     if (!items.length) return;
-    const d = modal("lib-edit", "Phân loại · " + items.length + " ảnh");
+    const d = modal("lib-edit", t("Phân loại · ") + items.length + " " + t("ảnh"));
     d.insertAdjacentHTML(
       "beforeend",
       `
-      <label>Album<input id="lib-album-input" maxlength="120" list="lib-albums" placeholder="Ví dụ, Bộ sưu tập mùa hè"></label>
-      <label>Thư mục<input id="lib-folder-input" maxlength="120" list="lib-folders" placeholder="Khách hàng / Dự án"></label>
-      <label>Thẻ<input id="lib-tags-input" maxlength="576" placeholder="Chân dung, phim, nắng"></label>
-      <small>Thư mục ảo không di chuyển file gốc. Phân tách thẻ bằng dấu phẩy.</small>
+      <label>${t("Album")}<input id="lib-album-input" maxlength="120" list="lib-albums" placeholder="${t("Ví dụ, Bộ sưu tập mùa hè")}"></label>
+      <label>${t("Thư mục")}<input id="lib-folder-input" maxlength="120" list="lib-folders" placeholder="${t("Khách hàng / Dự án")}"></label>
+      <label>${t("Thẻ")}<input id="lib-tags-input" maxlength="576" placeholder="${t("Chân dung, phim, nắng")}"></label>
+      <small>${t("Thư mục ảo không di chuyển file gốc. Phân tách thẻ bằng dấu phẩy.")}</small>
       <datalist id="lib-albums"></datalist><datalist id="lib-folders"></datalist>
       <div class="lib-status" role="status"></div>`,
     );
@@ -562,7 +573,7 @@
     if (!multiple)
       d.insertAdjacentHTML(
         "beforeend",
-        `<label>Tên hiển thị<input id="lib-name-input" maxlength="160" placeholder="Để trống để dùng mô tả"></label>`,
+        `<label>${t("Tên hiển thị")}<input id="lib-name-input" maxlength="160" placeholder="${t("Để trống để dùng mô tả")}"></label>`,
       );
     const common = {};
     for (const key of ["album", "folder", "tags"]) {
@@ -578,17 +589,17 @@
       );
       common[key] = names.size === 1;
       if (common[key]) field.value = [...names][0];
-      else field.placeholder = "Khác nhau · để trống để giữ nguyên";
+      else field.placeholder = t("Khác nhau · để trống để giữ nguyên");
     }
     const append = document.createElement("input");
     append.type = "checkbox";
     append.checked = multiple && !common.tags;
     if (multiple) {
       const label = textNode("label", "", "lib-toggle");
-      label.append(append, document.createTextNode("Thêm thẻ, giữ thẻ cũ"));
+      label.append(append, document.createTextNode(t("Thêm thẻ, giữ thẻ cũ")));
       d.append(label);
     }
-    const save = btn("", "Lưu", () => {
+    const save = btn("", t("Lưu"), () => {
       const body = { append_tags: append.checked };
       if (!multiple) body.name = el("name-input").value.trim();
       for (const key of ["album", "folder", "tags"]) {
@@ -610,15 +621,41 @@
     });
     save.className = "primary";
     d.append(save);
+    const suggest = btn("spark", t("Gợi ý thẻ"), async () => {
+      suggest.disabled = true;
+      const found = new Set();
+      for (const j of items.slice(0, 8)) {
+        try {
+          const r = await fetch("/editor/tag", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: j.id }),
+          });
+          if (r.ok)
+            for (const tag of (await r.json()).tags || [])
+              if (tag.length <= 48) found.add(tag);
+        } catch {}
+      }
+      suggest.disabled = false;
+      if (!found.size) return message(t("Không gợi ý được thẻ."));
+      const field = el("tags-input");
+      const have = new Set(
+        field.value.split(",").map((x) => x.trim().toLowerCase()),
+      );
+      const add = [...found].filter((x) => !have.has(x.toLowerCase()));
+      field.value = [field.value.trim(), ...add].filter(Boolean).join(", ");
+      message(t("Đã thêm ") + add.length + t(" thẻ gợi ý."));
+    });
+    d.append(suggest);
     d.showModal();
   }
   function exportDialog(items) {
     if (!items.length) return;
-    const d = modal("lib-edit", "Xuất " + items.length + " ảnh");
+    const d = modal("lib-edit", t("Xuất ") + items.length + " " + t("ảnh"));
     d.append(
       textNode(
         "p",
-        "Tải file ZIP chỉ chứa ảnh, không kèm prompt và cấu hình tạo ảnh. Ảnh trong suốt xuất JPEG sẽ có nền trắng.",
+        t("Tải file ZIP chỉ chứa ảnh, không kèm prompt và cấu hình tạo ảnh. Ảnh trong suốt xuất JPEG sẽ có nền trắng."),
       ),
     );
     for (const format of ["png", "jpeg", "webp"]) {
@@ -633,9 +670,102 @@
     }
     d.showModal();
   }
+  function renameDialog(items) {
+    if (!items.length) return;
+    const d = modal("lib-edit", t("Đổi tên · ") + items.length + " " + t("ảnh"));
+    d.insertAdjacentHTML(
+      "beforeend",
+      `
+      <label>${t("Tên mới")}<input id="lib-prefix" maxlength="80" placeholder="${t("Ví dụ: Ảnh bìa")}"></label>
+      <label>${t("Bắt đầu từ số")}<input id="lib-start" type="number" min="0" max="9999" value="1"></label>
+      <label class="lib-toggle"><input id="lib-pad" type="checkbox" checked> ${t("Thêm số 0 đứng đầu")}</label>
+      <small>${t("Đặt tên theo thứ tự ảnh đang chọn, ví dụ «Ảnh bìa 01». Để trống để giữ tên cũ của từng ảnh.")}</small>
+      <div class="lib-status" role="status"></div>`,
+    );
+    const save = btn("", t("Đổi tên"), async () => {
+      const prefix = d.querySelector("#lib-prefix").value.trim();
+      const start = +d.querySelector("#lib-start").value || 0;
+      const pad = d.querySelector("#lib-pad").checked;
+      if (!prefix) return message(t("Nhập tên trước."));
+      const names = {};
+      items.forEach((j, i) => {
+        const n = String(start + i);
+        names[j.id] = prefix + " " + (pad ? n.padStart(2, "0") : n);
+      });
+      try {
+        await data("actions", {
+          action: "label",
+          ids: items.map((j) => j.id),
+          names,
+        });
+        d.close();
+        await refresh();
+        await gallery();
+        notify(t("Đã đổi tên ") + items.length + t(" ảnh."));
+      } catch (e) {
+        message(e.message);
+      }
+    });
+    save.className = "primary";
+    d.append(save);
+    d.showModal();
+  }
+  async function contactSheet(items) {
+    const list = items.filter((j) => !j.missing && !j.archived_at);
+    if (!list.length) return notify(t("Không có ảnh hợp lệ để xuất."));
+    const cell = 360,
+      gap = 12,
+      cols = Math.min(4, Math.ceil(Math.sqrt(list.length)));
+    const rows = Math.ceil(list.length / cols);
+    const canvas = document.createElement("canvas");
+    canvas.width = cols * (cell + gap) + gap;
+    canvas.height = rows * (cell + gap + 22) + gap;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#111";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    let done = 0;
+    await Promise.all(
+      list.map(
+        (j) =>
+          new Promise((resolve) => {
+            const im = new Image();
+            im.onload = () => {
+              const i = list.indexOf(j),
+                x = gap + (i % cols) * (cell + gap),
+                y = gap + Math.floor(i / cols) * (cell + gap + 22);
+              const scale = Math.min(cell / im.width, cell / im.height),
+                w = im.width * scale,
+                h = im.height * scale;
+              ctx.drawImage(im, x + (cell - w) / 2, y + (cell - h) / 2, w, h);
+              ctx.fillStyle = "#ddd";
+              ctx.font = "12px system-ui";
+              ctx.fillText((j.name || j.file || "").slice(0, 40), x, y + cell + 16);
+              if (++done === list.length) finish();
+              resolve();
+            };
+            im.onerror = () => {
+              if (++done === list.length) finish();
+              resolve();
+            };
+            im.src = src(j);
+          }),
+      ),
+    );
+    function finish() {
+      canvas.toBlob((blob) => {
+        if (!blob) return notify(t("Không xuất được ảnh lưới."));
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "Image-Studio-contact-sheet.png";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+        notify(t("Đã xuất ảnh lưới ") + list.length + t(" ảnh."));
+      }, "image/png");
+    }
+  }
   const infoButton = btn(
     "expand",
-    "Thông tin",
+    t("Thông tin"),
     () =>
       current() &&
       viewer(
@@ -646,7 +776,7 @@
       ),
   );
   $("#caption .actions").append(infoButton);
-  const beforeButton = btn("layers", "Trước / sau", () => {
+  const beforeButton = btn("layers", t("Trước / sau"), () => {
     const j = current();
     if (j?.ref) viewer(j, [j], true);
   });
@@ -666,7 +796,7 @@
       jobs.filter((j) => j.file),
     );
   function viewer(first, list, compare = false, showInfo = false) {
-    if (first.missing) return notify("Không tìm thấy ảnh gốc.");
+    if (first.missing) return notify(t("Không tìm thấy ảnh gốc."));
     openList = list.filter((j) => !j.missing);
     if (!openList.some((j) => j.id === first.id)) openList.unshift(first);
     index = openList.findIndex((j) => j.id === first.id);
@@ -674,10 +804,10 @@
       ? openList.length > 1
         ? openList[1]
         : first.ref
-          ? { file: "Ảnh tham chiếu", url: "/ref/" + first.id }
+          ? { file: t("Ảnh tham chiếu"), url: "/ref/" + first.id }
           : null
       : null;
-    const d = modal("lib-viewer", pair ? "So sánh" : "Xem nhanh");
+    const d = modal("lib-viewer", pair ? t("So sánh") : t("Xem nhanh"));
     d.insertAdjacentHTML(
       "beforeend",
       `
@@ -688,7 +818,7 @@
         <span class="lib-before-label" hidden></span>
         <span class="lib-after-label" hidden></span>
       </div>
-      <input class="lib-divider" type="range" min="0" max="100" value="50" aria-label="Vị trí thanh so sánh" hidden>
+      <input class="lib-divider" type="range" min="0" max="100" value="50" aria-label="${t("Vị trí thanh so sánh")}" hidden>
       <div class="lib-view-tools"></div>
       <div class="lib-info" hidden></div>
       <div class="lib-status" role="status"></div>`,
@@ -705,16 +835,16 @@
     const copy = async (value, desc) => {
       try {
         await navigator.clipboard.writeText(String(value));
-        status.textContent = "Đã sao chép " + desc + ".";
+        status.textContent = t("Đã sao chép ") + desc + ".";
       } catch {
         const input = document.createElement("textarea");
         input.value = String(value);
         status.replaceChildren(input);
         input.select();
-        status.prepend("Nhấn ⌘C để sao chép. ");
+        status.prepend(t("Nhấn ⌘C để sao chép. "));
       }
     };
-    const detail = btn("sliders", "Thông tin", () => {
+    const detail = btn("sliders", t("Thông tin"), () => {
       info.hidden = !info.hidden;
       activeButton(detail, !info.hidden);
       transform();
@@ -723,11 +853,11 @@
       "",
       "100%",
       () => transform(1, 0, 0),
-      "Đặt lại mức thu phóng",
+      t("Đặt lại mức thu phóng"),
     );
-    const previous = btn("", "←", () => step(-1), "Ảnh trước");
-    const next = btn("", "→", () => step(1), "Ảnh sau");
-    const viewResult = btn("edit", "Mở ảnh", () => {
+    const previous = btn("", "←", () => step(-1), t("Ảnh trước"));
+    const next = btn("", "→", () => step(1), t("Ảnh sau"));
+    const viewResult = btn("edit", t("Mở ảnh"), () => {
       const j = get();
       d.close();
       openImage(j);
@@ -735,9 +865,9 @@
     menu.append(
       previous,
       next,
-      btn("", "−", () => transform(zoom / 1.3), "Thu nhỏ"),
+      btn("", "−", () => transform(zoom / 1.3), t("Thu nhỏ")),
       scale,
-      btn("", "+", () => transform(zoom * 1.3), "Phóng to"),
+      btn("", "+", () => transform(zoom * 1.3), t("Phóng to")),
       detail,
       viewResult,
     );
@@ -770,12 +900,12 @@
         [item.quant, item.encoder, item.file].filter(Boolean).join(" · ");
       status.textContent = "";
       d.querySelector("h2").textContent = pair
-        ? "So sánh"
+        ? t("So sánh")
         : index + 1 + " / " + openList.length + " · " + j.file;
       left.src = src(j);
       left.alt = j.text || j.file;
       left.onerror = right.onerror = () =>
-        (status.textContent = "Không tìm thấy ảnh gốc. Kiểm tra ổ đĩa.");
+        (status.textContent = t("Không tìm thấy ảnh gốc. Kiểm tra ổ đĩa."));
       previous.hidden = next.hidden = !!pair || openList.length < 2;
       viewResult.hidden = !!j.archived_at;
       right.parentElement.hidden = split.hidden = track.hidden = !pair;
@@ -786,8 +916,8 @@
         if (pair.url) {
           left.src = pair.url;
           right.src = src(j);
-          a.textContent = "Trước";
-          b.textContent = "Sau";
+          a.textContent = t("Trước");
+          b.textContent = t("Sau");
         } else {
           right.src = src(pair);
           a.textContent = "A · " + label(j);
@@ -796,23 +926,23 @@
         moveDivider(50);
       }
       const descriptors = [
-        ["Tên hiển thị", j.name],
-        ["Đã tạo", dateLabel(j.start || j.stamp)],
+        [t("Tên hiển thị"), j.name],
+        [t("Đã tạo"), dateLabel(j.start || j.stamp)],
         [
-          "Model",
+          t("Model"),
           j.model_label || [j.model_name, j.quant].filter(Boolean).join(" · "),
         ],
-        ["Bộ mã hóa", j.encoder],
-        ["Kích thước", j.width + " × " + j.height],
-        ["Dung lượng", bytes(j.bytes)],
+        [t("Bộ mã hóa"), j.encoder],
+        [t("Kích thước"), j.width + " × " + j.height],
+        [t("Dung lượng"), bytes(j.bytes)],
         ["Seed", j.seed],
-        ["Số bước", j.steps],
-        ["Thời gian", shortTime(seconds(j))],
-        ["Album", j.album],
-        ["Thư mục", j.folder],
-        ["Thẻ", j.tags?.join(", ")],
-        ["Mô tả", j.text],
-        ["Chi tiết cần tránh", j.negative],
+        [t("Số bước"), j.steps],
+        [t("Thời gian"), shortTime(seconds(j))],
+        [t("Album"), j.album],
+        [t("Thư mục"), j.folder],
+        [t("Thẻ"), j.tags?.join(", ")],
+        [t("Mô tả"), j.text],
+        [t("Chi tiết cần tránh"), j.negative],
       ];
       const dl = document.createElement("dl");
       for (const [k, v] of descriptors)
@@ -820,17 +950,29 @@
           dl.append(textNode("dt", k), textNode("dd", String(v)));
       const actions = textNode("div", "", "lib-view-tools");
       if (j.text)
-        actions.append(btn("copy", "Mô tả", () => copy(j.text, "mô tả")));
+        actions.append(btn("copy", t("Mô tả"), () => copy(j.text, t("mô tả"))));
       if (j.seed != null)
         actions.append(btn("copy", "Seed", () => copy(j.seed, "seed")));
+      if (j.source) {
+        const origin = [...openList, ...pageItems, ...jobs].find(
+          (x) => x.id === j.source,
+        );
+        if (origin)
+          actions.append(
+            btn("reset", t("Về ảnh gốc"), () => {
+              d.close();
+              viewer(origin, openList);
+            }),
+          );
+      }
       if (!j.archived_at) {
         actions.append(
           btn("grid", "Finder", () => change("reveal", [j.id])),
-          btn("layers", "Phân loại", () => {
+          btn("layers", t("Phân loại"), () => {
             d.close();
             organize([j]);
           }),
-          btn("download", "Xuất ảnh", () => {
+          btn("download", t("Xuất ảnh"), () => {
             d.close();
             exportDialog([j]);
           }),
@@ -839,7 +981,7 @@
       actions.append(
         btn(
           j.archived_at ? "reset" : "trash",
-          j.archived_at ? "Khôi phục" : "Xóa",
+          j.archived_at ? t("Khôi phục") : t("Xóa"),
           () => change(j.archived_at ? "restore" : "trash", [j.id]),
         ),
       );

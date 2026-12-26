@@ -211,6 +211,18 @@
 .lib-selecting .quickActions {
   display: none;
 }
+.lib-kind {
+  position: absolute;
+  left: 9px;
+  bottom: 9px;
+  z-index: 2;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #101426cc;
+  color: #fff;
+  font-size: 11px;
+  pointer-events: none;
+}
 .lib-tags {
   margin: 6px 3px;
   text-overflow: ellipsis;

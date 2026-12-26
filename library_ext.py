@@ -207,6 +207,16 @@ def summarize(j, path, stamps):
 
 def browse_rows(source, query, stamps, stars):
     q = query.get("q", "").strip().casefold()
+    tag_q = album_q = ""
+    rest = []
+    for token in q.split():
+        if token.startswith("tag:") and len(token) > 4:
+            tag_q = token[4:]
+        elif token.startswith("album:") and len(token) > 6:
+            album_q = token[6:]
+        else:
+            rest.append(token)
+    q = " ".join(rest)
     facets = {
         name: set()
         for name in ("album", "folder", "model_label", "kind", "ratio", "tags")
@@ -224,6 +234,10 @@ def browse_rows(source, query, stamps, stars):
         if query.get("favorite") == "1" and j["id"] not in stars:
             continue
         if query.get("tag") and query["tag"] not in row["tags"]:
+            continue
+        if tag_q and tag_q not in [t.casefold() for t in row["tags"]]:
+            continue
+        if album_q and album_q not in row["album"].casefold():
             continue
         if any(
             query.get(k) and query[k] != row.get(k)
@@ -467,12 +481,21 @@ class Collection:
                             updates[name] = album_name(body[name])
                     if "name" in body:
                         updates["name"] = display_name(body["name"])
+                    if "names" in body:
+                        check(
+                            isinstance(body["names"], dict)
+                            and len(body["names"]) <= 500,
+                            "Yêu cầu không hợp lệ.",
+                        )
                     if "tags" in body:
                         updates["tags"] = tags_for(body["tags"])
                     changed = {}
+                    names = body.get("names") or {}
                     with records.db as db:
                         for j in rows:
                             item = dict(j, **updates)
+                            if j["id"] in names:
+                                item["name"] = display_name(names[j["id"]])
                             if body.get("append_tags") and "tags" in updates:
                                 item["tags"] = tags_for(
                                     j.get("tags", []) + updates["tags"]

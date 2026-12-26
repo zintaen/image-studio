@@ -4,47 +4,53 @@
   const root = document.createElement("div");
   root.id = "imageEditor";
   root.hidden = true;
+  const t = window.t;
   root.innerHTML = `
     <div class="row editBar">
-      <button type="button" id="addReference">＋ Thêm tham chiếu</button>
-      <button type="button" id="toggleRegion" aria-controls="editRegion" aria-expanded="false">Sửa vùng</button>
-      <button type="button" id="quickRef" aria-expanded="false">Công cụ</button>
+      <button type="button" id="addReference">＋ ${t("Thêm tham chiếu")}</button>
+      <button type="button" id="toggleRegion" aria-controls="editRegion" aria-expanded="false">${t("Sửa vùng")}</button>
+      <button type="button" id="quickRef" aria-expanded="false">${t("Công cụ")}</button>
     </div>
     <input hidden type="file" multiple id="extraFiles" accept="image/jpeg,image/png,image/webp">
     <div id="extraRefs"></div>
     <div id="editRegion" hidden>
-      <div class="regionChoices" role="group" aria-label="Phạm vi chỉnh sửa">
-        <button type="button" data-region="plain">Toàn ảnh</button>
-        <button type="button" data-region="paint">Tô vùng</button>
-        <button type="button" data-region="extend">Mở rộng</button>
+      <div class="regionChoices" role="group" aria-label="${t("Phạm vi chỉnh sửa")}">
+        <button type="button" data-region="plain">${t("Toàn ảnh")}</button>
+        <button type="button" data-region="paint">${t("Tô vùng")}</button>
+        <button type="button" data-region="extend">${t("Mở rộng")}</button>
       </div>
       <div id="editSurface">
         <canvas id="editPhoto" aria-hidden="true"></canvas>
-        <canvas id="editMask" aria-label="Tô vùng cần thay đổi"></canvas>
+        <canvas id="editMask" aria-label="${t("Tô vùng cần thay đổi")}"></canvas>
       </div>
       <div id="paintTools">
         <div class="row">
-          <label for="brushWidth">Cỡ cọ</label>
+          <label for="brushWidth">${t("Cỡ cọ")}</label>
           <input type="range" id="brushWidth" min="1" max="28" value="8">
-          <button type="button" id="eraseBrush" aria-pressed="false">Tẩy</button>
+          <button type="button" id="eraseBrush" aria-pressed="false">${t("Tẩy")}</button>
         </div>
         <div class="row">
-          <button type="button" id="undoStroke">Hoàn tác</button>
-          <button type="button" id="clearMask">Xóa vùng tô</button>
+          <button type="button" id="undoStroke">${t("Hoàn tác")}</button>
+          <button type="button" id="clearMask">${t("Xóa vùng tô")}</button>
+        </div>
+        <div class="row">
+          <label for="feather">${t("Độ mềm mép")}</label>
+          <input type="range" id="feather" min="0" max="100" value="0">
+          <output></output>
         </div>
       </div>
       <label class="editorSlider" id="extendTools">
-        Ảnh bên trong <input type="range" id="frameScale" min="35" max="95" value="75">
+        ${t("Ảnh bên trong")} <input type="range" id="frameScale" min="35" max="95" value="75">
         <output></output>
       </label>
       <div id="frameTools">
-        <label class="editorSlider">Ngang <input type="range" id="frameX" min="0" max="100" value="50"><output></output></label>
-        <label class="editorSlider">Dọc <input type="range" id="frameY" min="0" max="100" value="50"><output></output></label>
+        <label class="editorSlider">${t("Ngang")} <input type="range" id="frameX" min="0" max="100" value="50"><output></output></label>
+        <label class="editorSlider">${t("Dọc")} <input type="range" id="frameY" min="0" max="100" value="50"><output></output></label>
       </div>
       <small id="regionHint"></small>
     </div>
     <label class="editorSlider">
-      Mức thay đổi <input type="range" id="editStrength" min="10" max="100" value="100">
+      ${t("Mức thay đổi")} <input type="range" id="editStrength" min="10" max="100" value="100">
       <output></output>
     </label>
     <div id="refTransforms" hidden></div>`;
@@ -54,7 +60,7 @@
   panel.hidden = true;
   const tools = document.createElement("button");
   tools.id = "resultTools";
-  tools.textContent = "Công cụ ảnh";
+  tools.textContent = t("Công cụ ảnh");
   tools.type = "button";
   tools.setAttribute("aria-expanded", "false");
   $("#caption .actions").append(tools);
@@ -71,10 +77,10 @@
     };
     box.className = "editorTools";
     for (const [action, label] of [
-      ["x2", "Phóng 2×"],
-      ["x4", "Phóng 4×"],
-      ["cutout", "Tách nền"],
-      ["face", "Rõ khuôn mặt"],
+      ["x2", t("Phóng 2×")],
+      ["x4", t("Phóng 4×")],
+      ["cutout", t("Tách nền")],
+      ["face", t("Rõ khuôn mặt")],
     ]) {
       const tool = document.createElement("button");
       tool.type = "button";
@@ -85,9 +91,9 @@
         data.set("action", action);
         if (fromResult && current()) data.set("id", current().id);
         else if (!fromResult && reference) data.set("image", reference);
-        else return notify("Chọn ảnh trước khi dùng công cụ.");
+        else return notify(t("Chọn ảnh trước khi dùng công cụ."));
         working = true;
-        tool.textContent = "Đang xử lý…";
+        tool.textContent = t("Đang xử lý…");
         all(".editorTools button").forEach((b) => (b.disabled = true));
         try {
           const response = await fetch("/editor/transform", {
@@ -99,9 +105,9 @@
           const job = await response.json();
           await refresh();
           openImage(job);
-          notify("Đã lưu ảnh mới. Ảnh gốc vẫn được giữ.");
+          notify(t("Đã lưu ảnh mới. Ảnh gốc vẫn được giữ."));
         } catch {
-          notify("Kiểm tra kết nối và thư viện trước khi thử lại.");
+          notify(t("Kiểm tra kết nối và thư viện trước khi thử lại."));
         } finally {
           working = false;
           tool.textContent = label;
@@ -111,8 +117,9 @@
       box.append(tool);
     }
     const note = document.createElement("small");
-    note.textContent =
-      "Lưu bản mới · Phóng bằng Lanczos, tối đa 32 MP. Vision tách nền và định vị mặt để tăng nét, không tái tạo khuôn mặt.";
+    note.textContent = t(
+      "Lưu bản mới · Phóng bằng Lanczos, tối đa 32 MP. Vision tách nền và định vị mặt để tăng nét, không tái tạo khuôn mặt.",
+    );
     box.append(note);
   }
 
@@ -122,6 +129,7 @@
   const image = $("#editPhoto");
   const ctx = image.getContext("2d");
   const strength = $("#editStrength");
+  const feather = $("#feather");
   const scale = $("#frameScale");
   const frameX = $("#frameX"),
     frameY = $("#frameY");
@@ -144,12 +152,12 @@
     extras.forEach((entry, n) => {
       const item = document.createElement("button");
       item.type = "button";
-      item.title = "Bỏ " + entry.file.name;
+      item.title = t("Bỏ ") + entry.file.name;
       item.setAttribute("aria-label", item.title);
       const picture = new Image();
       picture.src = entry.url;
       picture.alt = "";
-      item.append(picture, "Ảnh " + (n + 2) + " ×");
+      item.append(picture, t("Ảnh ") + (n + 2) + " ×");
       item.onclick = () => {
         URL.revokeObjectURL(entry.url);
         extras.splice(n, 1);
@@ -159,8 +167,9 @@
     });
     if (extras.length) {
       const tip = document.createElement("small");
-      tip.textContent =
-        "Ảnh chính là ảnh 1. Mô tả vai trò của từng ảnh bằng số thứ tự. Thêm ảnh sẽ dùng thêm RAM.";
+      tip.textContent = t(
+        "Ảnh chính là ảnh 1. Mô tả vai trò của từng ảnh bằng số thứ tự. Thêm ảnh sẽ dùng thêm RAM.",
+      );
       container.append(tip);
     }
   }
@@ -172,11 +181,11 @@
   function addExtras(files) {
     for (const file of files) {
       if (!qwen() || extras.length === 3) {
-        notify("Dùng tối đa 4 ảnh với Qwen, 1 ảnh với SD.");
+        notify(t("Dùng tối đa 4 ảnh với Qwen, 1 ảnh với SD."));
         break;
       }
       if (!supported(file)) {
-        notify("Chọn PNG, JPEG hoặc WebP, tối đa 15 MiB mỗi ảnh.");
+        notify(t("Chọn PNG, JPEG hoặc WebP, tối đa 15 MiB mỗi ảnh."));
         continue;
       }
       extras.push({ file, url: URL.createObjectURL(file) });
@@ -193,7 +202,7 @@
     e.preventDefault();
     e.stopImmediatePropagation();
     if (!supported(files[0]))
-      return notify("Ảnh đầu tiên phải là PNG, JPEG hoặc WebP, tối đa 15 MiB.");
+      return notify(t("Ảnh đầu tiên phải là PNG, JPEG hoặc WebP, tối đa 15 MiB."));
     setRef(files[0]);
     syncReference();
     addExtras(files.slice(1));
@@ -217,9 +226,9 @@
   function updateMode() {
     const toggle = $("#toggleRegion");
     toggle.textContent = {
-      plain: "Sửa vùng",
-      paint: "Tô vùng",
-      extend: "Mở rộng",
+      plain: t("Sửa vùng"),
+      paint: t("Tô vùng"),
+      extend: t("Mở rộng"),
     }[mode];
     toggle.classList.toggle("on", mode !== "plain");
     all("[data-region]").forEach((b) =>
@@ -232,16 +241,19 @@
     $("#regionHint").textContent = {
       plain:
         qwen() && strength.value === "100"
-          ? "Ảnh gốc là tham chiếu. Giảm mức thay đổi để bám sát ảnh."
-          : "Ảnh được cắt giữa theo tỉ lệ đã chọn.",
-      paint:
+          ? t("Ảnh gốc là tham chiếu. Giảm mức thay đổi để bám sát ảnh.")
+          : t("Ảnh được cắt giữa theo tỉ lệ đã chọn."),
+      paint: t(
         "Tô lên phần muốn thay, rồi nhập mô tả. Ảnh được cắt giữa theo tỉ lệ đã chọn.",
-      extend: "Mô tả khung cảnh cần vẽ thêm ở vùng ô vuông bên ngoài.",
+      ),
+      extend: t("Mô tả khung cảnh cần vẽ thêm ở vùng ô vuông bên ngoài."),
     }[mode];
     updateSlider(strength);
     updateSlider(scale);
+    updateSlider(feather);
     redraw();
   }
+  feather.oninput = () => updateSlider(feather);
   $("#toggleRegion").onclick = () => {
     const box = $("#editRegion");
     box.hidden = !box.hidden;
@@ -299,7 +311,7 @@
   scale.oninput = frameX.oninput = frameY.oninput = redraw;
   form.addEventListener("change", (e) => {
     if (e.target.name !== "ratio") return;
-    if (history.length) notify("Đã bỏ vùng tô để khớp với tỉ lệ mới.");
+    if (history.length) notify(t("Đã bỏ vùng tô để khớp với tỉ lệ mới."));
     history = [];
     redraw();
   });
@@ -397,7 +409,7 @@
       e.preventDefault();
       $("#editRegion").hidden = false;
       $("#toggleRegion").setAttribute("aria-expanded", "true");
-      notify("Hãy tô vùng cần chỉnh trước khi tạo ảnh.");
+      notify(t("Hãy tô vùng cần chỉnh trước khi tạo ảnh."));
       return;
     }
     return submitJob?.call(form, e);
@@ -416,8 +428,18 @@
       data.set("editorY", String(+frameY.value / 100));
     }
     if (mode === "paint") {
+      let maskCanvas = canvas;
+      const soft = +feather.value / 100;
+      if (soft > 0) {
+        maskCanvas = document.createElement("canvas");
+        maskCanvas.width = canvas.width;
+        maskCanvas.height = canvas.height;
+        const softCtx = maskCanvas.getContext("2d");
+        softCtx.filter = `blur(${(soft * 12).toFixed(1)}px)`;
+        softCtx.drawImage(canvas, 0, 0);
+      }
       const bytes = Uint8Array.from(
-        atob(canvas.toDataURL().split(",")[1]),
+        atob(maskCanvas.toDataURL().split(",")[1]),
         (c) => c.charCodeAt(0),
       );
       data.set(

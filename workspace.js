@@ -1,5 +1,6 @@
 /* Prompt notebook and device controls. All requests stay on the loopback server. */
 (() => {
+  const t = window.t;
   const sheet=document.createElement("dialog");
   sheet.id="studioSheet";
   sheet.setAttribute("aria-labelledby","sheetTitle");
@@ -16,7 +17,7 @@
     if(sheet.open)query(".sheetMessage").textContent=msg;
     else notify(msg);
   }
-  const safe=fn=>async(...args)=>{try{await fn(...args)}catch(e){say(e.message||"Mất kết nối. Vui lòng thử lại.")}};
+  const safe=fn=>async(...args)=>{try{await fn(...args)}catch(e){say(e.message||t("Mất kết nối. Vui lòng thử lại."))}};
   function button(label,click,cls="") {
     const b=node("button",label,cls);b.type="button";b.onclick=safe(click);return b
   }
@@ -24,7 +25,7 @@
     panelID++;
     const top=node("div","","sheetHeading"),body=node("div","","sheetBody");
     const h=node("h2",title);h.id="sheetTitle";
-    const close=button("×",()=>sheet.close());close.setAttribute("aria-label","Đóng");
+    const close=button("×",()=>sheet.close());close.setAttribute("aria-label",t("Đóng"));
     top.append(h,close);
     const msg=node("div","","sheetMessage");msg.setAttribute("role","status");
     sheet.replaceChildren(top,node("p",description),msg,body);
@@ -57,7 +58,7 @@
     ["Màu nước","Cánh đồng hoa dại dưới chân núi","loose watercolor washes, cold pressed paper, delicate edges","hills"]
   ];
   $("#styles").onclick=()=>{
-    const body=openSheet("Phong cách",promptBox.value.trim()?"Chọn để thêm phong cách vào cuối mô tả.":"Chọn một gợi ý rồi sửa nội dung theo ý bạn.");
+    const body=openSheet(t("Phong cách"),promptBox.value.trim()?t("Chọn để thêm phong cách vào cuối mô tả."):t("Chọn một gợi ý rồi sửa nội dung theo ý bạn."));
     body.classList.add("styleGrid");
     for(const [name,subject,style,cls] of styles) {
       const b=button("",()=>update((promptBox.value.trim()||subject)+", "+style));
@@ -66,8 +67,8 @@
     }
   };
   $("#ideas").onclick=safe(async()=>{
-    const body=openSheet("Kho mô tả","Mô tả đã gửi được lưu riêng trên máy, kể cả sau khi xóa ảnh.");
-    const filter=document.createElement("input");filter.type="search";filter.placeholder="Tìm trong lịch sử";filter.setAttribute("aria-label","Tìm mô tả");
+    const body=openSheet(t("Kho mô tả"),t("Mô tả đã gửi được lưu riêng trên máy, kể cả sau khi xóa ảnh."));
+    const filter=document.createElement("input");filter.type="search";filter.placeholder=t("Tìm trong lịch sử");filter.setAttribute("aria-label",t("Tìm mô tả"));
     let favorite=false;
     const list=node("div","","notebook"), tools=node("div","","sheetTools");
     const mutate=async(action,text)=>{notebook=await api("/notebook",{action,text});draw()};
@@ -76,14 +77,14 @@
       for(const item of notebook.filter(x=>(!favorite||x.saved)&&x.text.toLowerCase().includes(filter.value.toLowerCase()))){
         const row=node("div","","noteRow");
         const star=button(item.saved?"♥":"♡",()=>mutate(item.saved?"unsave":"save",item.text));
-        star.title=item.saved?"Bỏ lưu":"Lưu yêu thích";star.setAttribute("aria-label",star.title);
-        row.append(button(item.text,()=>update(item.text)),star,button("Xóa",()=>{if(confirm("Xóa mô tả khỏi kho? Ảnh đã tạo vẫn được giữ."))return mutate("forget",item.text)}));
+        star.title=item.saved?t("Bỏ lưu"):t("Lưu yêu thích");star.setAttribute("aria-label",star.title);
+        row.append(button(item.text,()=>update(item.text)),star,button(t("Xóa"),()=>{if(confirm(t("Xóa mô tả khỏi kho? Ảnh đã tạo vẫn được giữ.")))return mutate("forget",item.text)}));
         list.append(row);
       }
-      if(!list.children.length)list.append(node("p","Chưa có mô tả phù hợp."));
+      if(!list.children.length)list.append(node("p",t("Chưa có mô tả phù hợp.")));
     }
-    const toggle=button("♥ Đã lưu",()=>{favorite=!favorite;toggle.classList.toggle("on",favorite);draw()});
-    const add=button("Lưu mô tả hiện tại",async()=>{await mutate("save",promptBox.value.trim());say("Đã lưu trên máy.")});
+    const toggle=button(t("♥ Đã lưu"),()=>{favorite=!favorite;toggle.classList.toggle("on",favorite);draw()});
+    const add=button(t("Lưu mô tả hiện tại"),async()=>{await mutate("save",promptBox.value.trim());say(t("Đã lưu trên máy."))});
     add.disabled=!promptBox.value.trim();
     tools.append(toggle,add);body.append(filter,tools,list);
     filter.oninput=draw;
@@ -91,17 +92,17 @@
   });
   for(const action of ["improve","translate"])$("#"+action).onclick=safe(async()=>{
     const text=promptBox.value.trim();
-    if(!text){promptBox.focus();return notify("Nhập mô tả trước khi dùng AI.")}
+    if(!text){promptBox.focus();return notify(t("Nhập mô tả trước khi dùng AI."))}
     const suggestion=$("#suggestion");
     suggestion.hidden=false;
     $("#adopt").disabled=true;
-    suggestion.querySelector("p").textContent="AI trên máy đang soạn gợi ý…";
+    suggestion.querySelector("p").textContent=t("AI trên máy đang soạn gợi ý…");
     $("#improve").disabled=$("#translate").disabled=true;
     try{
       const data=await api("/notebook",{action,text});
       suggestion.querySelector("p").textContent=data.text;
       $("#adopt").disabled=false;
-      $("#adopt").onclick=()=>{if(text!==promptBox.value.trim()&&!confirm("Thay phần bạn vừa sửa bằng gợi ý này?"))return;update(data.text);suggestion.hidden=true};
+      $("#adopt").onclick=()=>{if(text!==promptBox.value.trim()&&!confirm(t("Thay phần bạn vừa sửa bằng gợi ý này?")))return;update(data.text);suggestion.hidden=true};
     }catch(e){suggestion.querySelector("p").textContent=e.message}
     finally{$("#improve").disabled=$("#translate").disabled=false}
   });
@@ -114,6 +115,7 @@
   media.addEventListener("change",appearance);
   async function set(values){
     options=await api("/settings",{settings:values});
+    if("language" in values)applyLanguage(values.language);
     appearance();forecast();refresh();
   }
   $("#theme").onclick=safe(()=>set({appearance:document.documentElement.classList.contains("dark")?"light":"dark"}));
@@ -131,13 +133,13 @@
     for (const [value,name] of entries)select.add(new Option(name,String(value),false,options[key]===value));
     select.onchange=safe(async()=>{const value=entries[select.selectedIndex][0];await set({[key]:value});
       if(key==="eco")query("#opt-warm").disabled=options.eco;
-      say("Đã lưu trên máy.");
+      say(t("Đã lưu trên máy."));
     });
     label.append(desc,select);body.append(label);
   }
-  const yesNo=[[true,"Bật"],[false,"Tắt"]];
+  const yesNo=[[true,t("Bật")],[false,t("Tắt")]];
   async function settingsPanel(){
-    const body=openSheet("Cài đặt","Image Studio 2.0 · Chạy cục bộ trên Mac");
+    const body=openSheet(t("Cài đặt"),"Image Studio 2.0 · "+t("Chạy cục bộ trên Mac"));
     const id=panelID;
     options=await api("/settings");
     if(id!==panelID)return;
@@ -152,60 +154,110 @@
       });
       tabs.append(buttonTab);
     }
-    tab("Chung",page=>{
-      choose(page,"Giao diện","appearance",[["system","Theo macOS"],["light","Sáng"],["dark","Tối"]],"Đổi màu tự động theo hệ thống.");
-      choose(page,"AI viết mô tả","provider",[["apple","Apple Intelligence"],["lmstudio","LM Studio"],["ollama","Ollama"]],"Dùng AI trên máy. LM Studio (1234) và Ollama (11434) cần máy chủ cục bộ và chọn model đầu tiên.");
-      choose(page,"Thông báo khi hoàn tất","notifications",yesNo,"Cho phép trong Cài đặt hệ thống của macOS.");
-      choose(page,"Âm báo","sound",yesNo,"Phát âm báo hệ thống khi có ảnh mới.");
-      page.append(node("p","⌘ ↵  Tạo ảnh     ·     Space  Xem nhanh     ·     ← →  Đổi ảnh     ·     ⌘ ⌫  Xóa ảnh"));
+    tab(t("Chung"),page=>{
+      choose(page,t("Ngôn ngữ"),"language",[["vi","Tiếng Việt"],["en","English"]],t("Đổi giao diện giữa tiếng Việt và English."));
+      choose(page,t("Giao diện"),"appearance",[["system",t("Theo macOS")],["light",t("Sáng")],["dark",t("Tối")]],t("Đổi màu tự động theo hệ thống."));
+      choose(page,t("AI viết mô tả"),"provider",[["apple","Apple Intelligence"],["lmstudio","LM Studio"],["ollama","Ollama"]],t("Dùng AI trên máy. LM Studio (1234) và Ollama (11434) cần máy chủ cục bộ và chọn model đầu tiên."));
+      choose(page,t("Thông báo khi hoàn tất"),"notifications",yesNo,t("Cho phép trong Cài đặt hệ thống của macOS."));
+      choose(page,t("Âm báo"),"sound",yesNo,t("Phát âm báo hệ thống khi có ảnh mới."));
+      page.append(node("p",t("⌘ ↵  Tạo ảnh     ·     Space  Xem nhanh     ·     ← →  Đổi ảnh     ·     ⌘ ⌫  Xóa ảnh")));
     });
-    tab("Bộ nhớ",page=>{
-      choose(page,"Eco","eco",yesNo,"Giới hạn hàng đợi và giải phóng model khi xử lý xong.");
-      choose(page,"Giữ model khi rảnh","warm",[[0,"Không giữ"],[30,"30 giây"],[90,"90 giây"],[180,"3 phút"]],"Chỉ khi Eco tắt và còn đủ RAM, dung lượng.");
+    tab(t("Bộ nhớ"),page=>{
+      choose(page,t("Eco"),"eco",yesNo,t("Giới hạn hàng đợi và giải phóng model khi xử lý xong."));
+      choose(page,t("Giữ model khi rảnh"),"warm",[[0,t("Không giữ")],[30,"30 giây"],[90,"90 giây"],[180,t("3 phút")]],t("Chỉ khi Eco tắt và còn đủ RAM, dung lượng."));
       query("#opt-warm").disabled=options.eco;
-      choose(page,"Dự phòng ổ trong","reserve",[2,5,8,10,15,20].map(n=>[n,n+" GiB"]),"Cộng thêm dự báo swap cho từng cấu hình.");
-      choose(page,"Dọn tự động","cleanup",yesNo,"Xóa ảnh thu nhỏ cũ hơn 30 ngày và log dự phòng cũ hơn 14 ngày khi mở app.");
-      page.append(button("Dọn bộ nhớ đệm",async()=>{const r=await api("/maintain/clean",{});say("Đã dọn "+(r.removed/1048576).toFixed(2)+" MiB. Ảnh gốc được giữ nguyên.")}));
+      choose(page,t("Dự phòng ổ trong"),"reserve",[2,5,8,10,15,20].map(n=>[n,n+" GiB"]),t("Cộng thêm dự báo swap cho từng cấu hình."));
+      choose(page,t("Dọn tự động"),"cleanup",yesNo,t("Xóa ảnh thu nhỏ cũ hơn 30 ngày và log dự phòng cũ hơn 14 ngày khi mở app."));
+      page.append(button(t("Dọn bộ nhớ đệm"),async()=>{const r=await api("/maintain/clean",{});say(t("Đã dọn ")+(r.removed/1048576).toFixed(2)+t(" MiB. Ảnh gốc được giữ nguyên."))}));
     });
-    tab("Chẩn đoán",async page=>{
-      page.append(node("p","Đang kiểm tra…"));
+    tab(t("Chẩn đoán"),async page=>{
+      page.append(node("p",t("Đang kiểm tra…")));
       const d=await api("/diagnostics");
       page.replaceChildren();
-      page.append(node("h3",d.db==="ok"&&d.writable&&connected?"Hệ thống sẵn sàng":"Cần kiểm tra"),
-        node("p",`ComfyUI ${connected?"đã kết nối":"ngoại tuyến"} · SQLite ${d.db} · ${d.online}/${d.total} model · ${d.encoders.join(", ")||"Chưa có encoder"}`),
-        node("p",`RAM khả dụng ${d.available} GiB · Ổ trong còn ${d.free} GiB · Hàng đợi tối đa ${d.capacity} ảnh`),
-        node("p",d.reason||("Ảnh lưu trên "+(d.external?"SSD ngoài":"máy Mac"))));
+      page.append(node("h3",d.db==="ok"&&d.writable&&connected?t("Hệ thống sẵn sàng"):t("Cần kiểm tra")),
+        node("p",`${t("ComfyUI")} ${connected?t("đã kết nối"):t("ngoại tuyến")} · SQLite ${d.db} · ${d.online}/${d.total} ${t("model")} · ${d.encoders.join(", ")||t("Chưa có encoder")}`),
+        node("p",`${t("RAM khả dụng")} ${d.available} GiB · ${t("Ổ trong còn")} ${d.free} GiB · ${t("Hàng đợi tối đa")} ${d.capacity} ${t("ảnh")}`),
+        node("p",d.reason||t("Ảnh lưu trên ")+(d.external?t("SSD ngoài"):t("máy Mac"))));
       const total=Object.values(d.storage).reduce((a,b)=>a+b,0)||1;
       for(const [label,size] of Object.entries(d.storage)){
         const line=node("div","","usage");
         const bar=document.createElement("meter");bar.value=size;bar.max=total;
         line.append(node("span",label),bar,node("span",size>1024?(size/1024).toFixed(2)+" GiB":size.toFixed(1)+" MiB"));page.append(line)
       }
-      page.append(button("Xuất chẩn đoán",()=>saveFile("studio-health.json",d)),button("Thử kết nối lại",async()=>{await refresh();tabs.children[2].click()}));
+      page.append(button(t("Xuất chẩn đoán"),()=>saveFile("studio-health.json",d)),button(t("Thử kết nối lại"),async()=>{await refresh();tabs.children[2].click()}));
     });
-    tab("Dữ liệu",page=>{
-      page.append(node("p","Sao lưu cơ sở dữ liệu và danh mục model trong thư mục backup của dự án. Ảnh và trọng số cần sao lưu riêng."),
-        button("Sao lưu ngay",async()=>say("Đã tạo backup/"+(await api("/maintain/snapshot",{})).name)),
-        button("Xuất cài đặt",async()=>saveFile("image-studio-settings.json",{settings:options,favorites:(await api("/notebook")).filter(x=>x.saved).map(x=>x.text)})));
+    tab(t("Dữ liệu"),page=>{
+      page.append(node("p",t("Sao lưu cơ sở dữ liệu và danh mục model trong thư mục backup của dự án. Ảnh và trọng số cần sao lưu riêng.")),
+        button(t("Sao lưu ngay"),async()=>say(t("Đã tạo backup/")+(await api("/maintain/snapshot",{})).name)),
+        button(t("Xuất cài đặt"),async()=>saveFile("image-studio-settings.json",{settings:options,favorites:(await api("/notebook")).filter(x=>x.saved).map(x=>x.text)})));
       const file=document.createElement("input");file.type="file";file.accept="application/json";file.hidden=true;
-      file.onchange=safe(async()=>{const f=file.files[0];if(!f)return;if(f.size>4e6)throw Error("Tệp quá lớn.");
+      file.onchange=safe(async()=>{const f=file.files[0];if(!f)return;if(f.size>4e6)throw Error(t("Tệp quá lớn."));
         const data=JSON.parse(await f.text());
-        if(!data?.settings||!confirm("Áp dụng cấu hình và hợp nhất mô tả đã lưu?"))return;
-        options=await api("/settings",data);appearance();refresh();say("Đã nhập cài đặt.");
+        if(!data?.settings||!confirm(t("Áp dụng cấu hình và hợp nhất mô tả đã lưu?")))return;
+        options=await api("/settings",data);appearance();refresh();applyLanguage(data.settings?.language);say(t("Đã nhập cài đặt."));
       });
-      page.append(file,button("Nhập cài đặt",()=>file.click()),node("p","Để chuyển thư viện sang SSD, phục hồi bản sao hoặc cập nhật phiên bản, dùng menu Image Studio trên thanh menu macOS."));
+      page.append(file,button(t("Nhập cài đặt"),()=>file.click()),node("p",t("Để chuyển thư viện sang SSD, phục hồi bản sao hoặc cập nhật phiên bản, dùng menu Image Studio trên thanh menu macOS.")));
     });
     tabs.firstChild.click()
   }
   $("#settingsButton").onclick=safe(settingsPanel);
   options=null;
-  Promise.all([api("/settings"),preferences]).then(([v])=>{options=v;appearance()}).catch(()=>notify("Chưa tải được cài đặt."));
+  Promise.all([api("/settings"),preferences]).then(([v])=>{options=v;appearance();applyLanguage(v.language)}).catch(()=>notify(t("Chưa tải được cài đặt.")));
   window.addEventListener("imagecomplete",async e=>{
     if(!options)return;
     if(window.webkit?.messageHandlers?.studio){
       window.webkit.messageHandlers.studio.postMessage({sound:options.sound,notify:options.notifications});
     }else if(options.notifications&&"Notification" in window&&Notification.permission==="granted"){
-      new Notification("Image Studio",{body:"Ảnh mới đã sẵn sàng."});
+      new Notification("Image Studio",{body:t("Ảnh mới đã sẵn sàng.")});
     }
   });
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  $("#dice").onclick=()=>{
+    const ideas=[
+      ["a lighthouse in morning fog","cinematic","coastal dawn","golden hour","serene"],
+      ["a night market street","photorealistic","city street","neon night","playful"],
+      ["a ceramic vase with flowers","minimalist","studio backdrop","soft studio lighting","calm"],
+      ["a red panda in bamboo forest","photorealistic","forest","natural daylight","curious"],
+      ["a vintage typewriter","cinematic","cozy indoor","window light","nostalgic"],
+      ["a glass perfume bottle","studio product photo","studio backdrop","softbox reflections","elegant"],
+      ["a samurai helmet","cinematic","moody indoor","dramatic lighting","epic"],
+      ["a watercolor fox","watercolor painting","forest","soft daylight","gentle"],
+      ["a bowl of ramen","food photography","cozy indoor","warm light","appetizing"],
+      ["a cyberpunk alley","cyberpunk","city street at night","neon signs","futuristic"],
+      ["a hot air balloon over valleys","cinematic","mountain valley","golden hour","adventurous"],
+      ["an astronaut on a beach","surreal","seaside","bright daylight","whimsical"],
+    ];
+    const [subject,style,setting,light,mood]=pick(ideas);
+    promptBox.value=[subject,style,setting,light+" lighting",mood+" mood","highly detailed"].join(", ");
+    promptBox.dispatchEvent(new Event("input",{bubbles:true}));
+    promptBox.focus();
+  };
+  const presetKey="studio.presets.v1";
+  const presets=()=>{try{return JSON.parse(localStorage.getItem(presetKey)||"{}")}catch{return{}}};
+  function drawPresets(){
+    const sel=$("#presetSel"),p=presets(),v=sel.value;
+    sel.replaceChildren(new Option(t("— Chọn preset —"),""),...Object.keys(p).map(k=>new Option(k,k)));
+    sel.value=v;
+  }
+  $("#presetSel").onchange=()=>{
+    const p=presets()[$("#presetSel").value];if(!p)return;
+    form.elements.ratio.value=p.ratio;form.elements.mode.value=p.mode;
+    const enc=$("#encoder");if([...enc.options].some(o=>o.value===p.encoder))enc.value=p.encoder;
+    $("#copies").value=p.copies||"1";syncMode();forecast();
+  };
+  $("#presetSave").onclick=()=>{
+    const body=openSheet(t("Lưu preset"),t("Lưu tỉ lệ, chế độ, encoder và số ảnh hiện tại."));
+    const input=document.createElement("input");input.maxLength=60;input.placeholder=t("Tên preset");
+    const save=button(t("Lưu"),()=>{
+      const name=input.value.trim();if(!name)return;
+      const p=presets();p[name]={ratio:form.elements.ratio.value,mode:form.elements.mode.value,encoder:$("#encoder").value,copies:$("#copies").value};
+      localStorage.setItem(presetKey,JSON.stringify(p));drawPresets();$("#presetSel").value=name;sheet.close();
+    });save.className="primary";
+    body.append(input,save);setTimeout(()=>input.focus(),30);
+  };
+  $("#presetDel").onclick=()=>{
+    const name=$("#presetSel").value;if(!name)return;
+    const p=presets();delete p[name];localStorage.setItem(presetKey,JSON.stringify(p));drawPresets();
+  };
+  drawPresets();
 })();

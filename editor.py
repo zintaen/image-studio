@@ -308,4 +308,18 @@ def install(app, jobs):
             jobs[key] = job
             return web.json_response(records.public(job))
 
+    async def suggest(req):
+        body = await req.json()
+        j = jobs.get(body.get("id"), {})
+        filename = j.get("file", "")
+        if not filename or Path(filename).name != filename:
+            raise web.HTTPNotFound()
+        src = records.OUTPUT / filename
+        if not src.is_file():
+            raise web.HTTPNotFound()
+        photo = await asyncio.to_thread(_load, src)
+        tags = await asyncio.to_thread(_vision, "tag", photo)
+        return web.json_response({"tags": tags})
+
+    app.router.add_post("/editor/tag", suggest)
     app.router.add_post("/editor/transform", transform)
