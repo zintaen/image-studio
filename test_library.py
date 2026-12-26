@@ -186,6 +186,9 @@ class Library(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Châu Á", matches["facets"]["folder"])
         self.assertEqual((await self.browse(favorite=1))["total"], 1)
         self.assertEqual((await self.browse(since="2099-01-01"))["total"], 0)
+        self.assertEqual(
+            (await self.client.get("/library/browse?since=bad")).status, 400
+        )
         self.assertEqual((await self.client.post("/library/duplicates")).status, 200)
         self.assertEqual((await self.browse(duplicates=1))["total"], 2)
         self.assertEqual(len(self.jobs), 3)

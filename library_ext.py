@@ -280,6 +280,13 @@ class Collection:
             query.get("page", "0").isdecimal() and len(query.get("page", "0")) <= 9,
             "Số trang không hợp lệ.",
         )
+        for key in ("since", "until"):
+            value = query.get(key, "")
+            if value:
+                try:
+                    datetime.strptime(value, "%Y-%m-%d")
+                except ValueError:
+                    raise web.HTTPBadRequest(text="Ngày không hợp lệ.")
         trash = query.get("bin") == "1"
         source = (
             list(archived().values()) if trash else list(reversed(self.jobs.values()))
