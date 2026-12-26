@@ -2,13 +2,15 @@ import Cocoa
 import WebKit
 
 @MainActor
-final class Studio: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate {
+final class Studio: NSObject, NSWindowDelegate, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate {
     let root = URL(fileURLWithPath: (try? String(contentsOf: Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/project.txt"), encoding: .utf8)) ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Projects/Playground/image-studio").path)
     let page = URL(string:"http://127.0.0.1:8189")!
     let window = NSWindow(contentRect: NSRect(x:0,y:0,width:1280,height:850),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
     let browser = WKWebView()
     var children:[Process] = []
-    var closing=false
+    let sessionID=UUID().uuidString
+    var ownsStudio=false, ownsEngine=false, ready=false
+    var closing=false, askAgain=false
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu=NSMenu()
         for (title,entries) in [
@@ -26,6 +28,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationD
         window.title="Image Studio"
         window.minSize=NSSize(width:730,height:580)
         window.isReleasedWhenClosed=false
+        window.delegate=self
         window.center()
         browser.uiDelegate=self
         browser.navigationDelegate=self
@@ -37,8 +40,10 @@ final class Studio: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationD
             do {
                 try await ensure("http://127.0.0.1:8188/api/system_stats",["main.py","--listen","127.0.0.1","--offline","--cache-none"])
                 try await ensure("http://127.0.0.1:8189/job",["../studio.py"])
+                ready=true
                 browser.load(URLRequest(url:page))
             } catch {
+                if closing {return}
                 let a=NSAlert()
                 a.messageText="Không mở được Image Studio"
                 a.informativeText="Kiểm tra thư mục image-studio và tệp macos/app.log. "+error.localizedDescription
@@ -57,13 +62,12 @@ final class Studio: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationD
         let dir=root.appendingPathComponent("ComfyUI")
         p.currentDirectoryURL=dir
         p.executableURL=dir.appendingPathComponent(".venv/bin/python")
-        p.arguments=args
-        let log=root.appendingPathComponent("macos/app.log")
-        if !FileManager.default.fileExists(atPath:log.path){FileManager.default.createFile(atPath:log.path,contents:nil)}
-        let f=try FileHandle(forWritingTo:log)
-        f.seekToEndOfFile()
-        p.standardOutput=f
-        p.standardError=f
+        if closing {throw CancellationError()}
+        var env=ProcessInfo.processInfo.environment
+        env["STUDIO_SESSION"]=sessionID
+        p.environment=env
+        p.arguments=["../setup/service.py",String(getpid())]+args
+        if args.first=="main.py" {ownsEngine=true} else {ownsStudio=true}
         try p.run()
         children.append(p)
         for _ in 0..<120 {
@@ -76,20 +80,75 @@ final class Studio: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationD
     func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool)->Bool {
         window.makeKeyAndOrderFront(nil);return true
     }
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool{true}
+    func windowShouldClose(_ sender:NSWindow) -> Bool {
+        RunLoop.main.perform { NSApp.terminate(nil) }
+        return false
+    }
+    func busy(_ action:String) async throws -> Bool {
+        var active = false
+        if ownsStudio {
+            var req = URLRequest(url:page.appendingPathComponent("lifecycle/"+action),timeoutInterval:3)
+            req.httpMethod = "POST"
+            req.setValue(page.absoluteString,forHTTPHeaderField:"Origin")
+            req.setValue(sessionID,forHTTPHeaderField:"X-Studio-Session")
+            let (data,_) = try await URLSession.shared.data(for:req)
+            guard let value = try JSONSerialization.jsonObject(with:data) as? [String:Bool],
+                  let state = value["busy"] else {throw URLError(.badServerResponse)}
+            active = state
+        }
+        if ownsEngine && action != "resume" {
+            let req = URLRequest(url:URL(string:"http://127.0.0.1:8188/api/queue")!,
+                                 cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:3)
+            let (data,_) = try await URLSession.shared.data(for:req)
+            guard let q = try JSONSerialization.jsonObject(with:data) as? [String:[Any]] else {
+                throw URLError(.badServerResponse)
+            }
+            active = active || q.values.contains{!$0.isEmpty}
+        }
+        return active
+    }
     func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply {
-        if children.isEmpty || closing {return .terminateNow}
+        if closing {askAgain=true;return .terminateLater}
         closing=true
+        if children.isEmpty {return .terminateNow}
         Task {
-            var safe=false
-            do {
-                let (data,_) = try await URLSession.shared.data(from:URL(string:"http://127.0.0.1:8188/api/queue")!)
-                let (models,_) = try await URLSession.shared.data(from:page.appendingPathComponent("models"))
-                if let q=try JSONSerialization.jsonObject(with:data) as? [String:[Any]],let m=try JSONSerialization.jsonObject(with:models) as? [String:Any] {
-                    safe=q.values.allSatisfy{$0.isEmpty} && m["transfer"] is NSNull
+            var waiting = false
+            while ready {
+                let state = try? await busy("drain")
+                if state == false {break}
+                if !waiting || state == nil || askAgain {
+                    askAgain=false
+                    let a=NSAlert()
+                    a.messageText = state == nil ? "Không kiểm tra được hàng đợi" : "Image Studio đang xử lý"
+                    a.informativeText="Chờ để lưu kết quả, hoặc hủy tác vụ và dừng dịch vụ do ứng dụng mở."
+                    a.addButton(withTitle:"Chờ xong rồi thoát")
+                    a.addButton(withTitle:"Hủy tác vụ và thoát")
+                    a.addButton(withTitle:"Quay lại").keyEquivalent="\u{1b}"
+                    let choice=a.runModal()
+                    if choice == .alertThirdButtonReturn {
+                        _ = try? await busy("resume")
+                        closing=false
+                        window.title="Image Studio"
+                        sender.reply(toApplicationShouldTerminate:false)
+                        return
+                    }
+                    if choice == .alertSecondButtonReturn {
+                        for _ in 0..<5 {
+                            if (try? await busy("cancel")) != true {break}
+                            try? await Task.sleep(nanoseconds:300_000_000)
+                        }
+                        break
+                    }
+                    waiting=true
+                    window.title="Image Studio · Đang chờ hoàn tất để thoát"
                 }
-            }catch{}
-            if safe { for child in children.reversed() where child.isRunning {child.terminate()} }
+                try? await Task.sleep(nanoseconds:1_000_000_000)
+            }
+            window.title="Image Studio · Đang dọn dẹp"
+            for child in children.reversed() where child.isRunning {child.terminate()}
+            while children.contains(where:{$0.isRunning}) {
+                try? await Task.sleep(nanoseconds:100_000_000)
+            }
             sender.reply(toApplicationShouldTerminate:true)
         }
         return .terminateLater
@@ -101,8 +160,8 @@ final class Studio: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationD
     func webView(_ webView: WKWebView,runJavaScriptConfirmPanelWithMessage message:String,initiatedByFrame frame:WKFrameInfo,completionHandler:@escaping (Bool)->Void){
         let a=NSAlert()
         a.messageText=message
-        a.addButton(withTitle:"Tiếp tục")
-        a.addButton(withTitle:"Hủy")
+        a.addButton(withTitle:message.hasPrefix("Chuyển ") ? "Chuyển vào Thùng rác" : "Tiếp tục")
+        a.addButton(withTitle:"Hủy").keyEquivalent="\u{1b}"
         a.beginSheetModal(for:window){r in completionHandler(r == .alertFirstButtonReturn)}
     }
     func webView(_ webView:WKWebView,decidePolicyFor action:WKNavigationAction,decisionHandler:@escaping(WKNavigationActionPolicy)->Void){

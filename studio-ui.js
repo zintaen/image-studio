@@ -54,6 +54,8 @@ $("#replay").onclick = async () => {
     selected = null;
     notify("Đã gửi lại cấu hình gốc, gồm seed và model");
     await refresh();
+  } catch {
+    notify("Mất kết nối. Kiểm tra hàng đợi trước khi gửi lại.");
   } finally {
     sending = false;
     render();
@@ -71,6 +73,8 @@ async function dashboard() {
     overview = $("#overview");
   list.replaceChildren();
   overview.replaceChildren();
+  $("#export").disabled = !report.length;
+  if (!report.length) item("p", "Tạo ảnh để xem thời gian, RAM và swap tại đây.", overview);
   const groups = new Map();
   for (const r of report) {
     const key = r.quant + " · " + r.encoder + " · " + r.steps + " bước";
@@ -89,8 +93,13 @@ async function dashboard() {
     ])
       item("td", x, tr);
     tr.tabIndex = 0;
-    tr.onclick = async () =>
-      openImage(await fetch("/details/" + r.id).then((res) => res.json()));
+    tr.onclick = async () => {
+      try {
+        const res = await fetch("/details/" + r.id);
+        if (!res.ok) return notify("Lượt này không còn trong thư viện.");
+        openImage(await res.json());
+      } catch { notify("Không kết nối được Image Studio."); }
+    };
     tr.onkeydown = (e) => {
       if (e.key === "Enter") tr.click();
     };

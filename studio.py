@@ -1,4 +1,5 @@
 import asyncio
+import os
 import models
 import records
 import workflows
@@ -234,8 +235,12 @@ async def submit(req):
             ref = await asyncio.to_thread(reference, form["image"].file.read())
         w, h = sizes[ratio]
         encoder = form.get("encoder") or next(
-            (key for key, name in workflows.ENCODERS.items()
-             if (comfy / "models/text_encoders" / name).is_file()), None
+            (
+                key
+                for key, name in workflows.ENCODERS.items()
+                if (comfy / "models/text_encoders" / name).is_file()
+            ),
+            None,
         )
         sd = models.directory(model) == models.CHECKPOINTS
         if sd:
@@ -342,6 +347,44 @@ async def state(req):
     )
 
 
+async def trash_image(req):
+    key = req.match_info["id"]
+    async with lock:
+        j = jobs.get(key)
+        if not j or j["status"] != "completed" or not j.get("file"):
+            raise web.HTTPNotFound(text="Ảnh không còn trong thư viện.")
+        name = j["file"]
+        path = out / name
+        if (
+            Path(name).name != name
+            or path.suffix.lower() != ".png"
+            or path.is_symlink()
+        ):
+            raise web.HTTPBadRequest(text="Đường dẫn ảnh không hợp lệ.")
+        if any(k != key and row.get("file") == name for k, row in jobs.items()):
+            raise web.HTTPConflict(text="Ảnh đang được dùng chung trong lịch sử.")
+        if path.is_file():
+            proc = await asyncio.create_subprocess_exec("/usr/bin/trash", str(path))
+            if await proc.wait() != 0 or path.exists():
+                raise web.HTTPConflict(text="Không chuyển được ảnh vào Thùng rác.")
+        with records.db as db:
+            db.execute("DELETE FROM jobs WHERE id=?", (key,))
+            row = db.execute("SELECT data FROM prefs WHERE name='stars'").fetchone()
+            if row:
+                stars = [x for x in json.loads(row[0]) if x != key]
+                db.execute(
+                    "UPDATE prefs SET data=? WHERE name='stars'", (json.dumps(stars),)
+                )
+            db.execute("PRAGMA user_version=1")
+        del jobs[key]
+        records.revision += 1
+        try:
+            (records.THUMBS / (path.stem + ".webp")).unlink(missing_ok=True)
+        except OSError:
+            logging.warning("Cannot remove thumbnail for %s", key)
+        return web.json_response({})
+
+
 async def media(req):
     j = jobs.get(req.match_info["id"], {})
     ref = req.match_info["kind"] == "ref"
@@ -399,12 +442,50 @@ async def events(req):
     return r
 
 
+draining = False
+incoming = 0
+
+
+async def lifecycle(req):
+    global draining
+    token = os.environ.get("STUDIO_SESSION")
+    if not token or req.headers.get("X-Studio-Session") != token:
+        raise web.HTTPForbidden()
+    action = req.match_info["action"]
+    draining = action != "resume"
+    pending = [k for k, j in jobs.items() if j["status"] in active]
+    if action == "cancel":
+        models.cancel = True
+        for key in pending:
+            for route, payload in (
+                ("queue", {"delete": [key]}),
+                ("interrupt", {"prompt_id": key}),
+            ):
+                async with client.post(base + route, json=payload) as response:
+                    response.raise_for_status()
+    return web.json_response(
+        {"busy": bool(incoming or pending or models.transfer is not None)}
+    )
+
+
 @web.middleware
 async def local(req, handler):
     if req.host != "127.0.0.1:8189" or (
         req.method == "POST" and req.headers.get("Origin") != "http://127.0.0.1:8189"
     ):
         raise web.HTTPForbidden()
+    global incoming
+    if req.method == "POST" and (
+        req.path in ("/job", "/models/add", "/models/rescan")
+        or req.path.startswith("/library/")
+    ):
+        if draining:
+            raise web.HTTPConflict(text="Image Studio đang đóng.")
+        incoming += 1
+        try:
+            return await handler(req)
+        finally:
+            incoming -= 1
     return await handler(req)
 
 
@@ -446,9 +527,11 @@ app.add_routes(
         web.post("/models/add", models.add),
         web.post("/models/abort", models.abort),
         web.post("/models/remove/{key}", remove_model),
+        web.post("/lifecycle/{action:drain|cancel|resume}", lifecycle),
         web.get("/job", state),
         web.get("/events", events),
         web.get("/library", records.library),
+        web.post("/library/{id}/trash", trash_image),
         web.get("/prefs", records.prefs),
         web.post("/prefs", records.prefs),
         web.get("/performance", performance),
@@ -461,4 +544,4 @@ app.add_routes(
     ]
 )
 if __name__ == "__main__":
-    web.run_app(app, host="127.0.0.1", port=8189)
+    web.run_app(app, host="127.0.0.1", port=8189, shutdown_timeout=1)

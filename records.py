@@ -65,7 +65,9 @@ def load():
         k: json.loads(v)
         for k, v in db.execute("SELECT id,data FROM jobs ORDER BY rowid")
     }
-    if jobs:
+    if jobs or db.execute("PRAGMA user_version").fetchone()[0]:
+        if not db.execute("PRAGMA user_version").fetchone()[0]:
+            db.execute("PRAGMA user_version=1")
         return jobs
     legacy = ROOT / "library.json"
     if not legacy.exists():
@@ -102,6 +104,7 @@ def load():
             "INSERT INTO jobs VALUES(?,?)",
             [(k, json.dumps(j)) for k, j in jobs.items()],
         )
+    db.execute("PRAGMA user_version=1")
     return jobs
 
 

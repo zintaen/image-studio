@@ -108,3 +108,17 @@ tbody tr:hover {
     padding: 6px;
   }
 }
+.libraryCard { position:relative; min-width:0; }
+.quickActions { position:absolute; right:10px; top:10px; display:flex; gap:6px }
+#gallery .quickActions button { width:36px; height:36px; padding:0; border-radius:50%; color:white; background:#181629b8; border:1px solid #ffffff42; backdrop-filter:blur(10px); transition:transform .16s,background .16s }
+#gallery .quickActions button:hover {transform:scale(1.1);background:#6848de}
+#gallery .quickActions .trash:hover {background:#be2946}
+.quickActions [aria-pressed=true] svg {fill:#ff749b;color:#ff749b}
+#trashImage {color:#bb3052}
+.dark #trashImage {color:#ff8ba7}
+#caption .actions {flex-wrap:wrap}
+#gallery:not(:has(.libraryCard)) {display:block;text-align:center;padding:48px 12px;color:var(--dim);background:var(--panel);border:1px dashed var(--line);border-radius:18px}
+@media(prefers-reduced-motion:no-preference) {
+  .libraryCard {animation:cardAppear .22s ease-out}
+  @keyframes cardAppear {from {opacity:.3;transform:translateY(5px)}}
+}

@@ -23,7 +23,13 @@ Bản cài mới dùng Q4_K_M và encoder INT8. Dùng `./Install.command BF16` �
 - Bấm Chạy lại để dùng workflow, seed và ảnh đã lưu. Kết quả có thể thay đổi theo phiên bản engine. Tạo biến thể dùng thiết lập đang chọn, seed mới và mô tả của ảnh trước.
 - Chọn Hiệu năng để xem các lần đã đo. Phần dự báo dựa trên mức tăng swap tối đa trong tối đa 10 lần gần nhất với cùng model và encoder. Đây là ước lượng, không đảm bảo đủ bộ nhớ.
 - Thư viện có tìm kiếm, đánh dấu yêu thích, 24 ảnh mỗi trang. PNG gốc nằm trong ComfyUI/output. Tệp PNG có thể chứa prompt và thông số tạo ảnh.
-- Khi đóng ứng dụng, các dịch vụ do app khởi chạy được dừng nếu hàng đợi và lượt tải đều trống. Nếu đang có tác vụ thì dịch vụ tiếp tục chạy. Dịch vụ đã chạy từ Terminal do cửa sổ đó quản lý.
+- Bấm trái tim trên thẻ ảnh để lọc ảnh yêu thích. Nút thùng rác trên thẻ hoặc Xóa ảnh ở màn hình kết quả sẽ hỏi trước khi chuyển PNG vào Thùng rác của macOS. Studio gỡ lượt đó khỏi lịch sử, báo cáo và mục yêu thích, xóa ảnh thu nhỏ và giữ file tham chiếu. Khôi phục PNG trong Finder không tự khôi phục bản ghi Studio.
+
+## Đóng ứng dụng
+
+Bấm nút đỏ hoặc ⌘Q. Khi còn tác vụ, chọn chờ hoàn tất, hủy và thoát hoặc quay lại. Khi đang chờ, bấm đóng lần nữa để đổi lựa chọn. Trong lúc đóng, Studio tạm ngừng nhận yêu cầu tạo ảnh và nhập model. Chỉ tiến trình do phiên này khởi chạy mới bị dừng. Dịch vụ chạy riêng từ Terminal vẫn do người dùng quản lý.
+
+Mỗi dịch vụ có thư mục tạm theo phiên và tối đa hai file log khoảng 1 MiB mỗi file trong macos. Tiến trình giám sát dọn thư mục và dừng nhóm tiến trình con kể cả khi ứng dụng chính bị buộc thoát. Không xóa file tải dở hỗ trợ tiếp tục, ảnh đầu ra hoặc bộ nhớ đệm model. Sau khi cập nhật mã nguồn, đóng app và chạy `zsh macos/build.sh` để dựng lại gói macOS.
 
 ## Model
 
@@ -34,7 +40,7 @@ Bản cài mới dùng Q4_K_M và encoder INT8. Dùng `./Install.command BF16` �
 
 ## Bảo trì
 
-Chạy lệnh từ thư mục gốc dự án. setup/runtime.sh kiểm tra hai phiên bản git đã ghim, bản vá cho qwen_image21 và gói Python. Khi thiếu repo hoặc môi trường, script có thể tải lại mã và dựng môi trường Python 3.12 qua uv. Không tải lại trọng số. macos/build.sh dựng lại app bằng Swift, ký ad hoc để chạy cục bộ. Chạy ComfyUI/.venv/bin/python -m unittest -v test_studio khi ComfyUI đang mở để kiểm tra.
+Chạy lệnh từ thư mục gốc dự án. setup/runtime.sh kiểm tra hai phiên bản git đã ghim, bản vá cho qwen_image21 và gói Python. Khi thiếu repo hoặc môi trường, script có thể tải lại mã và dựng môi trường Python 3.12 qua uv. Không tải lại trọng số. macos/build.sh dựng lại app bằng Swift, ký ad hoc để chạy cục bộ. Chạy ComfyUI/.venv/bin/python -m unittest -v test_studio test_shutdown test_library khi ComfyUI đang mở để kiểm tra.
 
 studio.sqlite3 là nguồn lịch sử và tuỳ chọn hiện tại, library.json là ảnh chụp trước chuyển đổi. Chạy ComfyUI/.venv/bin/python setup/backup.py để lưu bản sao SQLite nhất quán cùng các file cấu hình. Sao lưu riêng ComfyUI/input/omni-studio, ComfyUI/output và các model khi chuyển máy. Không xóa thư mục backup trước khi đã xác minh bản sao. Thumbnails có thể tạo lại từ PNG.
 

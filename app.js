@@ -14,6 +14,7 @@ let selectedArchive = null,
 const $ = (s) => document.querySelector(s),
   all = (s) => [...document.querySelectorAll(s)];
 const icons = {
+  trash: "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",
   spark: "M10 3Q11 12 20 13Q11 14 10 23Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   stack: "M4 5h16M4 12h16M4 19h10",
@@ -126,6 +127,7 @@ function tile(j, caption = false) {
   im.loading = "lazy";
   im.src = "/thumb/" + j.id;
   im.alt = j.text;
+  im.onerror = () => { im.alt = "Không tìm thấy file ảnh"; b.classList.add("missing"); };
   b.className = "tile";
   b.title = j.text;
   b.append(im);
@@ -145,6 +147,48 @@ function tile(j, caption = false) {
   b.onclick = () => openImage(j);
   return b;
 }
+function libraryCard(j) {
+  const card = document.createElement("div");
+  card.className = "libraryCard";
+  card.append(tile(j, true));
+  const actions = document.createElement("div");
+  actions.className = "quickActions";
+  const favorite = stars.has(j.id);
+  for (const [name, label, fn] of [
+    ["heart", favorite ? "Bỏ yêu thích" : "Yêu thích", () => toggleStar(j.id)],
+    ["trash", "Xóa ảnh", () => trashImage(j)],
+  ]) {
+    const b = document.createElement("button");
+    b.innerHTML = icon(name);
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.className = name;
+    if (name === "heart") b.setAttribute("aria-pressed", favorite);
+    b.onclick = fn;
+    actions.append(b);
+  }
+  card.append(actions);
+  return card;
+}
+async function trashImage(j) {
+  if (!j || !confirm("Chuyển " + j.file + " vào Thùng rác và xóa lượt này khỏi lịch sử? Ảnh tham chiếu vẫn được giữ.")) return;
+  try {
+    const r = await fetch("/library/" + encodeURIComponent(j.id) + "/trash", {method:"POST"});
+    if (!r.ok) return notify((await r.text()).slice(0,160));
+    stars.delete(j.id);
+    localStorage.stars = JSON.stringify([...stars]);
+    if (selectedArchive?.id === j.id) selectedArchive = null;
+    if (selected === j.id) selected = null;
+    jobs = jobs.filter(x => x.id !== j.id);
+    render();
+    await refresh();
+    await gallery();
+    notify("Đã xóa khỏi thư viện. Ảnh gốc có thể khôi phục từ Thùng rác.");
+  } catch {
+    notify("Mất kết nối. Kiểm tra thư viện trước khi thử lại.");
+  }
+}
+$("#trashImage").onclick = () => trashImage(current());
 async function gallery() {
   if ($("#library").hidden) return;
   const token = ++searchToken;
@@ -157,8 +201,12 @@ async function gallery() {
     r.json(),
   );
   if (token !== searchToken) return;
-  $("#gallery").replaceChildren(...items.map((j) => tile(j, true)));
-  if (!total) $("#gallery").textContent = "Chưa có ảnh phù hợp.";
+  if (libraryPage && libraryPage * 24 >= total) {
+    libraryPage = Math.max(0, Math.ceil(total / 24) - 1);
+    return gallery();
+  }
+  $("#gallery").replaceChildren(...items.map(libraryCard));
+  if (!total) $("#gallery").textContent = $("#search").value ? "Không tìm thấy ảnh. Thử từ khóa khác." : onlyStars ? "Bấm trái tim trên ảnh để thêm vào mục yêu thích." : "Tạo ảnh đầu tiên để bắt đầu thư viện.";
   $("#prev").disabled = !libraryPage;
   $("#next").disabled = (libraryPage + 1) * 24 >= total;
   $("#pages").textContent =
@@ -186,10 +234,11 @@ $("#favorites").onclick = () => {
   libraryPage = 0;
   onlyStars = !onlyStars;
   $("#favorites").classList.toggle("on", onlyStars);
+  $("#favorites").setAttribute("aria-pressed", onlyStars);
   gallery();
 };
-$("#star").onclick = () => {
-  const id = current().id;
+$("#star").onclick = () => toggleStar(current().id);
+function toggleStar(id) {
   stars.has(id) ? stars.delete(id) : stars.add(id);
   localStorage.stars = JSON.stringify([...stars]);
   savePrefs({ stars: [...stars] });
@@ -294,6 +343,12 @@ function render() {
         (j.seconds ? "  ·  " + time(j.seconds) : "");
     }
     $("#star").classList.toggle("on", stars.has(j.id));
+    $("#star").setAttribute("aria-pressed", stars.has(j.id));
+    const missing = j.encoder && j.encoder !== "Built-in" &&
+      [...$("#encoder").options].some(o => o.value === j.encoder && o.disabled);
+    $("#replay").disabled = sending || !connected || !!missing;
+    $("#replay").title = missing ? "Thiếu encoder " + j.encoder + ". Dùng Tạo biến thể với cấu hình hiện tại." : "Dùng lại seed và cấu hình gốc";
+    $("#replay").lastChild.textContent = missing ? "Thiếu " + j.encoder : "Chạy lại";
   }
   let sig = JSON.stringify([
     jobs.map((x) => [x.id, x.status, x.file]),

@@ -25,10 +25,26 @@ class Checks(unittest.IsolatedAsyncioTestCase):
         for j in records.load().values():
             if not j.get("workflow") or not j.get("hashes"):
                 continue
+            if j["model"] not in models.catalog:
+                with self.assertRaises(web.HTTPBadRequest):
+                    models.get_model(j["model"])
+                continue
             model = models.get_model(j["model"])
             p = workflows.replay(j, model)
             self.assertEqual(p["14"]["inputs"]["seed"], j["seed"])
             self.assertEqual(p["14"]["inputs"]["steps"], j["steps"])
+            if (
+                "3" in p
+                and not (
+                    models.MODELS.parent
+                    / "text_encoders"
+                    / p["3"]["inputs"]["clip_name"]
+                ).is_file()
+            ):
+                with self.assertRaises(web.HTTPBadRequest) as error:
+                    workflows.fingerprints(p, model)
+                self.assertIn(p["3"]["inputs"]["clip_name"], error.exception.text)
+                continue
             workflows.verify(j["hashes"], workflows.fingerprints(p, model))
         with self.assertRaises(web.HTTPConflict):
             workflows.verify({"model": "a"}, {"model": "b"})
