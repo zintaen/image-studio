@@ -157,7 +157,7 @@
       });
       tabs.append(buttonTab);
     }
-    tab(t("Chung"),page=>{
+    tab(t("Chung"),async page=>{
       choose(page,t("Ngôn ngữ"),"language",[["vi","Tiếng Việt"],["en","English"]],t("Đổi giao diện giữa tiếng Việt và English."));
       choose(page,t("Giao diện"),"appearance",[["system",t("Theo macOS")],["light",t("Sáng")],["dark",t("Tối")]],t("Đổi màu tự động theo hệ thống."));
       choose(page,t("AI viết mô tả"),"provider",[["apple","Apple Intelligence"],["lmstudio","LM Studio"],["ollama","Ollama"]],t("Dùng AI trên máy. LM Studio (1234) và Ollama (11434) cần máy chủ cục bộ và chọn model đầu tiên."));
@@ -165,6 +165,18 @@
       choose(page,t("Thông báo khi hoàn tất"),"notifications",yesNo,t("Cho phép trong Cài đặt hệ thống của macOS."));
       choose(page,t("Âm báo"),"sound",yesNo,t("Phát âm báo hệ thống khi có ảnh mới."));
       page.append(node("p",t("⌘ ↵  Tạo ảnh     ·     Space  Xem nhanh     ·     ← →  Đổi ảnh     ·     ⌘ ⌫  Xóa ảnh")));
+      const ver=await api("/version");
+      const row=node("div","","optRow"),desc=node("span",""),
+        upd=button(t("Kiểm tra cập nhật"),async()=>{
+          say(t("Đang kiểm tra…"));
+          const r=await fetch("https://api.github.com/repos/zintaen/image-studio/releases/latest",{signal:AbortSignal.timeout(8000)});
+          if(!r.ok)throw new Error(t("Không kiểm tra được. Kiểm tra mạng."));
+          const d=await r.json(),tag=String(d.tag_name||"").replace(/^v/,""),
+            cmp=(a,b)=>{const pa=a.split(".").map(Number),pb=b.split(".").map(Number);for(let i=0;i<3;i++)if((pa[i]||0)!==(pb[i]||0))return(pa[i]||0)-(pb[i]||0);return 0};
+          say(cmp(tag,ver.version)>0?t("Có bản mới ")+d.tag_name+" · "+t("Đang dùng ")+ver.version:t("Đang dùng bản mới nhất ("+ver.version+")."));
+        });
+      desc.append(node("strong",t("Phiên bản")+" "+ver.version),node("small",t("App kiểm tra thủ công qua GitHub Releases. Mọi xử lý ảnh vẫn chạy trên máy.")));
+      row.append(desc,upd);page.append(row);
     });
     tab(t("Bộ nhớ"),page=>{
       choose(page,t("Eco"),"eco",yesNo,t("Giới hạn hàng đợi và giải phóng model khi xử lý xong."));
@@ -189,6 +201,21 @@
         line.append(node("span",label),bar,node("span",size>1024?(size/1024).toFixed(2)+" GiB":size.toFixed(1)+" MiB"));page.append(line)
       }
       page.append(button(t("Xuất chẩn đoán"),()=>saveFile("studio-health.json",d)),button(t("Thử kết nối lại"),async()=>{await refresh();tabs.children[2].click()}));
+    });
+    tab(t("Thống kê"),async page=>{
+      page.append(node("p",t("Đang tải thống kê…")));
+      const s=await api("/stats");
+      page.replaceChildren();
+      const gib=n=>(n/1073741824).toFixed(2)+" GiB";
+      const mins=s.renderSeconds>=3600?(s.renderSeconds/3600).toFixed(1)+" "+t("giờ"):(s.renderSeconds/60).toFixed(1)+" "+t("phút");
+      page.append(
+        node("h3",t("Thư viện")),
+        node("p",s.images+" "+t("ảnh")+" · "+s.completed+" "+t("đã kết xuất")+" · "+s.favorites+" "+t("yêu thích")+" · "+s.trash+" "+t("trong thùng rác")),
+        node("p",t("Tổng thời gian render ")+mins+" · "+t("Trung bình ")+Math.round(s.avgSeconds)+"s/"+t("mỗi ảnh")),
+        node("p",t("Dung lượng ảnh ")+gib(s.bytes)),
+        node("h3",t("Model dùng nhiều")));
+      if(s.topModels.length)for(const m of s.topModels)page.append(node("p",m.name+" · ×"+m.count));
+      else page.append(node("p",t("Chưa có số liệu.")));
     });
     tab(t("Dữ liệu"),page=>{
       page.append(node("p",t("Sao lưu cơ sở dữ liệu và danh mục model trong thư mục backup của dự án. Ảnh và trọng số cần sao lưu riêng.")),
@@ -275,4 +302,18 @@
     const p=presets();delete p[name];localStorage.setItem(presetKey,JSON.stringify(p));drawPresets();
   };
   drawPresets();
+  if (!localStorage.getItem("studio.onboarded.v1")) {
+    setTimeout(safe(async()=>{
+      if (localStorage.getItem("studio.onboarded.v1")) return;
+      const body=openSheet(t("Chào mừng đến Image Studio"),t("Mọi thứ chạy trên máy Mac của bạn — không tài khoản, không gửi ảnh lên mạng."));
+      sheet.addEventListener("close",()=>localStorage.setItem("studio.onboarded.v1","1"),{once:true});
+      body.append(
+        node("p",t("1 · Trả lời Phỏng vấn để có mô tả, hoặc tự viết trong ô Mô tả.")),
+        node("p",t("2 · Vào tab Model nếu mới cài — thẻ Thiết lập lần đầu liệt kê phần cần tải.")),
+        node("p",t("3 · Ảnh xong tự vào Thư viện kèm thẻ do Vision gợi ý.")),
+        button(t("Bắt đầu"),()=>{localStorage.setItem("studio.onboarded.v1","1");sheet.close()})
+      );
+      body.lastChild.className="primary";
+    }),1200);
+  }
 })();

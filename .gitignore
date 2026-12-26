@@ -2,6 +2,11 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/LICENSE
+!/VERSION
+!/SECURITY.md
+!/.github/ISSUE_TEMPLATE/
+!/.github/ISSUE_TEMPLATE/*.md
 !/*.py
 !/*.js
 !/*.html

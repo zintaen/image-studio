@@ -15,6 +15,7 @@
     chosen = "",
     manifestReady = false,
     requestedDrive = "mac",
+    upscaleModel = null,
     reload = false;
   const component = (id) => components.find((c) => c.id === id);
   const isSD = (m) => m && ["SDXL", "SD 1.5"].includes(m.arch);
@@ -775,6 +776,44 @@
       assets.append(head);
       for (const c of list) assets.append(componentCard(c));
     }
+    const upHead = element("div", "", "assetGroup");
+    upHead.append(
+      element("h4", "Phóng lớn ảnh"),
+      element(
+        "small",
+        "Tuỳ chọn. Dùng cho nút Phóng AI trong trình chỉnh sửa. Tự động chuyển đổi sang SafeTensors sau khi tải.",
+      ),
+    );
+    assets.append(upHead);
+    const upCard = element("div", "", "assetItem"),
+      upRow = element("div", "", "row"),
+      upInfo = element("div");
+    upInfo.append(element("strong", "4x-UltraSharp · ESRGAN"));
+    const upSmall = element("small");
+    upSmall.textContent = upscaleModel
+      ? prettySize(66961958) + " · " + upscaleModel
+      : "≈ 64 MB · " + tt("Chưa cài");
+    upInfo.append(upSmall);
+    upRow.append(upInfo);
+    const upState = element(
+      "span",
+      "",
+      "assetState " + (upscaleModel ? "ok" : "off"),
+    );
+    upState.textContent = upscaleModel ? tt("Có sẵn") : tt("Chưa cài");
+    upRow.append(upState);
+    if (!upscaleModel)
+      upRow.append(
+        button("Cài", () =>
+          task(async () => {
+            const data = await post("/upscale/model");
+            message("Đã cài model phóng lớn.");
+            previous = "";
+          }),
+        ),
+      );
+    upCard.append(upRow);
+    assets.append(upCard);
     partialList.replaceChildren();
     partialList.hidden = !partials.length;
     if (partials.length) partialList.append(element("h3", "Tải dở"));
@@ -854,6 +893,7 @@
         parts,
         partials,
         d.drives.map((x) => x.id),
+        d.upscale || null,
       ]);
       places = d.drives;
       const ds = JSON.stringify(d.drives);
@@ -864,6 +904,7 @@
       if (signature !== previous) {
         items = d.items;
         components = parts;
+        upscaleModel = d.upscale || null;
         manifestReady = Array.isArray(d.components);
         const first = !chosen;
         if (first) chosen = (await preferences).model || d.preferred;

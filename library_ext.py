@@ -533,12 +533,13 @@ class Collection:
         keys = validate_ids(req.query.getall("id", []))
         fmt = req.query.get("format", "png")
         check(fmt in ("png", "jpeg", "webp"), "Định dạng không hợp lệ.")
+        meta = req.query.get("meta") == "1"
         rows = require(self.jobs, keys)
         paths = [path_for(row) for row in rows]
         check(all(p.is_file() for p in paths), "Không tìm thấy một số ảnh gốc.")
         with tempfile.TemporaryFile() as stream:
             try:
-                await asyncio.to_thread(write_zip, stream, paths, fmt)
+                await asyncio.to_thread(write_zip, stream, paths, fmt, meta)
             except (OSError, Image.DecompressionBombError) as exc:
                 raise web.HTTPConflict(
                     text="Không thể xuất ảnh. Kiểm tra dung lượng trống và file gốc."
@@ -561,7 +562,9 @@ class Collection:
             return response
 
 
-def write_zip(stream, paths, fmt):
+def write_zip(stream, paths, fmt, meta=False):
+    from PIL import PngImagePlugin
+
     with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_STORED) as output:
         for i, path in enumerate(paths, 1):
             if shutil.disk_usage(tempfile.gettempdir()).free < 2 * records.G:
@@ -570,14 +573,31 @@ def write_zip(stream, paths, fmt):
                 if im.width * im.height > 64_000_000:
                     raise OSError("Image too large")
                 rgba = im.convert("RGBA")
-                rgba.info.clear()
+                if not meta:
+                    rgba.info.clear()
+                kwargs = {}
                 if fmt == "jpeg":
                     image = Image.new("RGB", rgba.size, "white")
                     image.paste(rgba, mask=rgba.getchannel("A"))
+                    if meta and isinstance(im.info.get("exif"), bytes):
+                        kwargs["exif"] = im.info["exif"]
                 else:
                     image = rgba
+                    if meta and fmt == "png":
+                        try:
+                            pnginfo = PngImagePlugin.PngInfo()
+                            for k, v in im.info.items():
+                                if isinstance(v, str):
+                                    try:
+                                        v.encode("latin-1")
+                                        pnginfo.add_text(k, v)
+                                    except UnicodeEncodeError:
+                                        pass
+                            kwargs["pnginfo"] = pnginfo
+                        except (ValueError, UnicodeEncodeError):
+                            pass
                 buf = io.BytesIO()
-                image.save(buf, format=fmt.upper(), quality=95)
+                image.save(buf, format=fmt.upper(), quality=95, **kwargs)
                 output.writestr(f"{i:03d}-{path.stem}.{fmt}", buf.getbuffer())
 
 

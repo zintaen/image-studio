@@ -1,0 +1,65 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  app:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      STUDIO_BUNDLE: ${{ github.workspace }}/build/Image Studio.app
+      STUDIO_PROJECT: ~/image-studio
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          test "$(uname -m)" = arm64
+          command -v uv >/dev/null || brew install uv
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Lint and typecheck
+        run: |
+          uvx ruff@0.15.8 check ./*.py setup/*.py tests/*.py
+          for file in ./*.js tests/*.cjs; do node --check "$file"; done
+          swiftc -typecheck editor_vision.swift
+          swiftc -typecheck macos/prompt.swift
+          for script in Install.command setup/*.sh macos/*.sh; do zsh -n "$script"; done
+      - name: Prepare pinned ComfyUI runtime (no weights)
+        run: zsh setup/runtime.sh
+      - name: Build app bundle
+        run: |
+          zsh macos/build.sh
+          plutil -lint "$STUDIO_BUNDLE/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$STUDIO_BUNDLE/Contents/Info.plist"
+      - name: Package app
+        run: |
+          cd build
+          ditto -c -k --keepParent "Image Studio.app" "Image-Studio.app.zip"
+          shasum -a 256 "Image-Studio.app.zip" > "Image-Studio.app.zip.sha256"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" build/Image-Studio.app.zip build/Image-Studio.app.zip.sha256 --clobber
+          else
+            gh release create "$tag" build/Image-Studio.app.zip build/Image-Studio.app.zip.sha256 \
+              --title "$tag" \
+              --notes "Prebuilt Image Studio.app for Apple Silicon (macOS 14+).
+
+          The app expects the repository checked out at \`~/image-studio\`. After downloading:
+
+          1. Clone or unzip this repo to \`~/image-studio\`
+          2. Move \`Image Studio.app\` to \`~/Applications\`
+          3. Run \`cd ~/image-studio && ./Install.command\` once to fetch ComfyUI and model weights (~15 GB), or \`ComfyUI/.venv/bin/python setup/weights.py upscale\` for the optional AI upscale model
+
+          Everything runs locally; no account or API key required."
+          fi

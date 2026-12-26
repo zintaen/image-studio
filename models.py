@@ -366,9 +366,18 @@ async def listing(req):
             )
         except OSError:
             pass
+    upscale_dir = MODELS.parent / "upscale_models"
+    upscale = None
+    if upscale_dir.is_dir():
+        for suffix in ("*.safetensors", "*.pth", "*.ckpt", "*.bin"):
+            found = sorted(upscale_dir.glob(suffix))
+            if found:
+                upscale = found[0].name
+                break
     return web.json_response(
         dict(
             preferred=preferred(),
+            upscale=upscale,
             items=summary(),
             components=hub.component_list(),
             partials=[d for _, d in hub.partials().values()]

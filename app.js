@@ -675,6 +675,49 @@ form.onsubmit = async (e) => {
     promptBox.focus();
     return;
   }
+  if ($("#batchLines").checked) {
+    const lines = promptBox.value
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (lines.length > 1) {
+      sending = true;
+      render();
+      let sent = 0;
+      try {
+        const seed = $("#seed").value;
+        for (const line of lines) {
+          const data = new FormData(form);
+          data.set("prompt", line.slice(0, 5000));
+          data.set("model", $("#pickModel").value);
+          if (seed && /^\d+$/.test(seed))
+            data.set("seed", String(Number(seed) + sent));
+          if (reference) data.append("image", reference);
+          if (derivedFrom) data.set("source", derivedFrom);
+          const r = await fetch("/job", { method: "POST", body: data });
+          if (!r.ok) {
+            notify(
+              (sent ? t("Đã gửi ") + sent + "/" + lines.length + t(" ảnh. ") : "") +
+                tDeep((await r.text()).slice(0, 160)),
+            );
+            return;
+          }
+          const j = await r.json();
+          jobs = [j, ...jobs.filter((x) => x.id !== j.id)];
+          sent++;
+        }
+        notify(t("Đã thêm ") + sent + t(" ảnh vào hàng đợi"));
+        if (innerWidth <= 800) $("article").scrollIntoView();
+        derivedFrom = null;
+      } catch {
+        notify(t("Mất kết nối. Kiểm tra hàng đợi trước khi gửi lại."));
+      } finally {
+        sending = false;
+        render();
+      }
+      return;
+    }
+  }
   const data = new FormData(form);
   const copies=Number($("#copies").value);
   data.set("model", $("#pickModel").value);

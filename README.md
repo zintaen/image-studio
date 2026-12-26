@@ -6,7 +6,9 @@ A private, fully local image generation studio for Apple Silicon Macs. It pairs 
 
 ## Features
 
-- **Guided prompt interview.** Answer a few structured questions (subject, style, scene, lighting, mood, constraints) and the app composes a clean English prompt for the model. Optional AI polish via your local provider. A manual composer remains for direct control.
+- **Guided prompt interview.** Answer a few structured questions (subject, style, scene, lighting, mood, constraints) and the app composes a clean English prompt for the model. Optional AI polish via Apple Intelligence (on-device) or a local LM Studio/Ollama server. A manual composer remains for direct control.
+- **Batch generation.** Set "images per job" for variants with auto-incrementing seeds, or enable "one image per line" to queue a whole list of prompts at once.
+- **AI upscale.** ESRGAN upscaling (2×/4×) through ComfyUI with the optional 4x-UltraSharp model, alongside fast Lanczos, face-sharpen, and cutout tools.
 - **Local image models.** Qwen Image 2.1 in GGUF quantizations (Q4_K_M recommended, INT8/BF16 encoder options), plus SD 1.5 and SDXL Base checkpoints.
 - **Library.** Search (including `tag:` and `album:` filters), favorites, albums, virtual folders, tags, bulk select, batch rename, ZIP export, contact sheets, and a trash with undo.
 - **Auto-tagging.** Finished images are tagged on-device with Apple Vision — toggleable in Settings.
@@ -15,6 +17,8 @@ A private, fully local image generation studio for Apple Silicon Macs. It pairs 
 - **Editor.** Describe, inpaint, extend, and derive variants from existing images.
 - **Bilingual UI.** Vietnamese and English, switchable in Settings.
 - **Backup and restore.** One-click library backup (database + images) and restore, for moving between Macs.
+- **Statistics.** Settings → Statistics shows library size, render totals, average time per image, and most-used models.
+- **Versioned releases.** CalVer `yyyy.mm.INT` from the `VERSION` file; Settings → General has a manual "Check for updates" against GitHub Releases.
 
 ## Requirements
 
@@ -66,6 +70,7 @@ Original PNGs stay in `ComfyUI/output`. Note that generated PNGs may embed promp
 - **SD 1.5 / SDXL Base** need full SafeTensors checkpoints (UNet + CLIP + VAE). Use Euler, 20–35 steps, img2img denoise 0.7. Do not apply Qwen LoRAs. UNet-only or pickle checkpoints are not supported.
 - To use files on an external SSD, choose **Link**, paste the path (⌥⌘C in Finder), and press **Rescan** after remounting. The app verifies SHA-256 before accepting a new location. Do not disconnect the drive while generating.
 - Hugging Face downloads resume after network failures and can be cancelled cleanly.
+- Optional AI upscaler: `ComfyUI/.venv/bin/python setup/weights.py upscale` downloads the pinned 4x-UltraSharp model (~64 MB) into `ComfyUI/models/upscale_models/`. Without it, the Lanczos tools still work.
 
 The Models page groups components by purpose — text encoder, VAE, speed LoRA, style LoRA — and shows a first-run checklist until the required pieces are installed.
 
@@ -91,6 +96,7 @@ The app is a thin native shell over a local web UI:
 | `macos/` | Swift shell that supervises ComfyUI and the backend |
 | `setup/` | Installer scripts (`runtime.sh`, `weights.py`, `backup.py`) |
 | `tests/`, `test_*.py` | Unit tests and the CI smoke test |
+| `VERSION` | CalVer release version (`yyyy.mm.INT`, INT never resets) |
 
 Checks run in CI on every push (`.github/workflows/checks.yml`): ruff, `node --check`, ESLint syntax rules, Swift typecheck, app build + codesign, and a Playwright smoke test against real local APIs.
 
@@ -101,6 +107,12 @@ for f in ./*.js tests/*.cjs; do node --check "$f"; done
 ```
 
 After updating source code, quit the app and run `zsh macos/build.sh` to rebuild the macOS bundle.
+
+## Releases
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`: it lints, typechecks, builds `Image Studio.app`, and attaches `Image-Studio.app.zip` (plus SHA-256) to the GitHub Release. The prebuilt app expects the repo at `~/image-studio`; clone there, move the app to `~/Applications`, then run `./Install.command` once for ComfyUI and weights.
+
+Versioning uses CalVer `yyyy.mm.INT` in `VERSION`. The `INT` segment is a global release counter — it increments on every release and never resets, even when the month changes. Bump `VERSION` before tagging (e.g., `2026.12.2`).
 
 ## Project status
 

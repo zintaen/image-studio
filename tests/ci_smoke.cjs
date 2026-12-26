@@ -59,13 +59,7 @@ const assert = require("node:assert/strict");
     await page.waitForSelector("#lib-filters");
     for (const width of [1280, 375]) {
       await page.setViewportSize({ width, height: 830 });
-      for (const tab of [
-        "queue",
-        "create",
-        "models",
-        "performance",
-        "library",
-      ]) {
+      for (const tab of ["queue", "create", "models", "library"]) {
         await page.click("nav [data-view=" + tab + "]");
         await page.waitForSelector("#" + tab);
         assert(

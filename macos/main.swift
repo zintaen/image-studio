@@ -2,9 +2,18 @@ import Cocoa
 @preconcurrency import UserNotifications
 import WebKit
 
+private func resolveProjectRoot() -> URL {
+    let fallback = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Projects/Playground/image-studio")
+    guard let raw = try? String(contentsOf: Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/project.txt"), encoding: .utf8) else { return fallback }
+    var path = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    if path.hasPrefix("~") { path = FileManager.default.homeDirectoryForCurrentUser.path + path.dropFirst() }
+    let url = URL(fileURLWithPath: path)
+    return FileManager.default.fileExists(atPath: url.appendingPathComponent("studio.py").path) ? url : fallback
+}
+
 @MainActor
 final class Studio: NSObject, WKScriptMessageHandler, NSWindowDelegate, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate {
-    let root = URL(fileURLWithPath: (try? String(contentsOf: Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/project.txt"), encoding: .utf8)) ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Projects/Playground/image-studio").path)
+    let root = resolveProjectRoot()
     let page = URL(string:"http://127.0.0.1:8189")!
     let window = NSWindow(contentRect: NSRect(x:0,y:0,width:1280,height:850),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
     let browser = WKWebView()

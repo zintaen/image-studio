@@ -21,6 +21,13 @@ encoders = {
         "68bdc82bc1b66851162ae656225e7e2068166b603db19bd5d5a3b90eb12669a9",
     ),
 }
+upscale = (
+    "upscale_models",
+    "lokCX/4x-Ultrasharp/resolve/main/",
+    "4x-UltraSharp.pth",
+    66961958,
+    "a5812231fc936b42af08a5edba784195495d303d5b3248c24489ef0c4021fe01",
+)
 assets = [
     (
         "diffusion_models",
@@ -43,8 +50,16 @@ assets = [
         675509688,
         "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
     ),
-    ("text_encoders", qwen + "text_encoders/", *encoders[sys.argv[1]]),
+    (
+        "text_encoders",
+        qwen + "text_encoders/",
+        *encoders[sys.argv[1] if sys.argv[1] in encoders else "INT8"],
+    ),
 ]
+if "upscale" in sys.argv[1:]:
+    assets.append(upscale)
+if sys.argv[1:] == ["upscale"]:
+    assets = [upscale]
 for folder, base, name, size, sha in assets:
     dest = root / folder / name
     dest.parent.mkdir(exist_ok=True, parents=True)
@@ -81,3 +96,18 @@ for folder, base, name, size, sha in assets:
             )
     if source == part:
         part.rename(dest)
+    if dest.suffix == ".pth":
+        converted = dest.with_suffix(".safetensors")
+        if not converted.exists():
+            # torch.load(weights_only=True) cannot open legacy pickle .pth
+            # checkpoints on current torch; safetensors is the portable form.
+            import torch
+            from safetensors.torch import save_file
+
+            state = torch.load(dest, map_location="cpu", weights_only=False)
+            state = {
+                k: v.contiguous()
+                for k, v in (state.items() if isinstance(state, dict) else state)
+            }
+            save_file(state, str(converted))
+        dest.unlink()

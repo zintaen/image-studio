@@ -461,7 +461,15 @@ async def maintain(req):
         return web.json_response({"removed": await asyncio.to_thread(clean, True)})
 
 
+async def version(req):
+    path = ROOT / "VERSION"
+    return web.json_response(
+        {"version": path.read_text().strip() if path.is_file() else "0.0.0"}
+    )
+
+
 def install(app):
+    app.router.add_get("/version", version)
     for route, handler in (("/settings", config), ("/notebook", notebook)):
         app.router.add_get(route, handler)
         app.router.add_post(route, handler)

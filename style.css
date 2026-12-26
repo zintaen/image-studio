@@ -940,6 +940,10 @@ dialog button {
   grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: var(--space-5);
 }
+.qb-cols > *,
+.qb-card {
+  min-width: 0;
+}
 .qb-card {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -970,6 +974,7 @@ dialog button {
   margin: 0;
   padding: 0;
   display: grid;
+  min-width: 0;
 }
 .qb-queue li,
 .qb-done li {
@@ -978,6 +983,7 @@ dialog button {
   gap: var(--space-3);
   padding: var(--space-3) 0;
   border-top: 1px solid var(--line);
+  min-width: 0;
 }
 .qb-queue li:first-child,
 .qb-done li:first-child {
@@ -1020,6 +1026,7 @@ dialog button {
   font-size: var(--text-caption-size);
   margin-top: 2px;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .qb-pos {
   flex: none;

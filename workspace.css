@@ -32,10 +32,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 #studioSheet{margin:auto;padding:24px;background:var(--panel);color:var(--ink);border:1px solid var(--line);width:min(610px,94vw);max-height:86dvh;overflow:auto;box-shadow:var(--shadow-overlay);border-radius:var(--radius-xl)}
 #studioSheet::backdrop{background:color-mix(in srgb,var(--ink-deep) 55%,transparent);backdrop-filter:blur(6px)}
 #studioSheet button{position:static;inset:auto;border-color:var(--line);font-size:14px}
-#studioSheet button:hover{background:var(--soft)}
+#studioSheet button:not(.primary):hover{background:var(--soft)}
 .sheetHeading,.sheetTools,.optRow,.noteRow{display:flex;align-items:center;gap:10px}
 .sheetHeading,.optRow{justify-content:space-between}
-#studioSheet .sheetHeading button{width:36px;height:36px;border-radius:50%;font-size:22px}
+#studioSheet .sheetHeading button{width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1}
 #studioSheet p,.optRow small{display:block;font-size:13px;line-height:1.55;color:var(--dim);margin-top:5px}
 .sheetBody{margin-top:18px}
 .sheetTools{flex-wrap:wrap;margin:12px 0 16px;gap:5px}

@@ -854,8 +854,23 @@
         t("Tải file ZIP chỉ chứa ảnh, không kèm prompt và cấu hình tạo ảnh. Ảnh trong suốt xuất JPEG sẽ có nền trắng."),
       ),
     );
+    const keepMeta = document.createElement("input");
+    keepMeta.type = "checkbox";
+    keepMeta.id = "lib-meta";
+    const metaLabel = document.createElement("label");
+    metaLabel.className = "lib-toggle";
+    metaLabel.append(
+      keepMeta,
+      document.createTextNode(" " + t("Giữ metadata (prompt, thông số)")),
+    );
+    d.append(metaLabel);
     for (const format of ["png", "jpeg", "webp"]) {
       const params = new URLSearchParams({ format });
+      if (keepMeta.checked) params.set("meta", "1");
+      keepMeta.onchange = () => {
+        if (keepMeta.checked) params.set("meta", "1");
+        else params.delete("meta");
+      };
       items.forEach((j) => params.append("id", j.id));
       const link = textNode("a", format.toUpperCase() + " · ZIP");
       link.download = "Image-Studio-" + format + ".zip";

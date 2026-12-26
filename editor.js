@@ -117,9 +117,45 @@
       };
       box.append(tool);
     }
+    if (fromResult) {
+      for (const [factor, label] of [
+        [2, t("Phóng AI 2×")],
+        [4, t("Phóng AI 4×")],
+      ]) {
+        const tool = document.createElement("button");
+        tool.type = "button";
+        tool.textContent = label;
+        tool.onclick = async () => {
+          const j = current();
+          if (!j) return notify(t("Chọn ảnh trước khi dùng công cụ."));
+          if (working) return;
+          working = true;
+          tool.textContent = t("Đang xử lý…");
+          all(".editorTools button").forEach((b) => (b.disabled = true));
+          try {
+            const response = await fetch("/upscale", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: j.id, factor }),
+            });
+            if (!response.ok)
+              return notify(tDeep((await response.text()).slice(0, 200)));
+            await response.json();
+            notify(t("Đã thêm vào hàng đợi. Ảnh mới xuất hiện trong Thư viện."));
+          } catch {
+            notify(t("Kiểm tra kết nối và hàng đợi trước khi thử lại."));
+          } finally {
+            working = false;
+            tool.textContent = label;
+            all(".editorTools button").forEach((b) => (b.disabled = false));
+          }
+        };
+        box.append(tool);
+      }
+    }
     const note = document.createElement("small");
     note.textContent = t(
-      "Lưu bản mới · Phóng bằng Lanczos, tối đa 32 MP. Vision tách nền và định vị mặt để tăng nét, không tái tạo khuôn mặt.",
+      "Lưu bản mới · Phóng bằng Lanczos, tối đa 32 MP. Phóng AI dùng model ESRGAN trong ComfyUI, chạy qua hàng đợi. Vision tách nền và định vị mặt để tăng nét, không tái tạo khuôn mặt.",
     );
     box.append(note);
   }

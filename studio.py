@@ -398,6 +398,226 @@ async def submit(req):
         return web.json_response(records.public(jobs[key]))
 
 
+def upscale_file():
+    folder = comfy / "models/upscale_models"
+    if not folder.is_dir():
+        return None
+    for suffix in ("*.safetensors", "*.pth", "*.ckpt", "*.bin"):
+        files = sorted(folder.glob(suffix))
+        if files:
+            return files[0].name
+    return None
+
+
+UPSCALE_SOURCE = (
+    "https://huggingface.co/lokCX/4x-Ultrasharp/resolve/main/4x-UltraSharp.pth",
+    66961958,
+    "a5812231fc936b42af08a5edba784195495d303d5b3248c24489ef0c4021fe01",
+)
+
+
+async def upscale_model(req):
+    installed = upscale_file()
+    if installed:
+        return web.json_response({"installed": installed})
+    models.check(models.transfer is None, "Đang nhập một model khác.")
+    models.transfer = {"name": "4x-UltraSharp", "total": UPSCALE_SOURCE[1], "done": 0}
+    models.cancel = False
+    folder = comfy / "models/upscale_models"
+    folder.mkdir(exist_ok=True)
+    part = folder / ".studio-upscale.pth.part"
+    try:
+        timeout = aiohttp.ClientTimeout(
+            total=None, sock_connect=20, sock_read=90
+        )
+        async with aiohttp.ClientSession(
+            timeout=timeout,
+            auto_decompress=False,
+            headers={"Accept-Encoding": "identity"},
+        ) as session:
+            with part.open("wb") as f:
+                async for chunk in models.remote(session, UPSCALE_SOURCE[0]):
+                    models.check(not models.cancel, "Đã hủy cài đặt.")
+                    await asyncio.to_thread(f.write, chunk)
+                    models.transfer["done"] += len(chunk)
+        models.check(
+            part.stat().st_size == UPSCALE_SOURCE[1], "File tải về chưa đủ."
+        )
+        digest = await asyncio.to_thread(models.file_sha, part)
+        models.check(digest == UPSCALE_SOURCE[2], "Sai SHA-256 của model.")
+
+        def convert():
+            import torch
+            from safetensors.torch import save_file
+
+            state = torch.load(part, map_location="cpu", weights_only=False)
+            state = {
+                k: v.contiguous() for k, v in state.items() if torch.is_tensor(v)
+            }
+            target = folder / "4x-UltraSharp.safetensors"
+            save_file(state, str(target))
+
+        try:
+            await asyncio.to_thread(convert)
+        except Exception as exc:
+            raise web.HTTPBadRequest(
+                text="Không chuyển đổi được model phóng lớn. File tải về có thể hỏng."
+            ) from exc
+        part.unlink(missing_ok=True)
+        return web.json_response({"installed": "4x-UltraSharp.safetensors"})
+    except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
+        raise web.HTTPBadRequest(
+            text="Không tải được model phóng lớn. Kiểm tra kết nối rồi thử lại."
+        ) from exc
+    finally:
+        models.transfer = None
+        part.unlink(missing_ok=True)
+
+
+async def upscale(req):
+    body = await req.json()
+    sid = str(body.get("id", ""))
+    factor = body.get("factor", 4)
+    models.check(factor in (2, 4), "Hệ số phóng lớn không hợp lệ.")
+    source = jobs.get(sid)
+    models.check(
+        source and source.get("file") and source.get("status") == "completed",
+        "Không tìm thấy ảnh nguồn.",
+    )
+    src = records.OUTPUT / source["file"]
+    models.check(src.is_file() and not src.is_symlink(), "Không tìm thấy ảnh gốc.")
+    model_name = upscale_file()
+    models.check(
+        model_name,
+        "Chưa có model phóng lớn. Mở tab Model để cài mục Phóng lớn ảnh.",
+    )
+    async with lock:
+        limits = ops.limits()
+        if sum(j["status"] in active for j in jobs.values()) >= limits["capacity"]:
+            raise web.HTTPConflict(
+                text="Hàng đợi đã đạt giới hạn theo RAM và ổ đĩa. Đợi một ảnh hoàn tất."
+            )
+
+        def stage():
+            with Image.open(src) as im:
+                im = ImageOps.exif_transpose(im).convert("RGBA")
+                w, h = im.size
+                models.check(
+                    w * h * factor * factor <= 128_000_000
+                    and w * factor <= 16384
+                    and h * factor <= 16384,
+                    "Ảnh sau phóng lớn vượt giới hạn 128 megapixel hoặc 16384 điểm ảnh mỗi cạnh. Chọn ảnh nhỏ hơn.",
+                )
+                name = "upscale-" + uuid.uuid4().hex[:12] + ".png"
+                im.save(refs / name, "PNG")
+            return w, h, name
+
+        w, h, name = await asyncio.to_thread(stage)
+        prompt = {
+            "1": dict(
+                class_type="LoadImage",
+                inputs=dict(image="omni-studio/" + name),
+            ),
+            "10": dict(
+                class_type="UpscaleModelLoader",
+                inputs=dict(model_name=model_name),
+            ),
+            "11": dict(
+                class_type="ImageUpscaleWithModel",
+                inputs=dict(upscale_model=["10", 0], image=["1", 0]),
+            ),
+        }
+        out_node = ["11", 0]
+        if factor == 2:
+            prompt["12"] = dict(
+                class_type="ImageScale",
+                inputs=dict(
+                    image=["11", 0],
+                    upscale_method="lanczos",
+                    width=w * 2,
+                    height=h * 2,
+                    crop="disabled",
+                ),
+            )
+            out_node = ["12", 0]
+        prompt["16"] = dict(
+            class_type="SaveImage",
+            inputs=dict(images=out_node, filename_prefix="OmniStudio-upscale"),
+        )
+        kid = str(uuid.uuid4())
+        jobs[kid] = dict(
+            id=kid,
+            status="pending",
+            kind="upscale",
+            source=sid,
+            text="Phóng lớn AI " + str(factor) + "×",
+            negative="",
+            model=source.get("model", "upscale"),
+            model_name="Upscale " + model_name,
+            quant="AI",
+            encoder=source.get("encoder", "Built-in"),
+            seed=0,
+            steps=0,
+            start=int(time.time() * 1000),
+            width=w * factor,
+            height=h * factor,
+            ratio=source.get("ratio", "1:1"),
+        )
+        records.put(jobs[kid])
+        try:
+            async with client.post(
+                base + "prompt", json={"prompt": prompt, "prompt_id": kid}
+            ) as r:
+                if r.status != 200:
+                    jobs[kid]["status"] = "failed"
+                    jobs[kid]["error"] = (
+                        "ComfyUI từ chối cấu hình phóng lớn."
+                    )
+                    records.put(jobs[kid])
+                    raise web.HTTPBadRequest(text=jobs[kid]["error"])
+                if (await r.json())["prompt_id"] != kid:
+                    raise web.HTTPBadGateway(
+                        text="Phiên bản ComfyUI không tương thích."
+                    )
+        except (aiohttp.ClientError, TimeoutError):
+            raise web.HTTPBadGateway(
+                text="Mất kết nối. Kiểm tra hàng đợi trước khi thử lại."
+            )
+        return web.json_response(records.public(jobs[kid]))
+
+
+async def stats(req):
+    rows = [j for j in jobs.values() if j.get("file")]
+    done = [
+        j for j in rows if j.get("status") == "completed" and j.get("seconds")
+    ]
+    seconds = sum(j["seconds"] for j in done)
+    models_count = {}
+    for j in rows:
+        name = j.get("model_name") or j.get("model") or "?"
+        models_count[name] = models_count.get(name, 0) + 1
+    top = sorted(models_count.items(), key=lambda kv: -kv[1])[:5]
+    size = await asyncio.to_thread(
+        lambda: sum(
+            (records.OUTPUT / j["file"]).stat().st_size
+            for j in rows
+            if (records.OUTPUT / j["file"]).is_file()
+        )
+    )
+    return web.json_response(
+        {
+            "images": len(rows),
+            "completed": len(done),
+            "renderSeconds": seconds,
+            "avgSeconds": round(seconds / len(done)) if done else 0,
+            "topModels": [{"name": k, "count": v} for k, v in top],
+            "favorites": len(library_ext.favorites()),
+            "trash": len(library_ext.archived()),
+            "bytes": size,
+        }
+    )
+
+
 async def cancel(req):
     key = req.match_info["id"]
     if jobs.get(key, {}).get("status") not in active:
@@ -641,6 +861,9 @@ app.add_routes(
         web.get("/forecast", forecast),
         web.post("/models/rescan", models.rescan),
         web.post("/job", submit),
+        web.post("/upscale", upscale),
+        web.post("/upscale/model", upscale_model),
+        web.get("/stats", stats),
         web.post("/cancel/{id}", cancel),
         web.get("/{kind:image|ref|thumb}/{id}", media),
     ]
