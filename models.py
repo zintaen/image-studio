@@ -9,6 +9,7 @@ import secrets
 import subprocess
 import plistlib
 import records
+import model_hub as hub
 from safetensors import safe_open
 import shutil
 from collections import Counter
@@ -142,9 +143,9 @@ def drives():
             if (
                 p.is_mount()
                 and os.access(p, os.W_OK)
-                and not (p / "Qwen Studio").is_symlink()
+                and not (p / "Image Studio").is_symlink()
             ):
-                result[str(p)] = p / "Qwen Studio"
+                result[str(p)] = p / "Image Studio"
         except OSError:
             continue
     return result
@@ -182,6 +183,8 @@ def volume(path):
 
 
 def available(entry):
+    if entry.get("invalid"):
+        return False
     try:
         source = source_path(entry)
         return (directory(entry) / entry["file"]).resolve(
@@ -191,7 +194,7 @@ def available(entry):
         return False
 
 
-def register(path, name, owned, kind, default=False):
+def register(path, name, owned, kind, default=False, *, digest=None, volume_id=None):
     key = "default" if default else secrets.token_hex(8)
     target = directory(dict(kind=kind))
     alias = (
@@ -209,8 +212,8 @@ def register(path, name, owned, kind, default=False):
         kind=kind,
         owned=owned,
         sig=sig,
-        volume=volume(path),
-        sha=records.digest(path),
+        volume=volume(path) if digest is None else volume_id,
+        sha=digest or records.digest(path),
     )
     try:
         save()
@@ -223,9 +226,9 @@ def register(path, name, owned, kind, default=False):
 
 
 def initialize():
-    p = MODELS / DEFAULT
+    p = MODELS / DEFAULT.replace("BF16", "Q4_K_M")
     if not p.is_file():
-        p = MODELS / DEFAULT.replace("BF16", "Q4_K_M")
+        p = MODELS / DEFAULT
     if "default" not in catalog and p.is_file():
         register(p, "Omni v0.2", False, inspect_file(p), True)
 
@@ -239,7 +242,8 @@ def initialize():
 
 
 def reconnect():
-    for m in catalog.values():
+    hub.reconnect_components()
+    for m in list(catalog.values()):
         if available(m) or transfer is not None:
             continue
         path = source_path(m)
@@ -250,7 +254,7 @@ def reconnect():
                     break
         if not path.is_file() or not m.get("sha") or path.stat().st_size != m["sig"][0]:
             continue
-        if records.digest(path) != m["sha"]:
+        if file_sha(path) != m["sha"]:
             continue
         alias = directory(m) / m["file"]
         if alias != path and alias.is_symlink() and alias.readlink() == source_path(m):
@@ -259,12 +263,14 @@ def reconnect():
             tmp.replace(alias)
         m.update(
             sig=signature(path),
+            invalid=False,
             path=str(path.relative_to(ROOT) if path.is_relative_to(ROOT) else path),
         )
         save()
 
 
 async def rescan(req):
+    check(transfer is None, "Chờ hoàn tất thao tác với model.")
     await asyncio.to_thread(reconnect)
     return await listing(req)
 
@@ -278,9 +284,28 @@ def get_model(key):
     return entry
 
 
+def install(app, jobs, lock):
+    hub.install(app, jobs, lock)
+
+
+def apply_profile(graph, key, fast, encoder):
+    hub.apply_profile(graph, key, fast, encoder)
+
+
+def style_for_graph(graph):
+    file = graph.get("70", {}).get("inputs", {}).get("lora_name")
+    if not file:
+        return None
+    return next((k for k, v in hub.extras.items() if v["file"] == file), "missing")
+
+
+def quant(m):
+    return "Q4_K_M" if "Q4_K_M" in m["file"] or "Q4_K_M" in m["name"] else m["kind"]
+
+
 def preferred():
     return next(
-        (k for k, m in catalog.items() if "Q4_K_M" in m["file"] and available(m)),
+        (k for k, m in catalog.items() if quant(m) == "Q4_K_M" and available(m)),
         "default",
     )
 
@@ -289,14 +314,32 @@ def summary():
     result = []
     for key, m in catalog.items():
         size = m["sig"][0] / GIB
+        profile = hub.profile_for(key)
+        weights = size
+        if directory(m) == MODELS:
+            for part in (
+                "vae",
+                profile["encoder"],
+                "turbo" if profile["mode"] == "fast" else None,
+            ):
+                if part in hub.COMPONENTS:
+                    weights += hub.COMPONENTS[part][3] / GIB
+        if profile["lora"] in hub.extras:
+            weights += hub.extras[profile["lora"]]["size"] / GIB
         result.append(
             dict(
                 id=key,
+                profile=profile,
+                profileSaved=key in hub.profiles,
+                drive=hub.drive_key(source_path(m)),
+                movable=m["owned"] or source_path(m) == directory(m) / m["file"],
+                sha=m.get("sha"),
+                invalid=m.get("invalid", False),
                 name=m["name"],
-                kind=("Q4_K_M" if "Q4_K_M" in m["file"] else m["kind"]),
+                kind=quant(m),
                 arch=m["kind"] if directory(m) == CHECKPOINTS else "Qwen Image 2.1",
                 size=round(size, 2),
-                ram=round(size + (16.33 if directory(m) == MODELS else 0)),
+                ram=round(weights, 2),
                 location=location(source_path(m)),
                 online=available(m),
                 owned=m["owned"],
@@ -323,7 +366,16 @@ async def listing(req):
         except OSError:
             pass
     return web.json_response(
-        dict(preferred=preferred(), items=summary(), drives=places, transfer=transfer),
+        dict(
+            preferred=preferred(),
+            items=summary(),
+            components=hub.component_list(),
+            partials=[d for _, d in hub.partials().values()]
+            if transfer is None
+            else [],
+            drives=places,
+            transfer=transfer,
+        ),
         headers={"Cache-Control": "no-store"},
     )
 
@@ -415,20 +467,15 @@ def file_sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-async def copy_model(stream, folder, name, size, sha):
+async def copy_model(stream, folder, name, size, sha, role="model"):
     suffix = Path(name).suffix.lower()
-    check(
-        Path(name).name == name
-        and suffix in (".gguf", ".safetensors")
-        and len(name.encode()) < 220,
-        "Tên file không hợp lệ.",
-    )
-    check(size and GIB < size < 17 * GIB, "Dung lượng không phù hợp checkpoint.")
-    if folder == MODELS and suffix == ".safetensors":
-        folder = CHECKPOINTS
+    hub.file_bounds(role, name, size)
+    folder = hub.folder_for(folder, role, suffix)
+    if role in hub.COMPONENTS:
+        name = hub.default_path(role).name
     folder.mkdir(exist_ok=True)
     check(not folder.is_symlink(), "Thư mục đích không hợp lệ.")
-    reserve = 3 * GIB if folder in (MODELS, CHECKPOINTS) else 256 * 1024**2
+    reserve = 3 * GIB if folder.parent == MODELS.parent else 256 * 1024**2
     dest = folder / name
     check(
         not os.path.lexists(dest),
@@ -448,7 +495,17 @@ async def copy_model(stream, folder, name, size, sha):
     )
     transfer.update(name=name, total=size, done=offset)
     keep = False
+    sidecar = temp.with_suffix(".part.json")
     try:
+        if sha and stream[1]:
+            check(
+                not sidecar.is_symlink()
+                and (not sidecar.exists() or sidecar.stat().st_nlink == 1),
+                "Thông tin tải dở không hợp lệ.",
+            )
+            sidecar.write_text(
+                json.dumps(dict(url=stream[1], name=name, size=size, role=role))
+            )
         for attempt in range(5):
             check(not cancel, "Đã hủy nhập model.")
             if transfer["done"] == size:
@@ -483,22 +540,41 @@ async def copy_model(stream, folder, name, size, sha):
                         text="Mạng gián đoạn. Chọn lại cùng file và ổ đĩa để tiếp tục."
                     )
                 await asyncio.sleep(2**attempt)
+        digest = await asyncio.to_thread(file_sha, temp)
         check(
-            transfer["done"] == size
-            and (not sha or await asyncio.to_thread(file_sha, temp) == sha),
+            transfer["done"] == size and (not sha or digest == sha),
             "File tải về chưa đủ hoặc sai SHA-256.",
         )
-        kind = await asyncio.to_thread(inspect_file, temp, suffix)
+        existing = hub.duplicate(digest)
+        if existing:
+            transfer["existing"] = True
+            return existing
+        kind = await asyncio.to_thread(hub.inspect_role, role, temp, suffix, digest)
+        volume_id = await asyncio.to_thread(volume, dest)
         check(not cancel, "Đã hủy nhập model.")
         check(not os.path.lexists(dest), "Tên file đã tồn tại.")
         temp.rename(dest)
-        return register(dest, Path(name).stem, True, kind)
+        try:
+            if role == "model":
+                return register(
+                    dest,
+                    Path(name).stem,
+                    True,
+                    kind,
+                    digest=digest,
+                    volume_id=volume_id,
+                )
+            return hub.install_component(role, dest, kind, digest, True, volume_id)
+        except Exception:
+            dest.rename(temp)
+            raise
     except asyncio.CancelledError:
         keep = bool(sha)
         raise
     finally:
         if not keep or cancel:
             temp.unlink(missing_ok=True)
+            sidecar.unlink(missing_ok=True)
 
 
 async def add(req):
@@ -508,6 +584,7 @@ async def add(req):
     cancel = False
     try:
         source = req.query.get("source")
+        role = req.query.get("role", "model")
         if source == "link":
             value = (await req.json())["path"].strip()
             p = Path(value).expanduser()
@@ -522,8 +599,27 @@ async def add(req):
             for key, m in catalog.items():
                 if available(m) and p.samefile(source_path(m)):
                     return web.json_response(dict(id=key, existing=True))
-            kind = await asyncio.to_thread(inspect_file, p)
-            key = register(p, p.stem, False, kind)
+            hub.file_bounds(role, p.name, p.stat().st_size)
+            sig = signature(p)
+            transfer.update(name=p.name, total=sig[0], done=sig[0])
+            digest = await asyncio.to_thread(file_sha, p)
+            existing = hub.duplicate(digest)
+            if existing:
+                return web.json_response(dict(id=existing, existing=True))
+            kind = await asyncio.to_thread(
+                hub.inspect_role, role, p, p.suffix.lower(), digest
+            )
+            volume_id = await asyncio.to_thread(volume, p)
+            check(
+                not cancel and sig == signature(p),
+                "Đã hủy hoặc file thay đổi trong khi kiểm tra.",
+            )
+            if role == "model":
+                key = register(
+                    p, p.stem, False, kind, digest=digest, volume_id=volume_id
+                )
+            else:
+                key = hub.install_component(role, p, kind, digest, False, volume_id)
         else:
             folder = drives().get(req.query.get("drive"))
             check(folder, "Ổ đĩa đã ngắt kết nối.")
@@ -536,10 +632,17 @@ async def add(req):
                     auto_decompress=False,
                     headers={"Accept-Encoding": "identity"},
                 ) as session:
-                    url, name, size, sha = await hf_info(
-                        session, (await req.json())["url"]
+                    url, name, size, sha = (
+                        hub.reserved(role)
+                        if role in hub.COMPONENTS
+                        else await hf_info(session, (await req.json())["url"])
                     )
-                    key = await copy_model((session, url), folder, name, size, sha)
+                    existing = hub.duplicate(sha)
+                    if existing:
+                        return web.json_response(dict(id=existing, existing=True))
+                    key = await copy_model(
+                        (session, url), folder, name, size, sha, role
+                    )
             else:
                 check(
                     source == "file" and req.content_type == "application/octet-stream",
@@ -551,8 +654,9 @@ async def add(req):
                     req.query.get("name", ""),
                     req.content_length,
                     None,
+                    role,
                 )
-        return web.json_response(dict(id=key))
+        return web.json_response(dict(id=key, existing=transfer.get("existing", False)))
     except (
         OSError,
         aiohttp.ClientError,
@@ -574,6 +678,7 @@ async def abort(req):
 
 
 async def remove(key):
+    check(transfer is None, "Chờ hoàn tất thao tác với model.")
     check(key != "default" and key in catalog, "Giữ lại model gốc để dự phòng.")
     m = catalog[key]
     file = source_path(m)
@@ -585,5 +690,7 @@ async def remove(key):
     if alias != file and alias.is_symlink() and alias.readlink() == file:
         alias.unlink()
     del catalog[key]
+    if hub.profiles.pop(key, None) is not None:
+        hub.persist()
     save()
     return web.json_response({})

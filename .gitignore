@@ -22,3 +22,10 @@
 !/benchmark/
 /benchmark/*
 !/benchmark/gguf.patch
+!/editor_vision.swift
+!/.github/
+!/.github/workflows/
+!/.github/workflows/*.yml
+!/tests/
+!/tests/*.cjs
+!/tests/*.py

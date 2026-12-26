@@ -190,3 +190,137 @@
     padding: 4px;
   }
 }
+.assetList {
+  margin-top: 24px;
+}
+.assetList h3 {
+  margin: 0 0 10px;
+}
+.assetItem {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.assetItem > .row {
+  gap: 12px;
+}
+.assetItem strong {
+  font-size: 14px;
+}
+.assetItem small,
+.assetTools small {
+  display: block;
+  margin-top: 4px;
+}
+.assetItem .buttons,
+.assetTools .buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+#models .ok {
+  color: #13765c;
+  font-weight: 600;
+}
+.dark #models .ok {
+  color: #60dfbf;
+}
+#models .issue {
+  color: #bb4840;
+}
+.dark #models .issue {
+  color: #ff958c;
+}
+#models .assetTools {
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 10px 0 0;
+  margin: 12px 0 0;
+}
+#models .assetItem .assetTools {
+  border: 0;
+  padding: 0;
+  margin-top: 8px;
+}
+#models .assetTools summary {
+  color: var(--dim);
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 550;
+}
+#models .assetTools summary:hover {
+  color: var(--violet);
+}
+#models .digest {
+  font:
+    11px/1.5 ui-monospace,
+    monospace;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+#models .roleField select {
+  margin-bottom: 16px;
+}
+#models .assetTools label {
+  font-size: 13px;
+  min-width: 0;
+  display: block;
+}
+#models .assetTools button,
+.assetItem button {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+#models .assetTools select {
+  margin-top: 5px;
+  padding: 8px;
+  font-size: 13px;
+}
+#models .profileFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+#models .profileFields output {
+  margin-left: 8px;
+  color: var(--violet);
+}
+#models .profileFields input {
+  width: 100%;
+  accent-color: var(--violet);
+}
+#models .relocate {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+#models .relocate label {
+  flex: 1;
+  min-width: 120px;
+}
+#models .mark {
+  flex: none;
+}
+#models .row > div {
+  min-width: 0;
+}
+#models .assetItem .row > small {
+  flex: none;
+}
+#models .assetItem .row > button {
+  flex: none;
+}
+#models .assetTools > button {
+  background: var(--soft);
+  color: var(--violet);
+}
+@media (max-width: 430px) {
+  #models .profileFields {
+    grid-template-columns: 1fr;
+  }
+}

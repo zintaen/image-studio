@@ -5,71 +5,462 @@
     add = $("#addModel");
   let source = "hf",
     items = [],
+    components = [],
+    places = [],
     busy = false,
     uploading = false,
     previous = "",
-    transferSeen = false;
-  let chosen = "";
+    transferSeen = false,
+    chosen = "",
+    manifestReady = false,
+    requestedDrive = "mac",
+    reload = false;
+  const component = (id) => components.find((c) => c.id === id);
+  const isSD = (m) => m && ["SDXL", "SD 1.5"].includes(m.arch);
+  const prettySize = (n) =>
+    n >= 2 ** 30
+      ? (n / 2 ** 30).toFixed(2) + " GiB"
+      : (n / 2 ** 20).toFixed(1) + " MiB";
+  const label = (m) =>
+    (m.name.startsWith("qwen-image-2.1-omni-") ? "Omni v0.2" : m.name) +
+    " · " +
+    m.kind;
+  function element(tag, text = "", cls = "") {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  }
+  function button(text, fn, cls = "") {
+    const b = element("button", text, cls);
+    b.type = "button";
+    b.onclick = fn;
+    return b;
+  }
+  function selectField(parent, title, options, value) {
+    const wrap = element("label", title),
+      select = element("select");
+    for (const [id, label, disabled] of options) {
+      const o = new Option(label, id, id === value, id === value);
+      o.disabled = !!disabled;
+      select.add(o);
+    }
+    wrap.append(select);
+    parent.append(wrap);
+    return select;
+  }
   function message(text, error = false) {
     const node = $("#modelMessage");
     node.textContent = text;
     node.classList.toggle("error", error);
+    if (
+      text &&
+      (!node.getClientRects().length ||
+        node.getBoundingClientRect().top > innerHeight - 32 ||
+        node.getBoundingClientRect().bottom < 0)
+    )
+      notify(text);
   }
+  function status(m, encoder, fastMode, style) {
+    const sd = isSD(m);
+    const installed = (id) =>
+      manifestReady
+        ? !!component(id)?.online
+        : id === "vae" ||
+          (id === "turbo"
+            ? typeof turbo !== "undefined" && turbo
+            : Array.from($("#encoder").options).some(
+                (x) => x.value === id && !x.disabled,
+              ));
+    const fast = !!sd || installed("turbo");
+    let reason = "";
+    if (!m)
+      reason = previous
+        ? "Model chưa được cài. Mở Model để thêm."
+        : "Đang kiểm tra model…";
+    else if (!m.online)
+      reason = m.invalid
+        ? "Sai SHA-256. Kiểm tra lại model."
+        : "Model ngoại tuyến. Kết nối SSD hoặc chọn model khác.";
+    else if (!sd && !installed(encoder))
+      reason =
+        "Thiếu encoder " +
+        (encoder || "Qwen") +
+        ". Mở Model để cài hoặc đổi bộ mã hóa.";
+    else if (!sd && !installed("vae"))
+      reason = "Thiếu VAE Qwen 2.1. Mở Model để cài.";
+    else if (fastMode && !fast)
+      reason = "Thiếu LoRA Turbo. Chọn Chất lượng hoặc cài LoRA trong Model.";
+    else if (style && !installed(style))
+      reason = "LoRA không có sẵn. Kiểm tra cấu hình của model.";
+    return { ready: !reason, reason, fast };
+  }
+  window.studioProfile = () => {
+    const m = items.find((x) => x.id === picker.value);
+    return m?.profileSaved ? m.profile : null;
+  };
+  window.studioCheck = (j) => {
+    const m = items.find((x) => x.id === (j ? j.model : picker.value));
+    const encoder = j ? j.encoder : $("#encoder").value;
+    const fast = j ? j.steps === 8 : form.elements.mode.value === "fast";
+    return status(m, encoder, fast, j ? j.styleLora : m?.profile?.lora);
+  };
+  function configure(m) {
+    if (!m?.profile) return;
+    const profile = m.profile;
+    const enc = $("#encoder");
+    if (
+      !isSD(m) &&
+      component(profile.encoder)?.online &&
+      (m.profileSaved || !component(enc.value)?.online)
+    ) {
+      enc.value = profile.encoder;
+      for (const option of enc.options)
+        option.defaultSelected = option.value === profile.encoder;
+    }
+    for (const key of ["mode", "ratio"]) {
+      let value = profile[key];
+      if (key === "mode" && value === "fast" && !window.studioCheck().fast)
+        value = "quality";
+      for (const input of form.querySelectorAll('input[name="' + key + '"]')) {
+        input.defaultChecked = input.checked = input.value === value;
+      }
+    }
+  }
+  function choose(key) {
+    chosen = key;
+    savePrefs({ model: key }).catch(() =>
+      notify("Chưa lưu được model mặc định."),
+    );
+    drawModels(true);
+    render();
+  }
+  const assets = element("div", "", "assetList"),
+    partialList = element("div", "", "assetList");
+  $(".diskCard").before(assets);
+  $(".diskCard").after(partialList);
+  $(".cost").textContent =
+    "Dung lượng trọng số gồm các thành phần trong cấu hình đã lưu. RAM thực tế còn phụ thuộc vào độ phân giải, bộ nhớ đệm và macOS.";
+  const roleField = element("div", "", "roleField");
+  $(".sources").before(roleField);
+  const role = selectField(
+    roleField,
+    "Loại file",
+    [
+      ["model", "Model tạo ảnh · GGUF / SafeTensors"],
+      ["style", "LoRA phong cách · SafeTensors"],
+      ["INT8", "Text Encoder · INT8"],
+      ["BF16", "Text Encoder · BF16"],
+      ["vae", "VAE · Qwen 2.1"],
+      ["turbo", "LoRA · Omni Turbo 8 bước"],
+    ],
+    "model",
+  );
+  role.id = "assetRole";
+  const fixedHint = element("small");
+  $("#hfSource").append(fixedHint);
   function changeSource(v) {
     source = v;
-    all("[data-source]").forEach((b) =>
-      b.classList.toggle("on", b.dataset.source === v),
-    );
+    all("[data-source]").forEach((b) => {
+      b.classList.toggle("on", b.dataset.source === v);
+      b.setAttribute("aria-pressed", b.dataset.source === v);
+    });
     for (const tab of ["hf", "link", "file"])
       $("#" + tab + "Source").hidden = tab !== v;
     $("#destination").hidden = v === "link";
+    const fixed = component(role.value);
+    preset.hidden = $('label[for="preset"]').hidden = role.value !== "model";
+    const custom =
+      role.value === "style" || (!fixed && preset.value === "custom");
+    $("#hfUrl").hidden = !custom;
+    $("#hfHint").hidden = !!fixed;
+    fixedHint.hidden = !fixed;
+    fixedHint.textContent = fixed
+      ? fixed.name +
+        " · " +
+        prettySize(fixed.bytes) +
+        " · Xác minh SHA-256 trước khi cài."
+      : "";
+    $("#hfHint").textContent = custom
+      ? "Dán liên kết công khai đến từng file trên huggingface.co."
+      : preset.value === "Q4_K_M"
+        ? "Bản nhẹ cho máy ít dung lượng."
+        : "Giữ độ chính xác cao hơn Q4, cần nhiều bộ nhớ hơn.";
+    $("#gguf").accept =
+      role.value === "model" ? ".gguf,.safetensors" : ".safetensors";
     add.textContent = {
-      hf: "Tải model",
-      link: "Liên kết model",
-      file: "Nhập file",
+      hf: "Kiểm tra và tải",
+      link: "Kiểm tra và liên kết",
+      file: "Kiểm tra và nhập",
     }[v];
     message("");
   }
   all("[data-source]").forEach(
     (b) => (b.onclick = () => changeSource(b.dataset.source)),
   );
-  preset.onchange = () => {
+  preset.onchange = role.onchange = () => changeSource(source);
+  changeSource(source);
+  function showDrives(drives) {
+    drive.replaceChildren();
+    $("#disks").replaceChildren();
+    for (const d of drives) {
+      drive.add(new Option(d.label + " · Còn " + d.free + " GiB", d.id));
+      const row = element("div", "", "row");
+      row.append(
+        element("strong", d.label),
+        element("span", "Còn " + d.free + " GiB"),
+      );
+      $("#disks").append(row);
+    }
+    if (drives.some((d) => d.id === requestedDrive))
+      drive.value = requestedDrive;
+    else {
+      requestedDrive = "";
+      drive.prepend(new Option("Chọn lại ổ đĩa…", "", true, true));
+      drive.options[0].disabled = true;
+      drive.value = "";
+      message("Ổ đĩa đã ngắt. Hãy chọn lại nơi lưu.", true);
+    }
+  }
+  drive.onchange = () => {
+    requestedDrive = drive.value;
     message("");
-    $("#hfUrl").hidden = preset.value !== "custom";
-    $("#hfHint").textContent = {
-      Q4_K_M: "Bản nhẹ nhất trong hai lựa chọn. Phù hợp khi máy ít dung lượng.",
-      Q8_0: "Giữ độ chính xác cao hơn Q4, cần nhiều bộ nhớ hơn.",
-      custom:
-        "Dán liên kết file GGUF hoặc SafeTensors công khai trên huggingface.co, không dùng trang chủ của kho.",
-    }[preset.value];
   };
-  preset.onchange();
-  function label(m) {
-    return (
-      (m.name.startsWith("qwen-image-2.1-omni-") ? "Omni v0.2" : m.name) +
-      " · " +
-      m.kind
+  async function post(url, body, type = "application/json") {
+    const r = await fetch(url, {
+      method: "POST",
+      body,
+      headers: { "Content-Type": type },
+    });
+    if (!r.ok) throw Error((await r.text()).slice(0, 200));
+    return r.json();
+  }
+  async function task(fn) {
+    if (uploading || transferSeen) return;
+    uploading = true;
+    message("");
+    progress(null);
+    try {
+      await fn();
+    } catch (e) {
+      message(e.message, true);
+    } finally {
+      uploading = false;
+      progress(null);
+      await sync();
+    }
+  }
+  function perform(action, data) {
+    return task(async () => {
+      const resp = await post("/models/" + action, JSON.stringify(data));
+      if (action === "profile" && data.id === chosen)
+        configure({
+          profile: data,
+          profileSaved: true,
+          arch: items.find((m) => m.id === chosen)?.arch,
+        });
+      previous = "";
+      message(resp.message);
+    });
+  }
+  function storageTools(entry, container, removable = false) {
+    const tools = element("details", "", "assetTools");
+    tools.append(element("summary", "Vị trí và kiểm tra"));
+    if (entry.sha) {
+      const hash = element("small", "SHA-256 · " + entry.sha);
+      hash.className = "digest";
+      tools.append(hash);
+    }
+    const controls = element("div", "", "buttons");
+    controls.append(
+      button("Xác minh SHA-256", () => perform("verify", { id: entry.id })),
     );
+    if (removable) {
+      controls.append(
+        button(
+          entry.owned ? "Chuyển vào Thùng rác" : "Gỡ liên kết",
+          () => {
+            const prompt = entry.owned
+              ? "Chuyển " +
+                entry.name +
+                " trên " +
+                entry.location +
+                " vào Thùng rác?"
+              : "Gỡ liên kết " + entry.name + " và giữ file gốc?";
+            if (
+              confirm(
+                prompt +
+                  " Các cấu hình phụ thuộc vào file có thể ngừng hoạt động.",
+              )
+            )
+              perform("detach", { id: entry.id });
+          },
+          "remove",
+        ),
+      );
+    }
+    tools.append(controls);
+    const options = places.filter((d) => d.id !== entry.drive);
+    if (entry.online && (entry.movable || entry.owned) && options.length) {
+      const wrap = element("div", "", "relocate");
+      const target = selectField(
+        wrap,
+        "Chuyển sang",
+        options.map((d) => [d.id, d.label]),
+        options[0].id,
+      );
+      wrap.append(
+        button("Chuyển file", () => {
+          if (
+            confirm(
+              "Chuyển " +
+                entry.name +
+                " từ " +
+                entry.location +
+                " sang " +
+                target.selectedOptions[0].text +
+                "? Bản gốc sẽ được xóa sau khi xác minh bản sao.",
+            )
+          )
+            perform("move", { id: entry.id, drive: target.value });
+        }),
+      );
+      tools.append(wrap);
+    } else if (entry.online && (entry.movable || entry.owned))
+      tools.append(
+        element("small", "Cắm SSD ngoài có quyền ghi để chuyển file."),
+      );
+    else if (entry.online)
+      tools.append(
+        element(
+          "small",
+          "Đây là file liên kết bên ngoài. Studio giữ nguyên vị trí gốc.",
+        ),
+      );
+    container.append(tools);
   }
-  function element(tag, text, cls) {
-    const e = document.createElement(tag);
-    e.textContent = text || "";
-    if (cls) e.className = cls;
-    return e;
+  function profilePanel(m, block) {
+    const p = m.profile;
+    if (!p) return;
+    const details = element("details", "", "assetTools");
+    details.append(element("summary", "Cấu hình mặc định"));
+    const fields = element("div", "", "profileFields");
+    const modes = selectField(
+      fields,
+      "Chế độ",
+      [
+        [
+          "fast",
+          "Nhanh · " + (isSD(m) ? 20 : 8) + " bước",
+          !isSD(m) && !component("turbo")?.online,
+        ],
+        ["quality", "Chất lượng · 35 bước"],
+      ],
+      p.mode,
+    );
+    const ratio = selectField(
+      fields,
+      "Tỉ lệ",
+      ["1:1", "4:5", "5:4", "9:16", "16:9"].map((x) => [x, x]),
+      p.ratio,
+    );
+    const encoder = isSD(m)
+      ? null
+      : selectField(
+          fields,
+          "Bộ mã hóa",
+          ["INT8", "BF16"].map((x) => [
+            x,
+            x + (component(x)?.online ? "" : " · Chưa cài"),
+            !component(x)?.online,
+          ]),
+          p.encoder,
+        );
+    const style = selectField(
+      fields,
+      "LoRA phong cách",
+      [
+        ["", "Không dùng"],
+        ...components
+          .filter((c) => c.custom && c.arch === m.arch)
+          .map((c) => [c.id, c.name, !c.online]),
+      ],
+      p.lora,
+    );
+    const intensity = element("label", "Cường độ LoRA");
+    const amount = element("input");
+    amount.type = "range";
+    amount.min = 0;
+    amount.max = 1.5;
+    amount.step = 0.05;
+    amount.value = p.strength;
+    const value = element("output", amount.value);
+    amount.oninput = () => (value.textContent = amount.value);
+    intensity.append(value, amount);
+    style.onchange = () => (intensity.hidden = !style.value);
+    style.onchange();
+    fields.append(intensity);
+    const save = button("Lưu cấu hình", () =>
+      perform("profile", {
+        id: m.id,
+        mode: modes.value,
+        ratio: ratio.value,
+        encoder: encoder?.value || "Built-in",
+        lora: style.value,
+        strength: Number(amount.value),
+      }),
+    );
+    details.append(fields, save);
+    block.append(details);
   }
-  function choose(key) {
-    chosen = key;
-    savePrefs({ model: key });
-    drawModels();
-    render();
+  function benchmark(m) {
+    const p = m.profile;
+    if (!p) return;
+    const state = status(m, p.encoder, p.mode === "fast", p.lora);
+    if (!state.ready) return message(state.reason, true);
+    if (
+      !confirm(
+        "Đo một lượt tạo ảnh với " +
+          label(m) +
+          " · " +
+          p.encoder +
+          " · " +
+          (p.mode === "fast" ? "Nhanh" : "Chất lượng") +
+          "? Studio dùng tỉ lệ 1:1, seed 42 và lưu ảnh vào thư viện.",
+      )
+    )
+      return;
+    return task(async () => {
+      const data = new URLSearchParams({
+        model: m.id,
+        encoder: p.encoder,
+        mode: p.mode,
+        ratio: "1:1",
+        seed: "42",
+        benchmark: "1",
+        prompt:
+          "A small ceramic blue teapot beside a yellow lemon on a wooden table, morning sunlight, still life photography",
+      });
+      await post("/job", data, "application/x-www-form-urlencoded");
+      await refresh();
+      view("queue");
+      notify(
+        "Đang đo. Xem thời gian, RAM và swap trong Hiệu năng khi hoàn tất.",
+      );
+    });
   }
-  function drawModels() {
+  function drawModels(apply = false) {
     if (!items.some((m) => m.id === chosen))
       chosen =
-        items.find((x) => x.kind === "Q4_K_M" && x.online)?.id || "default";
+        items.find((m) => m.kind === "Q4_K_M" && m.online)?.id ||
+        items.find((m) => m.online)?.id ||
+        "default";
     picker.replaceChildren();
     $("#installed").replaceChildren();
     $("#modelCount").textContent = items.length + " model";
+    if (!items.length)
+      $("#installed").textContent =
+        "Chưa có model. Thêm file hoặc liên kết SSD để bắt đầu.";
     for (const m of items) {
       const selected = m.id === chosen;
       const option = new Option(
@@ -94,112 +485,183 @@
         element("strong", label(m)),
         element(
           "small",
-          m.location +
-            " · " +
-            m.size +
-            " GiB · RAM trọng số ≈ " +
-            m.ram +
-            " GiB",
+          m.location + " · " + m.size + " GiB · Trọng số ≈ " + m.ram + " GiB",
         ),
       );
       row.append(mark, info);
       block.append(row);
+      const p = m.profile;
+      if (p) {
+        const result = status(m, p.encoder, p.mode === "fast", p.lora);
+        const note = element(
+          "small",
+          result.ready
+            ? "Sẵn sàng · " +
+                p.encoder +
+                " · " +
+                (p.mode === "fast" ? "Nhanh" : "Chất lượng") +
+                " · " +
+                p.ratio +
+                (p.lora ? " · " + component(p.lora)?.name : "")
+            : result.reason,
+          result.ready ? "ok" : "issue",
+        );
+        block.append(note);
+      }
       const controls = element("div", "", "buttons");
-      const use = element(
-        "button",
-        !m.online
-          ? "Kiểm tra ổ đĩa hoặc file"
-          : selected
-            ? "✓ Đang chọn"
-            : "Chọn model",
+      const use = button(
+        !m.online ? "Ngoại tuyến" : selected ? "✓ Đang chọn" : "Chọn model",
+        () => {
+          choose(m.id);
+          notify("Đã chọn " + label(m));
+        },
         selected ? "on" : "",
       );
       use.disabled = !m.online || selected;
-      use.onclick = () => {
-        choose(m.id);
-        notify("Đã chọn " + label(m));
-      };
       controls.append(use);
+      if (m.online && p)
+        controls.append(button("Đo hiệu năng", () => benchmark(m)));
       if (m.id !== "default") {
-        const remove = element(
-          "button",
+        const remove = button(
           m.owned ? "Chuyển vào Thùng rác" : "Gỡ liên kết",
+          () => {
+            if (
+              !confirm(
+                m.owned
+                  ? "Chuyển file " +
+                      m.name +
+                      " trên " +
+                      m.location +
+                      " vào Thùng rác?"
+                  : "Gỡ " +
+                      m.name +
+                      " khỏi Studio? File gốc vẫn còn trên ổ đĩa.",
+              )
+            )
+              return;
+            task(async () => {
+              await post("/models/remove/" + m.id);
+              if (selected) choose("default");
+              message("Đã gỡ model.");
+            });
+          },
           "remove",
         );
         remove.disabled = m.owned && !m.online;
-        remove.onclick = async () => {
-          if (
-            !confirm(
-              m.owned
-                ? "Chuyển file " +
-                    m.name +
-                    " trên " +
-                    m.location +
-                    " vào Thùng rác?"
-                : "Gỡ " + m.name + " khỏi Studio? File gốc vẫn còn trên ổ đĩa.",
-            )
-          )
-            return;
-          try {
-            await post("/models/remove/" + m.id);
-            if (selected) choose("default");
-            await sync();
-            message("Đã gỡ model.");
-          } catch (e) {
-            message(e.message, true);
-          }
-        };
         controls.append(remove);
       }
       block.append(controls);
+      if (m.online) profilePanel(m, block);
+      storageTools(m, block);
       $("#installed").append(block);
     }
     picker.value = chosen;
-    window.dispatchEvent(new Event("modelchange"));
     const m = items.find((x) => x.id === chosen);
+    if (apply) configure(m);
     $("#modelInfo").textContent = m?.online
-      ? m.arch + " · " + m.location
+      ? m.arch +
+        " · " +
+        m.location +
+        (m.profile?.lora ? " · " + component(m.profile.lora)?.name : "")
       : "Kiểm tra ổ đĩa hoặc đổi model";
+    window.dispatchEvent(new Event("modelchange"));
   }
   picker.onchange = () => choose(picker.value);
-  function showDrives(drives) {
-    const prev = drive.value;
-    drive.replaceChildren();
-    $("#disks").replaceChildren();
-    for (const d of drives) {
-      drive.add(new Option(d.label + " · Còn " + d.free + " GiB", d.id));
-      const row = element("div", "", "row");
-      row.append(
-        element("strong", d.label),
-        element("span", "Còn " + d.free + " GiB"),
+  function drawAssets(partials) {
+    assets.replaceChildren(element("h3", "Thành phần bổ sung"));
+    for (const c of components) {
+      const card = element("div", "", "assetItem");
+      const row = element("div", "", "row"),
+        info = element("div");
+      info.append(
+        element("strong", c.name),
+        element(
+          "small",
+          [
+            prettySize(c.bytes),
+            c.custom
+              ? c.arch
+              : c.category === "text_encoders"
+                ? "Encoder"
+                : "Qwen 2.1",
+            c.online ? c.location : c.issue,
+          ].join(" · "),
+        ),
       );
-      $("#disks").append(row);
+      row.append(info);
+      if (!c.installed) {
+        row.append(
+          button("Cài đặt", () => {
+            role.value = c.id;
+            changeSource("hf");
+            $(".importCard").scrollIntoView({ block: "center" });
+            add.focus({ preventScroll: true });
+          }),
+        );
+      } else
+        row.append(
+          element(
+            "small",
+            c.online ? (c.verified ? "Đã xác minh" : "Có sẵn") : "Kiểm tra",
+            c.online ? "ok" : "issue",
+          ),
+        );
+      card.append(row);
+      if (c.installed) storageTools(c, card, true);
+      assets.append(card);
     }
-    if (drives.some((d) => d.id === prev)) drive.value = prev;
-    else if (prev && prev !== "mac") {
-      drive.selectedIndex = -1;
-      message("Ổ đĩa đã ngắt. Hãy chọn lại nơi lưu.", true);
+    partialList.replaceChildren();
+    partialList.hidden = !partials.length;
+    if (partials.length) partialList.append(element("h3", "Tải dở"));
+    for (const d of partials) {
+      const row = element("div", "", "assetItem"),
+        buttons = element("div", "", "buttons");
+      row.append(
+        element("strong", d.name),
+        element(
+          "small",
+          d.location +
+            " · " +
+            prettySize(d.bytes) +
+            (d.total ? " / " + prettySize(d.total) : ""),
+        ),
+      );
+      if (d.url)
+        buttons.append(
+          button("Tiếp tục", () => {
+            requestedDrive = d.drive;
+            drive.value = d.drive;
+            role.value = d.role;
+            preset.value = "custom";
+            $("#hfUrl").value = d.url;
+            changeSource("hf");
+            add.click();
+          }),
+        );
+      buttons.append(
+        button(
+          "Dọn file tạm",
+          () => {
+            if (confirm("Chuyển file tải dở " + d.name + " vào Thùng rác?"))
+              perform("discard", { id: d.id });
+          },
+          "remove",
+        ),
+      );
+      row.append(buttons);
+      partialList.append(row);
     }
-  }
-  async function post(url, body, type = "application/json") {
-    const r = await fetch(url, {
-      method: "POST",
-      body,
-      headers: { "Content-Type": type },
-    });
-    if (!r.ok) throw Error((await r.text()).slice(0, 200));
-    return r.json();
   }
   function progress(t) {
     const running = !!t || uploading;
     add.disabled = running;
     $("#transfer").hidden = !running;
-    all("#models input,#models select,[data-source]").forEach(
+    all(".importCard input,.importCard select,[data-source],#rescan").forEach(
       (e) => (e.disabled = running),
     );
     const bar = $("#transfer progress");
     if (t?.total) {
-      bar.value = (t.done / t.total) * 100;
+      bar.value = (100 * t.done) / t.total;
       $("#transfer span").textContent =
         t.done === t.total
           ? "Đang xác minh file…"
@@ -208,42 +670,69 @@
       bar.removeAttribute("value");
       $("#transfer span").textContent = "Đang kiểm tra…";
     }
-    if (transferSeen && !t && !uploading && !$("#modelMessage").textContent)
-      message("Đã kết thúc nhập. Kiểm tra danh sách model.");
     transferSeen = !!t;
   }
   async function sync() {
-    if (busy) return;
+    if (busy) {
+      reload = true;
+      return;
+    }
     busy = true;
     try {
       const r = await fetch("/models", { cache: "no-store" });
       if (!r.ok) throw Error();
       const d = await r.json(),
-        signature = JSON.stringify(d.items);
-      if (signature !== previous) {
-        items = d.items;
-        if (!chosen) chosen = (await preferences).model || d.preferred;
-        drawModels();
-        previous = signature;
-        render();
-      }
+        parts = d.components || [],
+        partials = d.partials || [];
+      const signature = JSON.stringify([
+        d.items,
+        parts,
+        partials,
+        d.drives.map((x) => x.id),
+      ]);
+      places = d.drives;
       const ds = JSON.stringify(d.drives);
       if (drive.dataset.last !== ds) {
         showDrives(d.drives);
         drive.dataset.last = ds;
       }
+      if (signature !== previous) {
+        items = d.items;
+        components = parts;
+        manifestReady = Array.isArray(d.components);
+        const first = !chosen;
+        if (first) chosen = (await preferences).model || d.preferred;
+        previous = signature;
+        drawModels(first && !!items.find((x) => x.id === chosen)?.profileSaved);
+        drawAssets(partials);
+        changeSourceWithoutReset();
+        render();
+      }
       progress(d.transfer);
-    } catch {
+    } catch (e) {
       message("Không đọc được danh sách model. Thử làm mới.", true);
     } finally {
       busy = false;
+      if (reload) {
+        reload = false;
+        sync();
+      }
     }
   }
-  $("#rescan").onclick = async () => {
-    await post("/models/rescan");
-    previous = "";
-    sync();
-  };
+  function changeSourceWithoutReset() {
+    if (component(role.value))
+      fixedHint.textContent =
+        component(role.value).name +
+        " · " +
+        prettySize(component(role.value).bytes) +
+        " · Xác minh SHA-256 trước khi cài.";
+  }
+  $("#rescan").onclick = () =>
+    task(async () => {
+      await post("/models/rescan");
+      previous = "";
+      message("Đã cập nhật danh sách model và ổ đĩa.");
+    });
   $("#abortImport").onclick = async () => {
     try {
       await post("/models/abort");
@@ -255,8 +744,13 @@
   add.onclick = async () => {
     if (uploading) return;
     let body,
-      type = "application/json";
-    const params = new URLSearchParams({ source, drive: drive.value });
+      type = "application/json",
+      probe;
+    const params = new URLSearchParams({
+      source,
+      drive: drive.value,
+      role: role.value,
+    });
     if (source === "file") {
       const f = $("#gguf").files[0];
       if (!f || !/[.](gguf|safetensors)$/i.test(f.name))
@@ -264,40 +758,50 @@
       params.set("name", f.name);
       body = f;
       type = "application/octet-stream";
+      probe = JSON.stringify({ name: f.name, size: f.size });
     } else if (source === "link") {
       const path = $("#localPath").value.trim();
       if (!path) return message("Dán đường dẫn file trước khi liên kết.", true);
-      body = JSON.stringify({ path });
+      probe = body = JSON.stringify({ path });
     } else {
       const url =
-        preset.value === "custom"
+        role.value !== "model" || preset.value === "custom"
           ? $("#hfUrl").value.trim()
           : "https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized/resolve/main/omni_v0.2/qwen-image-2.1-omni-v0.2-" +
             preset.value +
             ".gguf";
-      body = JSON.stringify({ url });
+      probe = body = JSON.stringify({ url });
     }
     if (source !== "link" && !drive.value)
       return message("Chọn ổ đĩa để lưu.", true);
-    uploading = true;
-    message("");
-    progress(null);
-    try {
+    await task(async () => {
+      const meta = await post("/models/preflight?" + params, probe);
+      if (meta.existing)
+        return message("Đã có file trùng SHA-256. Không tạo bản sao.");
+      const target =
+        source === "link" ? "Giữ tại chỗ" : drive.selectedOptions[0]?.text;
+      if (
+        !confirm(
+          [
+            meta.name,
+            meta.arch + " · " + prettySize(meta.size),
+            target,
+            meta.offset
+              ? "Đã có " + prettySize(meta.offset) + ". Tiếp tục tải?"
+              : "Tiếp tục thêm vào Studio?",
+          ].join("\n"),
+        )
+      )
+        return;
       const data = await post("/models/add?" + params, body, type);
       message(
         data.existing
-          ? "Model này đã có trong danh sách."
-          : "Đã thêm model. Bấm Chọn model để sử dụng.",
+          ? "Đã có file trùng SHA-256. Không tạo bản sao."
+          : "Đã thêm vào Studio.",
       );
       $("#gguf").value = "";
       $("#localPath").value = "";
-    } catch (e) {
-      message(e.message, true);
-    } finally {
-      uploading = false;
-      progress(null);
-      await sync();
-    }
+    });
   };
   all("[data-view=models]").forEach((e) => e.addEventListener("click", sync));
   function route() {
@@ -310,11 +814,12 @@
   sync();
   setInterval(() => {
     if (
-      !$("#models").hidden ||
-      uploading ||
-      transferSeen ||
-      chosen !== "default"
+      !document.hidden &&
+      (!$("#models").hidden ||
+        uploading ||
+        transferSeen ||
+        !$("#create").hidden)
     )
       sync();
-  }, 2500);
+  }, 3000);
 })();

@@ -1,0 +1,56 @@
+name: Image Studio checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-studio-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      HF_HUB_OFFLINE: "1"
+      STUDIO_BUNDLE: ${{ github.workspace }}/build/Image Studio.app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install check tools
+        run: |
+          test "$(uname -m)" = arm64
+          command -v uv >/dev/null || brew install uv
+          npm install --prefix "$RUNNER_TEMP/checks" --no-audit --no-fund --ignore-scripts --no-package-lock playwright@1.55.1 eslint@9.39.1
+          echo "NODE_PATH=$RUNNER_TEMP/checks/node_modules" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/checks/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Lint scripts
+        run: |
+          uvx ruff@0.15.8 check ./*.py setup/*.py tests/*.py
+          for file in ./*.js tests/*.cjs; do node --check "$file"; done
+          eslint --no-config-lookup --rule 'no-unreachable:error' --rule 'no-const-assign:error' --rule 'no-dupe-keys:error' --rule 'no-dupe-args:error' --rule 'no-invalid-regexp:error' ./*.js tests/*.cjs
+          for script in Install.command setup/*.sh macos/*.sh; do zsh -n "$script"; done
+      - name: Build and verify native application
+        run: |
+          swiftc -typecheck editor_vision.swift
+          swiftc -typecheck macos/prompt.swift
+          zsh macos/build.sh
+          codesign --verify --strict "$STUDIO_BUNDLE"
+          plutil -lint "$STUDIO_BUNDLE/Contents/Info.plist"
+      - name: Install pinned ComfyUI without model weights
+        run: zsh setup/runtime.sh
+      - name: Test real local APIs and browser with synthetic images
+        run: |
+          playwright install chromium --only-shell
+          ComfyUI/.venv/bin/python tests/ci_smoke.py

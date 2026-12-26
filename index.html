@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" class="starting">
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width, initial-scale=1"
@@ -12,6 +12,12 @@
   <script defer src="/studio-ui.js"></script>
   <script defer src="/manager.js"></script>
   <link rel="stylesheet" href="/studio-ui.css" />
+  <link rel="stylesheet" href="/workspace.css" />
+  <link rel="stylesheet" href="/editor.css" />
+  <link rel="stylesheet" href="/library-ui.css" />
+  <script defer src="/workspace.js"></script>
+  <script defer src="/editor.js"></script>
+  <script defer src="/library-ui.js"></script>
   <header>
     <div class="brand">
       <svg
@@ -37,6 +43,7 @@
       <button data-view="performance" data-i="cpu">Hiệu năng</button>
     </nav>
     <div class="tools">
+      <button id="settingsButton" title="Cài đặt" aria-label="Cài đặt" data-i="settings"></button>
       <small id="status">Đang kết nối</small
       ><button
         id="theme"
@@ -57,7 +64,7 @@
           <span class="mark" data-i="layers"></span>
           <div class="modelSelect">
             <select name="model" id="pickModel" aria-label="Model tạo ảnh">
-              <option value="default">Omni v0.2 · BF16</option></select
+              <option value="" disabled selected>Đang đọc model…</option></select
             ><small id="modelInfo">Qwen Image 2.1</small>
           </div>
           <button
@@ -68,7 +75,9 @@
             data-i="plus"
           ></button>
         </div>
-        <label for="prompt">Mô tả của bạn</label>
+        <div class="row promptTitle"><label for="prompt">Mô tả của bạn</label>
+          <button type="button" id="ideas" data-i="book">Kho mô tả</button>
+        </div>
         <div class="box">
           <textarea
             id="prompt"
@@ -97,6 +106,12 @@
           type="file"
           accept="image/png,image/jpeg,image/webp"
         />
+        <div id="promptBar">
+          <button type="button" id="styles" data-i="layers">Phong cách</button>
+          <button type="button" id="improve" data-i="spark">Trau chuốt</button>
+          <button type="button" id="translate">VI → EN</button>
+        </div>
+        <div id="suggestion" hidden><p></p><button type="button" id="adopt">Áp dụng</button><button type="button" id="dismiss">Bỏ qua</button></div>
         <fieldset>
           <legend>Tỉ lệ ảnh</legend>
           <div class="ratios"></div>
@@ -119,6 +134,8 @@
         </fieldset>
         <details>
           <summary data-i="sliders">Tuỳ chỉnh nâng cao</summary>
+          <label for="copies">Số ảnh · lần lượt theo tải máy</label>
+          <select id="copies"><option value="1">1 ảnh</option><option value="2">2 ảnh</option><option value="3">3 ảnh</option><option value="4">4 ảnh</option><option value="5">5 ảnh</option></select>
           <div id="encoding">
             <label for="encoder">Bộ mã hóa văn bản</label
             ><select id="encoder" name="encoder">
@@ -143,7 +160,7 @@
             maxlength="15"
           />
         </details>
-        <small id="forecast"></small
+        <small id="blocker" role="status" hidden></small><small id="forecast"></small
         ><button class="primary" id="submit">
           <span data-i="spark">Tạo ảnh</span><kbd>⌘ ↵</kbd>
         </button>

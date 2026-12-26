@@ -1,4 +1,8 @@
 import asyncio
+import uuid
+import studio_ops as ops
+import library_ext
+import editor
 import os
 import models
 import records
@@ -86,13 +90,16 @@ async def release_if_idle():
 async def monitor():
     global online
     release_pending = False
+    last_finished = 0
     while True:
         try:
             await get("system_stats")
 
             online = True
             for key, j in list(jobs.items()):
-                if j["status"] not in active:
+                if j["status"] not in active or (
+                    j["status"] == "pending" and lock.locked()
+                ):
                     continue
                 d = await get("jobs/" + key)
                 if not d:
@@ -120,10 +127,15 @@ async def monitor():
                     )
                 if j["status"] not in active:
                     release_pending = True
+                    last_finished = time.monotonic()
                     if j.get("metrics"):
                         j["metrics"]["duration"] = j.get("seconds", 0)
                 records.put(j)
-            if release_pending and await release_if_idle():
+            if (
+                release_pending
+                and time.monotonic() - last_finished >= ops.limits()["warm"]
+                and await release_if_idle()
+            ):
                 release_pending = False
         except Exception:
             if online:
@@ -141,9 +153,24 @@ async def watch():
                 async for msg in ws:
                     if msg.type == aiohttp.WSMsgType.TEXT:
                         e = msg.json()
+                        if e.get("type") == "executing":
+                            d = e.get("data", {})
+                            j = jobs.get(d.get("prompt_id"))
+                            if j:
+                                j["stage"] = {
+                                    "10": "Nạp model",
+                                    "3": "Nạp bộ mã hóa",
+                                    "5": "Đọc mô tả",
+                                    "14": "Tạo ảnh",
+                                    "15": "Giải mã",
+                                    "16": "Lưu ảnh",
+                                }.get(str(d.get("node")), "Chuẩn bị")
                         if e.get("type") == "progress":
                             d = e["data"]
-                            if d.get("prompt_id") in jobs:
+                            if (
+                                d.get("prompt_id") in jobs
+                                and str(d.get("node", "14")) == "14"
+                            ):
                                 jobs[d["prompt_id"]]["step"] = d["value"]
         except aiohttp.ClientError:
             pass
@@ -151,6 +178,7 @@ async def watch():
 
 
 def reference(raw):
+    models.check(len(raw) <= 15 * 1024**2, "Ảnh tối đa 15 MiB.")
     try:
         with Image.open(io.BytesIO(raw)) as image:
             if (
@@ -209,8 +237,11 @@ async def submit(req):
     if not online:
         raise web.HTTPServiceUnavailable(text="Chưa kết nối ComfyUI.")
     async with lock:
-        if sum(j["status"] in active for j in jobs.values()) >= 5:
-            raise web.HTTPConflict(text="Đã có 5 ảnh đang chờ hoặc đang tạo.")
+        limits = ops.limits()
+        if sum(j["status"] in active for j in jobs.values()) >= limits["capacity"]:
+            raise web.HTTPConflict(
+                text="Hàng đợi đã đạt giới hạn theo RAM và ổ đĩa. Đợi một ảnh hoàn tất."
+            )
         model_id = form.get("model", models.preferred())
         model = models.get_model(model_id)
         if any(
@@ -226,13 +257,18 @@ async def submit(req):
                 raise web.HTTPConflict(
                     text="ComfyUI đang bận. Thử lại khi hàng đợi trống."
                 )
-            async with client.post(
-                base + "free", json={"unload_models": True, "free_memory": True}
-            ) as response:
-                response.raise_for_status()
+            if not limits["warm"] or form.get("benchmark") == "1":
+                async with client.post(
+                    base + "free", json={"unload_models": True, "free_memory": True}
+                ) as response:
+                    response.raise_for_status()
         ref = original.get("ref") if original else None
         if "image" in form:
-            ref = await asyncio.to_thread(reference, form["image"].file.read())
+            if not hasattr(form["image"], "file"):
+                raise web.HTTPBadRequest(text="Chọn file ảnh.")
+            ref = await asyncio.to_thread(
+                reference, form["image"].file.read(15 * 1024**2 + 1)
+            )
         w, h = sizes[ratio]
         encoder = form.get("encoder") or next(
             (
@@ -261,11 +297,15 @@ async def submit(req):
             p = graph(text, ratio, fast, int(seed), negative, ref)
             p["10"]["inputs"]["unet_name"] = model["file"]
             p["3"]["inputs"]["clip_name"] = workflows.ENCODERS[encoder]
-        forecast = records.forecast(jobs, model_id, encoder, w, h)
-        if forecast["free"] < 2:
-            raise web.HTTPConflict(
-                text="Ổ đĩa còn dưới 2 GiB. Cần giải phóng dung lượng."
-            )
+        if not original:
+            models.apply_profile(p, model_id, fast, encoder)
+        steps = p["14"]["inputs"]["steps"]
+        forecast = records.forecast(jobs, model_id, encoder, w, h, steps)
+        limits = ops.limits(forecast)
+        if limits["reason"]:
+            raise web.HTTPConflict(text=limits["reason"])
+        if not original and ref:
+            await asyncio.to_thread(editor.apply, p, form, ref, w, h, reference)
         hashes = await asyncio.to_thread(workflows.fingerprints, p, model)
         if original:
             workflows.verify(original.get("hashes", {}), hashes)
@@ -274,20 +314,15 @@ async def submit(req):
             if not any(j["status"] in active for j in jobs.values())
             else None
         )
-        async with client.post(base + "prompt", json={"prompt": p}) as r:
-            if r.status != 200:
-                logging.error("Validation %s", await r.text())
-                raise web.HTTPBadRequest(
-                    text="ComfyUI không nhận cấu hình. Kiểm tra model hoặc đổi chế độ."
-                )
-            key = (await r.json())["prompt_id"]
+        key = str(uuid.uuid4())
         jobs[key] = dict(
             id=key,
             status="pending",
             model=model_id,
             encoder=encoder,
             model_name=model["name"],
-            quant="Q4_K_M" if "Q4_K_M" in model["file"] else model["kind"],
+            quant=models.quant(model),styleLora=models.style_for_graph(p),
+            benchmark=form.get("benchmark") == "1",
             workflow=p,
             hashes=hashes,
             forecast=forecast,
@@ -304,6 +339,26 @@ async def submit(req):
         if baseline is not None:
             jobs[key]["baseline"] = baseline
         records.put(jobs[key])
+        ops.remember(text)
+        try:
+            async with client.post(
+                base + "prompt", json={"prompt": p, "prompt_id": key}
+            ) as r:
+                if r.status != 200:
+                    jobs[key]["status"] = "failed"
+                    jobs[key]["error"] = (
+                        "ComfyUI từ chối cấu hình. Kiểm tra thành phần model."
+                    )
+                    records.put(jobs[key])
+                    raise web.HTTPBadRequest(text=jobs[key]["error"])
+                if (await r.json())["prompt_id"] != key:
+                    raise web.HTTPBadGateway(
+                        text="Phiên bản ComfyUI không tương thích."
+                    )
+        except (aiohttp.ClientError, TimeoutError):
+            raise web.HTTPBadGateway(
+                text="Mất kết nối. Kiểm tra hàng đợi trước khi thử lại."
+            )
         return web.json_response(records.public(jobs[key]))
 
 
@@ -331,6 +386,7 @@ async def state(req):
     return web.json_response(
         dict(
             online=online,
+            limits=ops.limits(),
             jobs=[records.public(j) for j in list(reversed(jobs.values()))[:32]],
             revision=records.revision,
             encoders=[
@@ -345,44 +401,6 @@ async def state(req):
         ),
         headers={"Cache-Control": "no-store"},
     )
-
-
-async def trash_image(req):
-    key = req.match_info["id"]
-    async with lock:
-        j = jobs.get(key)
-        if not j or j["status"] != "completed" or not j.get("file"):
-            raise web.HTTPNotFound(text="Ảnh không còn trong thư viện.")
-        name = j["file"]
-        path = out / name
-        if (
-            Path(name).name != name
-            or path.suffix.lower() != ".png"
-            or path.is_symlink()
-        ):
-            raise web.HTTPBadRequest(text="Đường dẫn ảnh không hợp lệ.")
-        if any(k != key and row.get("file") == name for k, row in jobs.items()):
-            raise web.HTTPConflict(text="Ảnh đang được dùng chung trong lịch sử.")
-        if path.is_file():
-            proc = await asyncio.create_subprocess_exec("/usr/bin/trash", str(path))
-            if await proc.wait() != 0 or path.exists():
-                raise web.HTTPConflict(text="Không chuyển được ảnh vào Thùng rác.")
-        with records.db as db:
-            db.execute("DELETE FROM jobs WHERE id=?", (key,))
-            row = db.execute("SELECT data FROM prefs WHERE name='stars'").fetchone()
-            if row:
-                stars = [x for x in json.loads(row[0]) if x != key]
-                db.execute(
-                    "UPDATE prefs SET data=? WHERE name='stars'", (json.dumps(stars),)
-                )
-            db.execute("PRAGMA user_version=1")
-        del jobs[key]
-        records.revision += 1
-        try:
-            (records.THUMBS / (path.stem + ".webp")).unlink(missing_ok=True)
-        except OSError:
-            logging.warning("Cannot remove thumbnail for %s", key)
-        return web.json_response({})
 
 
 async def media(req):
@@ -409,8 +427,28 @@ async def performance(req):
 
 async def forecast(req):
     w, h = sizes.get(req.query.get("ratio"), sizes["1:1"])
+    key = req.query.get("model")
+    if models.catalog.get(key, {}).get("kind") == "SD 1.5":
+        w, h = round(w / 16) * 8, round(h / 16) * 8
+    raw = req.query.get("steps", "")
+    steps = int(raw) if raw in ("8", "20", "35") else None
+    d = records.forecast(jobs, key, req.query.get("encoder"), w, h, steps)
+    times = [
+        x["duration"]
+        for x in records.stats(jobs)
+        if x["model_id"] == key
+        and x["encoder"] == req.query.get("encoder")
+        and (x["width"], x["height"], x["steps"]) == (w, h, steps)
+        and x["duration"] > 0
+    ][:10]
     return web.json_response(
-        records.forecast(jobs, req.query.get("model"), req.query.get("encoder"), w, h)
+        dict(
+            **d,
+            width=w,
+            height=h,
+            seconds=round(sum(times) / len(times)) if times else None,
+            limits=ops.limits(d),
+        )
     )
 
 
@@ -476,8 +514,8 @@ async def local(req, handler):
         raise web.HTTPForbidden()
     global incoming
     if req.method == "POST" and (
-        req.path in ("/job", "/models/add", "/models/rescan")
-        or req.path.startswith("/library/")
+        req.path not in ("/models/abort", "/prefs")
+        and not req.path.startswith(("/lifecycle/", "/cancel/"))
     ):
         if draining:
             raise web.HTTPConflict(text="Image Studio đang đóng.")
@@ -491,7 +529,10 @@ async def local(req, handler):
 
 async def session(app):
     global client
-    models.initialize()
+    ops.initialize()
+    await asyncio.to_thread(models.initialize)
+    if ops.settings()["cleanup"]:
+        await asyncio.to_thread(ops.clean)
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as client:
         tasks = [asyncio.create_task(fn()) for fn in (monitor, watch)]
         tasks.append(asyncio.create_task(records.measure(jobs)))
@@ -507,8 +548,12 @@ async def page(req):
     )
 
 
-app = web.Application(client_max_size=16 * 1024**2, middlewares=[local])
+app = web.Application(client_max_size=65 * 1024**2, middlewares=[local])
 app.cleanup_ctx.append(session)
+library_ext.install(app, jobs)
+editor.install(app, jobs)
+models.install(app, jobs, lock)
+ops.install(app)
 app.add_routes(
     [
         web.get(path, page)
@@ -520,6 +565,12 @@ app.add_routes(
             "/manager.css",
             "/studio-ui.js",
             "/studio-ui.css",
+            "/editor.js",
+            "/editor.css",
+            "/library-ui.js",
+            "/library-ui.css",
+            "/workspace.js",
+            "/workspace.css",
         )
     ]
     + [
@@ -531,7 +582,6 @@ app.add_routes(
         web.get("/job", state),
         web.get("/events", events),
         web.get("/library", records.library),
-        web.post("/library/{id}/trash", trash_image),
         web.get("/prefs", records.prefs),
         web.post("/prefs", records.prefs),
         web.get("/performance", performance),

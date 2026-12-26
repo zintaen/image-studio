@@ -1,0 +1,116 @@
+#imageEditor {
+  margin: 10px 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+}
+#imageEditor button,
+.editorTools button {
+  font-size: 12px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+#imageEditor .row,
+#extraRefs,
+.regionChoices,
+.editorTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#imageEditor .editBar {
+  justify-content: flex-start;
+}
+#imageEditor [aria-pressed="true"],
+#imageEditor .on,
+#imageEditor button:hover,
+.editorTools button:hover {
+  color: var(--violet);
+  background: var(--soft);
+  border-color: var(--violet);
+}
+#imageEditor small,
+.editorTools small {
+  display: block;
+  color: var(--dim);
+  font-size: 12px;
+  width: 100%;
+  line-height: 1.45;
+}
+#extraRefs:not(:empty),
+#editRegion,
+.editorTools {
+  margin-top: 10px;
+}
+#extraRefs img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+#imageEditor .editorSlider,
+#paintTools .row {
+  margin: 8px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 500;
+}
+#imageEditor input[type="range"] {
+  accent-color: var(--violet);
+  min-width: 42px;
+  padding: 0;
+  flex: 1;
+  width: auto;
+  margin: 0;
+  background: none;
+  border: none;
+  height: 20px;
+}
+#imageEditor output {
+  min-width: 38px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#imageEditor #editSurface {
+  position: relative;
+  margin: 10px auto;
+  border-radius: 10px;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--dot) 0 25%, var(--panel) 0 50%)
+    0/18px 18px;
+}
+#editPhoto,
+#editMask {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#editMask {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: crosshair;
+  opacity: 0.6;
+}
+#imageEditor #regionHint {
+  margin-top: 8px;
+}
+#imageEditor [hidden],
+.editorTools[hidden] {
+  display: none !important;
+}
+#resultTransforms {
+  justify-content: center;
+  padding: 10px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+#resultTransforms small {
+  text-align: center;
+}

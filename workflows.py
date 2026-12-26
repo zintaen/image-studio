@@ -66,10 +66,17 @@ def fingerprints(p, model):
                 path = models.MODELS.parent / folder / p[k]["inputs"][field]
                 models.check(path.is_file(), f"Thiếu {path.name}")
                 files[folder] = records.digest(path)
-    if "1" in p:
-        path = records.INPUT / Path(p["1"]["inputs"]["image"]).name
-        models.check(path.is_file(), "Ảnh tham chiếu không còn.")
-        files["ref"] = records.digest(path)
+    if "70" in p:
+        style = models.MODELS.parent / "loras" / p["70"]["inputs"]["lora_name"]
+        models.check(style.is_file(), f"Thiếu {style.name}")
+        files["style_lora"] = records.digest(style)
+    # Mask, outpaint canvas and all additional references must survive replay.
+    for key, node in p.items():
+        if node["class_type"] not in ("LoadImage", "LoadImageMask"):
+            continue
+        path = records.INPUT / Path(node["inputs"]["image"]).name
+        models.check(path.is_file(), "Ảnh tham chiếu hoặc mặt nạ không còn.")
+        files["ref" if key == "1" else "ref_" + key] = records.digest(path)
     files["graph"] = hashlib.sha256(json.dumps(p, sort_keys=True).encode()).hexdigest()
     return files
 

@@ -15,7 +15,9 @@ $("#theme").addEventListener("click", () =>
 function architecture() {
   return $("#pickModel").selectedOptions[0]?.dataset.arch || "Qwen Image 2.1";
 }
+let forecastRequest=0;
 async function forecast() {
+  const token=++forecastRequest;
   const sd = architecture() !== "Qwen Image 2.1";
   $("#encoding").hidden = sd;
   $(".modes small").textContent = sd ? "20 bước" : "8 bước";
@@ -23,12 +25,17 @@ async function forecast() {
     model: $("#pickModel").value,
     encoder: sd ? "Built-in" : enc.value,
     ratio: form.elements.ratio.value,
+    steps: form.elements.mode.value==="quality" ? 35 : sd ? 20 : 8,
   });
-  const d = await fetch("/forecast?" + params).then((r) => r.json());
+  const d = await fetch("/forecast?" + params).then((r) => r.ok?r.json():null).catch(()=>null);
+  if (token!==forecastRequest) return;
+  if (!d) { $("#forecast").textContent="Không có dự báo lúc này."; return; }
+  forecastBlock=d.limits?.reason||"";
+  render();
   const info = $("#forecast");
   info.classList.toggle("risk", d.warn);
   info.textContent =
-    (d.samples
+    (d.width ? d.width+" × "+d.height+" · " : "") + (d.seconds ? "Khoảng "+time(d.seconds)+" · " : "") + (d.samples
       ? "Swap tăng tối đa đã đo +" + d.swap + " GiB"
       : "Chưa có số đo · dự phòng swap " + d.swap + " GiB") +
     (d.warn ? " · Ít chỗ trống, nên giải phóng dung lượng." : "");
@@ -43,6 +50,7 @@ form.addEventListener("reset", () => setTimeout(forecast));
 $("#replay").onclick = async () => {
   const j = current();
   if (!j || sending) return;
+  if ($("#replay").dataset.fallback==="yes") return reuse(j,"fallback");
   sending = true;
   render();
   try {

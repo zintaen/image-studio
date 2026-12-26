@@ -1,8 +1,9 @@
 import Cocoa
+@preconcurrency import UserNotifications
 import WebKit
 
 @MainActor
-final class Studio: NSObject, NSWindowDelegate, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate {
+final class Studio: NSObject, WKScriptMessageHandler, NSWindowDelegate, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate {
     let root = URL(fileURLWithPath: (try? String(contentsOf: Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/project.txt"), encoding: .utf8)) ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Projects/Playground/image-studio").path)
     let page = URL(string:"http://127.0.0.1:8189")!
     let window = NSWindow(contentRect: NSRect(x:0,y:0,width:1280,height:850),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
@@ -11,6 +12,116 @@ final class Studio: NSObject, NSWindowDelegate, NSApplicationDelegate, WKUIDeleg
     let sessionID=UUID().uuidString
     var ownsStudio=false, ownsEngine=false, ready=false
     var closing=false, askAgain=false
+    private var maintenance: [String] = []
+    private var monitoring: Task<Void,Never>?
+    private var engineArgs: [String] {["main.py","--listen","127.0.0.1","--offline","--cache-none"]}
+    private let engineURL="http://127.0.0.1:8188/api/system_stats"
+    private let studioURL="http://127.0.0.1:8189/job"
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.host=="127.0.0.1",
+              message.frameInfo.request.url?.port==8189, let flags=message.body as? [String:Bool] else{return}
+        if flags["sound"]==true { NSSound(named:"Glass")?.play() }
+        if flags["notify"]==true {
+            let center=UNUserNotificationCenter.current()
+            center.requestAuthorization(options:[.alert]) {ok,_ in
+                if ok {
+                    let content=UNMutableNotificationContent()
+                    content.title="Image Studio"
+                    content.body="Ảnh mới đã sẵn sàng trong thư viện."
+                    center.add(UNNotificationRequest(identifier:UUID().uuidString,content:content,trigger:nil))
+                }
+            }
+        }
+    }
+    func dialog(_ title:String,_ info:String) {
+        let a=NSAlert()
+        a.messageText=title
+        a.informativeText=info
+        a.runModal()
+    }
+    @objc func automatic(_ item:NSMenuItem) {
+        let enabled = item.state != .on
+        UserDefaults.standard.set(enabled, forKey:"autoUpdate")
+        item.state = enabled ? .on : .off
+    }
+    @objc func maintain(_ item:NSMenuItem) {
+        guard ready, !closing, let action=item.representedObject as? String else{return}
+        var args=[action]
+        if action=="move" || action=="restore" {
+            let panel=NSOpenPanel()
+            panel.canChooseDirectories=true
+            panel.canChooseFiles=false
+            panel.message=action=="move" ? "Chọn thư mục trên ổ ngoài. Studio sao chép, kiểm tra và giữ bản gốc." : "Chọn bản sao lịch sử trong thư mục backup."
+            panel.directoryURL=action=="restore" ? root.appendingPathComponent("backup") : URL(fileURLWithPath:"/Volumes")
+            guard panel.runModal() == .OK,let url=panel.url else{return}
+            args.append(url.path)
+        }
+        if action=="internal" {args=["move","mac"]}
+        let a=NSAlert()
+        a.messageText=item.title
+        a.informativeText=action=="restore" ? "Thay lịch sử và cài đặt bằng bản đã chọn. Studio sao lưu trạng thái hiện tại trước khi phục hồi rồi thoát." : "Studio sẽ dừng dịch vụ, thực hiện thao tác rồi thoát. Mở lại ứng dụng sau khi hoàn tất."
+        a.addButton(withTitle:"Tiếp tục")
+        a.addButton(withTitle:"Hủy").keyEquivalent="\u{1b}"
+        guard a.runModal() == .alertFirstButtonReturn else{return}
+        maintenance=args
+        NSApp.terminate(nil)
+    }
+    func maintenanceProcess(_ arguments:[String]) async -> Bool {
+        let p=Process()
+        p.currentDirectoryURL=root
+        p.executableURL=root.appendingPathComponent("ComfyUI/.venv/bin/python")
+        p.arguments=["setup/manage.py"]+arguments
+        let pipe=Pipe()
+        p.standardOutput=pipe
+        p.standardError=FileHandle.nullDevice
+        do {
+            try p.run()
+            let text=await Task.detached {
+                String(decoding:pipe.fileHandleForReading.readDataToEndOfFile(),as:UTF8.self)
+            }.value
+            p.waitUntilExit()
+            let last=String(text.split(separator:"\n").last ?? "Xem lại kết nối GitHub và thư mục dự án.")
+            if maintenance.isEmpty && (p.terminationStatus != 0 || last.contains("mới nhất")) {return false}
+            dialog(p.terminationStatus==0 ? "Image Studio" : "Không thể thực hiện",last)
+            return true
+        } catch {dialog("Không thể bảo trì",error.localizedDescription);return false}
+    }
+    func supervise() {
+        monitoring=Task {
+            var retries=0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds:2_000_000_000)
+                if closing || !ready { continue }
+                for child in children where !child.isRunning {
+                    children.removeAll{$0 === child}
+                    let engine=child.arguments?.contains("main.py")==true
+                    if retries>=3 {
+                        dialog("Dịch vụ liên tục dừng","Kiểm tra log trong macos và mở lại ứng dụng.")
+                        return
+                    }
+                    retries+=1
+                    window.title="Image Studio · Đang khôi phục dịch vụ"
+                    do {
+                        try await ensure(engine ? engineURL : studioURL,engine ? engineArgs : ["../studio.py"])
+                        if !engine { browser.reload() }
+                        window.title="Image Studio"
+                    } catch {
+                        if !closing {dialog("Không thể khôi phục dịch vụ",error.localizedDescription)}
+                        return
+                    }
+                }
+            }
+        }
+    }
+    func portBusy(_ addr:String) async -> Bool {
+        let p=Process()
+        p.executableURL=URL(fileURLWithPath:"/usr/sbin/lsof")
+        p.arguments=["-nP","-tiTCP:"+String(URL(string:addr)!.port!),"-sTCP:LISTEN"]
+        p.standardOutput=FileHandle.nullDevice
+        p.standardError=FileHandle.nullDevice
+        do { try p.run(); p.waitUntilExit();return p.terminationStatus==0 }
+        catch{return true}
+    }
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu=NSMenu()
         for (title,entries) in [
@@ -24,7 +135,21 @@ final class Studio: NSObject, NSWindowDelegate, NSApplicationDelegate, WKUIDeleg
             menu.addItem(parent)
             parent.submenu=sub
         }
+        if let appMenu=menu.items.first?.submenu {
+            for (name,key) in [("Kiểm tra và cài cập nhật…","update"),("Quay về phiên bản trước…","rollback"),("Khôi phục bản sao…","restore"),("Chuyển thư viện sang SSD…","move"),("Đưa thư viện về máy…","internal")].reversed(){
+                let entry=NSMenuItem(title:name,action:#selector(maintain(_:)),keyEquivalent:"")
+                entry.target=self
+                entry.representedObject=key
+                appMenu.insertItem(entry,at:0)
+            }
+            let auto=NSMenuItem(title:"Tự cập nhật khi mở",action:#selector(automatic(_:)),keyEquivalent:"")
+            auto.target=self
+            auto.state=UserDefaults.standard.bool(forKey:"autoUpdate") ? .on : .off
+            appMenu.insertItem(auto,at:1)
+            appMenu.insertItem(NSMenuItem.separator(),at:6)
+        }
         NSApp.mainMenu=menu
+        browser.configuration.userContentController.add(self,name:"studio")
         window.title="Image Studio"
         window.minSize=NSSize(width:730,height:580)
         window.isReleasedWhenClosed=false
@@ -38,8 +163,12 @@ final class Studio: NSObject, NSWindowDelegate, NSApplicationDelegate, WKUIDeleg
         browser.loadHTMLString("<body style='background:#f6f6fa;color:#6646db;text-align:center;padding-top:28vh;font:18px system-ui'><h1>Image Studio</h1>Đang khởi động trên máy Mac…</body>",baseURL:nil)
         Task {
             do {
-                try await ensure("http://127.0.0.1:8188/api/system_stats",["main.py","--listen","127.0.0.1","--offline","--cache-none"])
-                try await ensure("http://127.0.0.1:8189/job",["../studio.py"])
+                if UserDefaults.standard.bool(forKey:"autoUpdate") {
+                    if await maintenanceProcess(["update"]) {NSApp.terminate(nil);return}
+                }
+                try await ensure(engineURL,engineArgs)
+                try await ensure(studioURL,["../studio.py"])
+                supervise()
                 ready=true
                 browser.load(URLRequest(url:page))
             } catch {
@@ -57,7 +186,9 @@ final class Studio: NSObject, NSWindowDelegate, NSApplicationDelegate, WKUIDeleg
         return (response as? HTTPURLResponse)?.statusCode==200
     }
     func ensure(_ addr:String,_ args:[String]) async throws {
-        if await alive(addr){return}
+        if await portBusy(addr) {
+            throw NSError(domain:"Image Studio",code:1,userInfo:[NSLocalizedDescriptionKey:"Cổng "+String(URL(string:addr)!.port!)+" đã được dùng. Đóng dịch vụ mở riêng rồi thử lại."])
+        }
         let p=Process()
         let dir=root.appendingPathComponent("ComfyUI")
         p.currentDirectoryURL=dir
@@ -65,6 +196,7 @@ final class Studio: NSObject, NSWindowDelegate, NSApplicationDelegate, WKUIDeleg
         if closing {throw CancellationError()}
         var env=ProcessInfo.processInfo.environment
         env["STUDIO_SESSION"]=sessionID
+        env["STUDIO_PROMPT_HELPER"]=Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/prompt-helper").path
         p.environment=env
         p.arguments=["../setup/service.py",String(getpid())]+args
         if args.first=="main.py" {ownsEngine=true} else {ownsStudio=true}
@@ -72,8 +204,8 @@ final class Studio: NSObject, NSWindowDelegate, NSApplicationDelegate, WKUIDeleg
         children.append(p)
         for _ in 0..<120 {
             try await Task.sleep(nanoseconds:1_000_000_000)
-            if await alive(addr){return}
-            if !p.isRunning{break}
+            if await alive(addr) { return }
+            if !p.isRunning { break }
         }
         throw URLError(.cannotConnectToHost)
     }
@@ -127,6 +259,7 @@ final class Studio: NSObject, NSWindowDelegate, NSApplicationDelegate, WKUIDeleg
                     let choice=a.runModal()
                     if choice == .alertThirdButtonReturn {
                         _ = try? await busy("resume")
+                        maintenance=[]
                         closing=false
                         window.title="Image Studio"
                         sender.reply(toApplicationShouldTerminate:false)
@@ -149,12 +282,18 @@ final class Studio: NSObject, NSWindowDelegate, NSApplicationDelegate, WKUIDeleg
             while children.contains(where:{$0.isRunning}) {
                 try? await Task.sleep(nanoseconds:100_000_000)
             }
+            monitoring?.cancel()
+            if !maintenance.isEmpty {
+                window.title="Image Studio · Đang bảo trì"
+                _ = await maintenanceProcess(maintenance)
+            }
             sender.reply(toApplicationShouldTerminate:true)
         }
         return .terminateLater
     }
     func webView(_ webView:WKWebView,runOpenPanelWith parameters:WKOpenPanelParameters,initiatedByFrame frame:WKFrameInfo,completionHandler:@escaping ([URL]?)->Void){
         let panel=NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
         panel.beginSheetModal(for:window){r in completionHandler(r == .OK ? panel.urls:nil)}
     }
     func webView(_ webView: WKWebView,runJavaScriptConfirmPanelWithMessage message:String,initiatedByFrame frame:WKFrameInfo,completionHandler:@escaping (Bool)->Void){

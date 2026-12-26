@@ -14,6 +14,8 @@ let selectedArchive = null,
 const $ = (s) => document.querySelector(s),
   all = (s) => [...document.querySelectorAll(s)];
 const icons = {
+  settings: "M3 6h5m4 0h9M3 12h11m4 0h3M3 18h2m4 0h12M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M9 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  book: "M5 3h14v18H5zM9 3v18M12 8h4M12 12h3",
   trash: "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",
   spark: "M10 3Q11 12 20 13Q11 14 10 23Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -86,7 +88,7 @@ let jobs = [],
   onlyStars = false,
   timer,
   lastList = "",
-  turbo = false;
+  turbo = false, deviceLimits = {capacity:5}, forecastBlock = "";
 const stars = new Set(JSON.parse(localStorage.stars || "[]"));
 const live = (j) =>
   ["in_progress", "pending", "running", "queued"].includes(j.status);
@@ -277,7 +279,7 @@ function tasks() {
         btn = document.createElement("button");
       title.textContent =
         label(j) + " · " + (j.seconds ? time(j.seconds) : j.steps + " bước");
-      p.textContent = j.text;
+      p.textContent = j.error || j.text;
       info.append(title, p);
       row.append(info);
       btn.textContent = live(j) ? "Hủy" : j.file ? "Xem ảnh" : "Thử lại";
@@ -289,6 +291,17 @@ function tasks() {
   );
   if (!rows.length) $("#tasks").textContent = "Hàng đợi trống.";
 }
+function syncMode(){
+  const fast = $("[value=fast]");
+  const allowed = $("#pickModel").selectedOptions[0]?.dataset.arch === "Qwen Image 2.1" ? turbo : true;
+  if (fast.disabled === allowed) {
+    fast.disabled = !allowed;
+    fast.defaultChecked = allowed;
+    $("[value=quality]").defaultChecked = !allowed;
+    form.elements.mode.value = allowed ? "fast" : "quality";
+  }
+}
+window.addEventListener("modelchange",syncMode);
 function render() {
   const pending = jobs.filter(live).reverse(),
     j = current(),
@@ -297,10 +310,13 @@ function render() {
   $("#progress").hidden = !running;
   if (running) {
     $("#stage").textContent =
-      (running.step ? "Đang tạo · " : "") +
+      (running.step ? Math.min(99,Math.round(100*running.step/running.steps))+"% · " : "") +
+      (running.stage && !running.step ? running.stage+" · " : "") +
       label(running) +
       " · " +
-      time(running.seconds || 0);
+      time(running.seconds || 0) +
+      (running.step && running.seconds && running.step < running.steps ?
+        " · Còn khoảng " + time(Math.ceil(running.seconds / running.step * (running.steps-running.step))) : "");
     $("progress").max = running.steps;
     if (running.step) $("progress").value = running.step;
     else $("progress").removeAttribute("value");
@@ -308,13 +324,19 @@ function render() {
   }
   $("#title").textContent =
     running && j ? "Ảnh đã tạo" : running ? "Đang tạo ảnh" : "Kết quả";
+  const check = window.studioCheck?.();
+  const count = Number($("#copies").value);
+  const reason = (check && !check.ready && check.reason) || deviceLimits.reason || forecastBlock ||
+     (pending.length + count > deviceLimits.capacity ? "Có thể xếp thêm "+Math.max(0,deviceLimits.capacity-pending.length)+" ảnh. Giảm số ảnh hoặc chờ lượt hiện tại." : "");
+  $("#blocker").hidden = !reason;
+  $("#blocker").textContent = reason;
   submit.disabled =
-    sending ||
+    sending || !!reason || check?.ready===false ||
     !connected ||
     pending.length >= 5 ||
     !$("#pickModel").value ||
     $("#pickModel").selectedOptions[0]?.disabled;
-  $("#variation").disabled = submit.disabled;
+  $("#variation").disabled = submit.disabled || j?.model==="local-edit";
   $("#submit span").innerHTML =
     icon("spark") +
     (sending ? "Đang gửi…" : pending.length ? "Thêm vào hàng đợi" : "Tạo ảnh");
@@ -344,11 +366,14 @@ function render() {
     }
     $("#star").classList.toggle("on", stars.has(j.id));
     $("#star").setAttribute("aria-pressed", stars.has(j.id));
-    const missing = j.encoder && j.encoder !== "Built-in" &&
-      [...$("#encoder").options].some(o => o.value === j.encoder && o.disabled);
-    $("#replay").disabled = sending || !connected || !!missing;
-    $("#replay").title = missing ? "Thiếu encoder " + j.encoder + ". Dùng Tạo biến thể với cấu hình hiện tại." : "Dùng lại seed và cấu hình gốc";
-    $("#replay").lastChild.textContent = missing ? "Thiếu " + j.encoder : "Chạy lại";
+    const replay = window.studioCheck?.(j);
+    const local = j.model==="local-edit";
+    const fallback = !local && (replay?.ready===false || (j.encoder && j.encoder!=="Built-in" && [...$("#encoder").options].some(o=>o.value===j.encoder && o.disabled)));
+    const replayButton=$("#replay");
+    replayButton.dataset.fallback=fallback?"yes":"no";
+    replayButton.disabled = sending || !connected || local || (fallback && submit.disabled);
+    replayButton.title = local ? "Dùng Chỉnh ảnh để chỉnh tiếp" : fallback ? (replay?.reason || "Thiếu model cũ") + ". Nạp mô tả, ảnh và seed với cấu hình hiện tại." : "Dùng lại seed và cấu hình gốc";
+    replayButton.lastChild.textContent = fallback ? "Dùng cấu hình hiện tại" : "Chạy lại";
   }
   let sig = JSON.stringify([
     jobs.map((x) => [x.id, x.status, x.file]),
@@ -414,7 +439,7 @@ promptBox.oninput = () =>
   ($("#chars").textContent = promptBox.value.length + " / 5000");
 form.onreset = () => {
   setRef();
-  $("details").open = false;
+  $("#composer details").open = false;
   setTimeout(promptBox.oninput);
 };
 function fill(j) {
@@ -437,7 +462,10 @@ async function reuse(j, variation = false) {
     setRef();
     if (j.ref) await fromImage("/ref/" + j.id);
     fill(j);
-    if (variation) form.requestSubmit();
+    if (variation==="fallback") {
+      $("#seed").value = String(j.seed ?? "");
+      notify("Đã nạp mô tả và seed. Kiểm tra rồi bấm Tạo ảnh.");
+    } else if (variation) form.requestSubmit();
   } catch {
     notify("Không mở được ảnh tham chiếu.");
   }
@@ -466,20 +494,26 @@ form.onsubmit = async (e) => {
     return;
   }
   const data = new FormData(form);
+  const copies=Number($("#copies").value);
   data.set("model", $("#pickModel").value);
   if (reference) data.append("image", reference);
   sending = true;
   render();
   try {
-    const r = await fetch("/job", { method: "POST", body: data });
-    if (!r.ok) {
-      notify((await r.text()).slice(0, 150));
-      return;
+    const seed = data.get("seed");
+    if(seed && Number(seed)+copies-1>999999999999999) return notify("Giảm seed để tạo nhiều ảnh.");
+    for (let n=0;n<copies;n++) {
+      if(seed) data.set("seed",String(Number(seed)+n));
+      const r = await fetch("/job", { method: "POST", body: data });
+      if (!r.ok) {
+        notify((n ? "Đã gửi "+n+"/"+copies+" ảnh. " : "") + (await r.text()).slice(0, 160));
+        return;
+      }
+      const j = await r.json();
+      jobs = [j, ...jobs.filter((x) => x.id !== j.id)];
+      selected = null;
     }
-    const j = await r.json();
-    jobs = [j, ...jobs.filter((x) => x.id !== j.id)];
-    selected = null;
-    notify("Đã thêm vào hàng đợi");
+    notify("Đã thêm "+copies+" ảnh vào hàng đợi");
     if (innerWidth <= 800) $("article").scrollIntoView();
   } catch {
     notify("Mất kết nối. Kiểm tra hàng đợi trước khi gửi lại.");
@@ -498,6 +532,7 @@ async function refresh() {
     if (done) {
       selected = done.id;
       notify("Đã tạo ảnh trong " + time(done.seconds));
+      window.dispatchEvent(new CustomEvent("imagecomplete",{detail:done}));
     }
     if (
       data.jobs.some(
@@ -509,6 +544,7 @@ async function refresh() {
     jobs = data.jobs;
     connected = data.online;
     turbo = data.turbo;
+    deviceLimits=data.limits||{capacity:5};
     const picker = $("#encoder");
     const available = data.encoders;
     for (const opt of picker.options)
@@ -516,20 +552,16 @@ async function refresh() {
     if (available.length && picker.dataset.ready !== available.join(",")) {
       picker.dataset.ready = available.join(",");
       preferences.then((p) => {
-        const choice = available.includes(p.encoder) ? p.encoder : available[0];
+        const choice = available.includes(p.encoder) ? p.encoder : available.includes("INT8") ? "INT8" : available[0];
         for (const opt of picker.options)
           opt.defaultSelected = opt.value === choice;
         picker.value = choice;
         forecast();
       });
     }
-    const fast = $("[value=fast]");
-    if (fast.disabled === turbo) {
-      fast.disabled = !turbo;
-      fast.defaultChecked = turbo;
-      $("[value=quality]").defaultChecked = !turbo;
-      form.elements.mode.value = turbo ? "fast" : "quality";
-    }
+    syncMode();
+    document.documentElement.classList.remove("starting");
+    if (typeof forecast==="function") forecast();
     $("#warning").hidden = data.free >= 10;
     $("#warning").textContent =
       "Ổ đĩa còn " +

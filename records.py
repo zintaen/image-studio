@@ -158,34 +158,57 @@ async def prefs(req):
     )
 
 
+def performance_entry(j):
+    """Keep reports independent of PNGs, prompts, and the rest of a job."""
+    if j.get("status") != "completed" or not j.get("metrics"):
+        return None
+    m = j["metrics"]
+    return dict(
+        id=j["id"],
+        model=j.get("model_name", "Omni v0.2"),
+        model_id=j.get("model", "default"),
+        quant=j.get("quant", "BF16"),
+        encoder=j.get("encoder", "BF16"),
+        steps=j.get("steps", 0),
+        width=j.get("width", 0),
+        height=j.get("height", 0),
+        start=j.get("start") or 0,
+        duration=m.get("duration", j.get("seconds", 0)),
+        memory=m.get("memory", 0),
+        ram=m.get("ram", 0),
+        swap=m.get("swap", 0),
+    )
+
+
 def stats(jobs):
-    return [
-        dict(
-            id=j["id"],
-            model=j.get("model_name", "Omni v0.2"),
-            quant=j.get("quant", "BF16"),
-            encoder=j.get("encoder", "BF16"),
-            steps=j["steps"],
-            width=j["width"],
-            height=j["height"],
-            **j["metrics"],
-        )
-        for j in reversed(jobs.values())
-        if j.get("metrics") and j["status"] == "completed"
+    entries = [
+        entry for j in reversed(jobs.values()) if (entry := performance_entry(j))
     ]
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='performance_archive'"
+    ).fetchone():
+        entries.extend(
+            dict(json.loads(data), archived=True)
+            for key, data in db.execute("SELECT id, data FROM performance_archive")
+            if key not in jobs
+        )
+    return sorted(entries, key=lambda row: row["start"], reverse=True)
 
 
-def forecast(jobs, model, encoder, w, h):
-    history = [
-        j["metrics"]["swap"]
-        for j in jobs.values()
-        if j.get("model") == model
-        and j.get("encoder") == encoder
-        and j.get("metrics")
-        and j["status"] == "completed"
+def forecast(jobs, model, encoder, w, h, steps=None):
+    candidates = [
+        row
+        for row in stats(jobs)
+        if row["model_id"] == model
+        and row["encoder"] == encoder
+        and (steps is None or row["steps"] == steps)
+    ]
+    history = [r["swap"] for r in candidates if (r["width"], r["height"]) == (w, h)][
+        :10
     ]
     free = shutil.disk_usage(ROOT).free / G
-    estimate = max(history[-10:], default=2.0) * max(1, w * h / 1048576)
+    # Avoid claiming a measurement for a configuration that has not run yet.
+    estimate = max(history) if history else 2.0 * max(1, w * h / 1048576)
     return dict(
         free=round(free, 2),
         swap=round(estimate, 2),
