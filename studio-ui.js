@@ -1,6 +1,4 @@
 const enc = $("#encoder");
-const t = window.t,
-  tDeep = window.tDeep;
 preferences.then((p) => {
   if (p.theme) theme(p.theme === "dark");
   if (p.stars) {

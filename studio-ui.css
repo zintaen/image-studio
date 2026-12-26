@@ -15,7 +15,7 @@
   margin-bottom: 12px;
 }
 #forecast.risk {
-  color: #bc6423;
+  color: var(--warning-text);
 }
 #overview {
   display: grid;
@@ -110,12 +110,11 @@ tbody tr:hover {
 }
 .libraryCard { position:relative; min-width:0; }
 .quickActions { position:absolute; right:10px; top:10px; display:flex; gap:6px }
-#gallery .quickActions button { width:36px; height:36px; padding:0; border-radius:50%; color:white; background:#181629b8; border:1px solid #ffffff42; backdrop-filter:blur(10px); transition:transform .16s,background .16s }
-#gallery .quickActions button:hover {transform:scale(1.1);background:#6848de}
-#gallery .quickActions .trash:hover {background:#be2946}
-.quickActions [aria-pressed=true] svg {fill:#ff749b;color:#ff749b}
-#trashImage {color:#bb3052}
-.dark #trashImage {color:#ff8ba7}
+#gallery .quickActions button { width:36px; height:36px; padding:0; border-radius:50%; color:#fff; background:color-mix(in srgb,var(--ink-deep) 72%,transparent); border:1px solid color-mix(in srgb,#fff 26%,transparent); backdrop-filter:blur(10px); transition:transform var(--motion-state),background var(--motion-state) }
+#gallery .quickActions button:hover {transform:scale(1.1);background:var(--accent);color:var(--accent-foreground)}
+#gallery .quickActions .trash:hover {background:var(--destructive)}
+.quickActions [aria-pressed=true] svg {fill:var(--accent);color:var(--accent)}
+#trashImage {color:var(--destructive)}
 #caption .actions {flex-wrap:wrap}
 #gallery:not(:has(.libraryCard)) {display:block;text-align:center;padding:48px 12px;color:var(--dim);background:var(--panel);border:1px dashed var(--line);border-radius:18px}
 @media(prefers-reduced-motion:no-preference) {

@@ -605,6 +605,8 @@ app.add_routes(
         web.get(path, page)
         for path in (
             "/",
+            "/tokens.css",
+            "/fonts/fonts.css",
             "/style.css",
             "/i18n.js",
             "/interview.js",
@@ -622,6 +624,7 @@ app.add_routes(
             "/workspace.css",
         )
     ]
+    + [web.get("/fonts/{name}", page)]
     + [
         web.get("/models", models.listing),
         web.post("/models/add", models.add),

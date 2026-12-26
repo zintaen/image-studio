@@ -48,6 +48,7 @@ all("[data-i]").forEach((e) =>
 );
 function theme(dark) {
   document.documentElement.classList.toggle("dark", dark);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
   $("#theme").innerHTML = icon(dark ? "sun" : "moon");
   localStorage.theme = dark ? "dark" : "light";
 }

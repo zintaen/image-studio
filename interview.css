@@ -8,10 +8,10 @@
   background: var(--panel);
   color: var(--ink);
   padding: 0;
-  box-shadow: 0 22px 84px #110d3230;
+  box-shadow: var(--shadow-overlay);
 }
 #interviewSheet::backdrop {
-  background: #15132770;
+  background: color-mix(in srgb, var(--ink-deep) 55%, transparent);
   backdrop-filter: blur(6px);
 }
 #interviewSheet .sheetHeading button {
@@ -37,8 +37,8 @@
 }
 .interviewProgress {
   height: 3px;
-  background: var(--accent, #7c6cff);
-  transition: width 0.2s;
+  background: var(--accent);
+  transition: width var(--motion-state);
 }
 .interviewBody {
   padding: 18px 20px 20px;
@@ -69,16 +69,16 @@
   cursor: pointer;
 }
 .chip.on {
-  background: var(--accent, #7c6cff);
-  border-color: var(--accent, #7c6cff);
-  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-foreground);
 }
 .interviewInput {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--bg, #fff);
+  background: var(--bg);
   color: var(--ink);
   font-size: 14px;
 }
@@ -87,7 +87,7 @@
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--bg, #fff);
+  background: var(--bg);
   color: var(--ink);
   font-size: 13px;
   font-family: inherit;

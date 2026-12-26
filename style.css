@@ -1,38 +1,26 @@
 :root {
-  --bg: #f6f6fa;
-  --panel: #fff;
-  --ink: #1f1f2e;
-  --line: #e5e5ee;
-  --dim: #69697f;
-  --violet: #6445dd;
-  --soft: #f1eeff;
-  --dot: #dcdce5;
-  --shade: 0 3px 12px #1b143305;
-  color-scheme: light;
-}
-:root.dark {
-  --bg: #101015;
-  --panel: #1b1b23;
-  --ink: #f3f2fa;
-  --line: #32323e;
-  --dim: #aeaec0;
-  --violet: #b7a5ff;
-  --soft: #30294b;
-  --dot: #30303b;
-  color-scheme: dark;
+  --bg: var(--background);
+  --ink: var(--foreground);
+  --line: var(--border);
+  --dim: var(--muted);
+  --violet: var(--primary);
+  --soft: var(--primary-soft);
+  --dot: var(--border);
+  --shade: var(--shadow-md);
 }
 * {
   box-sizing: border-box;
+}
+html {
+  scroll-padding-bottom: 72px;
 }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
   font:
-    14px/1.5 -apple-system,
-    BlinkMacSystemFont,
-    system-ui,
-    sans-serif;
+    var(--text-ui-weight) var(--text-ui-size)/var(--text-ui-line)
+    var(--font-sans);
 }
 header,
 nav,
@@ -66,9 +54,10 @@ header {
   height: 76px;
 }
 .brand {
-  font-weight: 750;
-  font-size: 21px;
-  letter-spacing: -0.85px;
+  font-family: var(--font-display);
+  font-weight: var(--text-h4-weight);
+  font-size: var(--text-h4-size);
+  letter-spacing: var(--text-h4-tracking);
   gap: 5px;
 }
 .brand svg {
@@ -98,6 +87,10 @@ a {
   transition:
     background 0.16s,
     color 0.16s;
+}
+button:has(> svg:only-child),
+a:has(> svg:only-child) {
+  border-color: var(--dim);
 }
 button:hover,
 a:hover,
@@ -142,12 +135,12 @@ nav b {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #d79143;
+  background: var(--warning);
   margin-right: 8px;
 }
 #status.ready:before {
-  background: #22ad7b;
-  box-shadow: 0 0 0 4px #24b68215;
+  background: var(--success);
+  box-shadow: 0 0 0 4px var(--success-soft);
 }
 main {
   width: min(1350px, 94%);
@@ -176,12 +169,20 @@ p {
   margin: 0;
 }
 h1,
+h2,
+h3 {
+  line-height: 1.45;
+}
+h1,
 h2 {
-  font-size: 22px;
-  letter-spacing: -0.65px;
+  font-family: var(--font-display);
+  font-size: var(--text-h4-size);
+  font-weight: var(--text-h4-weight);
+  letter-spacing: var(--text-h4-tracking);
 }
 h3 {
-  font-size: 15px;
+  font-size: var(--text-ui-size);
+  font-weight: 600;
 }
 small,
 .muted,
@@ -219,6 +220,9 @@ label,
 legend,
 summary {
   font-weight: 600;
+}
+summary {
+  min-block-size: 24px;
 }
 .box,
 input:not([type="radio"]),
@@ -358,12 +362,12 @@ details label {
 .primary,
 .primary:hover {
   width: 100%;
-  background: linear-gradient(110deg, #7653ee, #5934d6);
-  color: white;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-size: 16px;
   padding: 14px;
-  border-radius: 13px;
-  box-shadow: 0 5px 14px #653ae526;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   position: relative;
 }
 .primary:hover {
@@ -372,9 +376,9 @@ details label {
 kbd {
   position: absolute;
   right: 14px;
-  background: #ffffff23;
-  border-radius: 6px;
-  font: 12px system-ui;
+  background: color-mix(in srgb, var(--primary-foreground) 18%, transparent);
+  border-radius: var(--radius-sm);
+  font: 12px var(--font-mono);
   padding: 3px 6px;
 }
 .heading {
@@ -409,13 +413,13 @@ kbd {
   background: var(--panel);
   padding: 8px 16px 12px;
   border-radius: 14px;
-  box-shadow: 0 6px 32px #0003;
+  box-shadow: var(--shadow-lg);
 }
 progress {
   display: block;
   width: 100%;
   height: 7px;
-  accent-color: var(--violet);
+  accent-color: var(--accent);
 }
 #meta {
   margin: 16px 0 5px;
@@ -491,7 +495,7 @@ progress {
   bottom: 0;
   width: 100%;
   text-align: left;
-  background: linear-gradient(transparent, #000b);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 75%, transparent));
   padding: 50px 14px 14px;
   color: white;
 }
@@ -526,7 +530,7 @@ dialog {
   max-height: 95vh;
 }
 dialog::backdrop {
-  background: #0c0c14ed;
+  background: color-mix(in srgb, var(--ink-deep) 82%, transparent);
 }
 dialog img {
   max-width: 94vw;
@@ -549,7 +553,7 @@ dialog button {
   padding: 14px 22px;
   border-radius: 14px;
   max-width: 95vw;
-  box-shadow: 0 6px 20px #0002;
+  box-shadow: var(--shadow-lg);
 }
 [hidden] {
   display: none !important;
@@ -613,6 +617,14 @@ dialog button {
   }
   .model {
     margin: 12px 0;
+  }
+  #composer input,
+  #composer select,
+  #composer textarea,
+  #studioSheet input,
+  #studioSheet select,
+  #studioSheet textarea {
+    font-size: 16px;
   }
   textarea {
     min-height: 78px;
@@ -691,12 +703,15 @@ dialog button {
   }
 }
 #warning {
-  background: #fff2d2;
-  color: #754509;
+  background: var(--warning-soft);
+  color: var(--warning-text);
   border-radius: 12px;
   margin-bottom: 16px;
   padding: 10px 16px;
   font-size: 13px;
+}
+#star.on {
+  color: var(--accent-text);
 }
 #star.on svg {
   fill: currentColor;

@@ -110,8 +110,8 @@
   border-color: transparent;
 }
 .buttons .remove:hover {
-  color: #c23b46;
-  background: #ffe4e6;
+  color: var(--destructive-text);
+  background: var(--destructive-soft);
 }
 .diskCard {
   margin-top: 24px;
@@ -132,7 +132,7 @@
   margin: 10px 0;
 }
 #modelMessage.error {
-  color: #d44e42;
+  color: var(--destructive);
 }
 .cost {
   margin-top: 14px;
@@ -176,7 +176,7 @@
   .sources button {
     font-size: 12px;
   }
-  .modelSelect select {
+  #models .modelSelect select {
     font-size: 13px;
   }
   .managerGrid {
@@ -220,17 +220,11 @@
   margin-top: 10px;
 }
 #models .ok {
-  color: #13765c;
+  color: var(--success-text);
   font-weight: 600;
 }
-.dark #models .ok {
-  color: #60dfbf;
-}
 #models .issue {
-  color: #bb4840;
-}
-.dark #models .issue {
-  color: #ff958c;
+  color: var(--destructive-text);
 }
 #models .assetTools {
   border: 0;

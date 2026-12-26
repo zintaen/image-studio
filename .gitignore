@@ -6,6 +6,9 @@
 !/*.js
 !/*.html
 !/*.css
+!/tokens.css
+!/fonts/
+!/fonts/*
 !/graph.json
 !/qwen21-shapes.json
 !/Install.command

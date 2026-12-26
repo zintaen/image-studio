@@ -30,7 +30,7 @@
 }
 .lib-tabs button.on {
   background: var(--panel);
-  box-shadow: 0 1px 5px #11132917;
+  box-shadow: var(--shadow-sm);
 }
 .lib-tools {
   margin: 22px 0 16px;
@@ -122,7 +122,7 @@
   background: var(--panel);
   padding: 9px 12px;
   border-radius: 15px;
-  box-shadow: 0 8px 28px #22223d14;
+  box-shadow: var(--shadow-md);
   gap: 4px;
   margin: 10px 0;
 }
@@ -135,10 +135,7 @@
   margin-right: auto;
 }
 .lib-bulk .lib-danger {
-  color: #c43050;
-}
-.dark .lib-bulk .lib-danger {
-  color: #ff9fa7;
+  color: var(--destructive-text);
 }
 #library #gallery {
   grid-template-columns: repeat(
@@ -177,14 +174,16 @@
   width: 25px;
   height: 25px;
   border-radius: 8px;
-  border: 1.5px solid white;
-  background: #21213455;
-  color: white;
+  border: 1.5px solid color-mix(in srgb, #fff 85%, transparent);
+  background: color-mix(in srgb, var(--ink-deep) 55%, transparent);
+  color: #fff;
   opacity: 0;
   transition: opacity 0.16s;
 }
 #gallery .picked .lib-check {
-  background: #6848de;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--accent);
 }
 #gallery .libraryCard:hover .lib-check,
 #gallery .libraryCard:focus-within .lib-check,
@@ -192,7 +191,7 @@
   opacity: 1;
 }
 #gallery .picked .tile {
-  outline: 3px solid var(--violet);
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 #gallery .quickActions button {
@@ -218,7 +217,7 @@
   z-index: 2;
   padding: 3px 8px;
   border-radius: 999px;
-  background: #101426cc;
+  background: color-mix(in srgb, var(--ink-deep) 78%, transparent);
   color: #fff;
   font-size: 11px;
   pointer-events: none;
@@ -248,7 +247,7 @@
   left: 50%;
   transform: translateX(-50%);
   border-radius: 14px;
-  box-shadow: 0 10px 36px #17152b3a;
+  box-shadow: var(--shadow-overlay);
   max-width: 96vw;
   width: max-content;
   justify-content: center;
@@ -263,14 +262,14 @@
   color: var(--ink);
   padding: 18px;
   border-radius: 20px;
-  box-shadow: 0 20px 80px #0003;
+  box-shadow: var(--shadow-overlay);
   max-width: 95vw;
   width: min(460px, 95vw);
   max-height: 94vh;
   overflow: auto;
 }
 .lib-dialog::backdrop {
-  background: #0c0c14cf;
+  background: color-mix(in srgb, var(--ink-deep) 80%, transparent);
 }
 .lib-dialog button {
   position: static;
@@ -330,8 +329,8 @@
   user-select: none;
   -webkit-user-select: none;
   cursor: zoom-in;
-  background: #14141b;
-  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink-deep) 92%, transparent);
+  border-radius: var(--radius-md);
 }
 .lib-viewer:has(.lib-info:not([hidden])) .lib-stage {
   height: clamp(180px, 44vh, 650px);
@@ -350,7 +349,7 @@
 }
 .lib-layer.lib-after {
   clip-path: inset(0 0 0 var(--divider));
-  background: #14141b;
+  background: color-mix(in srgb, var(--ink-deep) 92%, transparent);
 }
 .lib-split {
   position: absolute;
@@ -358,7 +357,7 @@
   top: 0;
   bottom: 0;
   border-left: 2px solid white;
-  box-shadow: 0 0 10px #0009;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ink-deep) 60%, transparent);
   cursor: ew-resize;
 }
 .lib-split::after {
@@ -368,14 +367,14 @@
   top: 50%;
   left: -1px;
   transform: translate(-50%, -50%);
-  background: white;
-  color: #333;
+  background: var(--panel);
+  color: var(--foreground);
   border-radius: 50%;
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
-  box-shadow: 0 4px 18px #14142a44;
+  box-shadow: var(--shadow-md);
 }
 .lib-stage:has(.lib-split:not([hidden])) {
   cursor: ew-resize;
@@ -390,7 +389,7 @@
 .lib-after-label {
   position: absolute;
   top: 12px;
-  background: #141421bb;
+  background: color-mix(in srgb, var(--ink-deep) 72%, transparent);
   color: #fff;
   backdrop-filter: blur(10px);
   padding: 6px 10px;
@@ -493,18 +492,18 @@
   display: block;
   width: 83%;
   border-radius: 4px 4px 1px 1px;
-  background: linear-gradient(180deg, #8466ed, #6244d7);
+  background: linear-gradient(180deg, var(--chart-1), var(--chart-5));
   opacity: 0.84;
   transition: opacity 0.2s;
 }
 .lib-chart:nth-child(2) i {
-  background: linear-gradient(180deg, #779dfa, #3978dd);
+  background: linear-gradient(180deg, var(--chart-1), var(--info));
 }
 .lib-chart:nth-child(3) i {
-  background: linear-gradient(180deg, #41b5ac, #0b9686);
+  background: linear-gradient(180deg, var(--chart-3), var(--teal-icon));
 }
 .lib-chart:nth-child(4) i {
-  background: linear-gradient(180deg, #f3ac6a, #da742b);
+  background: linear-gradient(180deg, var(--chart-2), var(--warning));
 }
 .lib-bars button:hover i,
 .lib-bars button:focus i,
@@ -539,7 +538,9 @@
   .lib-tools #search {
     flex-basis: 100%;
   }
-  .lib-tools select,
+  .lib-tools select {
+    font-size: 16px;
+  }
   .lib-tools button {
     font-size: 12px;
     padding: 6px 8px;
@@ -573,10 +574,13 @@
     gap: 8px;
     padding: 10px;
   }
-  .lib-filters button,
+  .lib-filters button {
+    font-size: 12px;
+    padding: 7px;
+  }
   .lib-filters select,
   .lib-filters input {
-    font-size: 12px;
+    font-size: 16px;
     padding: 7px;
   }
   .lib-bulk {
