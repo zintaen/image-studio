@@ -1,0 +1,49 @@
+{
+  "schema": "dsaf-recon/1",
+  "generated": "2026-12-26T18:36:06.111Z",
+  "target": "/Users/stephencheng/Projects/Playground/image-studio",
+  "kind": "directory",
+  "filesScanned": 1607,
+  "recommendedMode": "C",
+  "topologyLabel": "Mode C — Product-on-DS Conformance & Drift",
+  "surfaceMode": "persuade",
+  "surfaceModeRationale": "Defaulted to conversion/product presentation surface (landing/marketing/site).",
+  "estimatedMaturity": "tier_3_mature",
+  "recommendedDataTier": "T2",
+  "t2MockRequired": false,
+  "cloudEnvKeysDetected": [],
+  "cloudSdkDeps": [],
+  "stack": {
+    "frameworks": [],
+    "designSystemPackages": [],
+    "hasShadcnMarkers": false,
+    "hasTailwindTheme": false,
+    "hasDtcgTokens": false
+  },
+  "counts": {
+    "packages": 0,
+    "components": 0,
+    "appRoutes": 0,
+    "stories": 0,
+    "tokenJsonFiles": 0,
+    "cssTokenFiles": 1,
+    "cssCustomPropDefsSampled": 495,
+    "figmaCodeConnect": 0,
+    "styleFiles": 12,
+    "testFiles": 30,
+    "aiRuleFiles": 1,
+    "governanceFiles": 2
+  },
+  "samples": {
+    "appRoutes": [],
+    "stories": [],
+    "tokenFiles": [
+      "tokens.css"
+    ],
+    "figmaCodeConnect": [],
+    "aiRuleFiles": [
+      "ComfyUI/AGENTS.md"
+    ],
+    "envFiles": []
+  }
+}

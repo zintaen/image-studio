@@ -1,0 +1,3448 @@
+{
+  "schema": "dsaf-runtime/2",
+  "browser": "chromium",
+  "options": [
+    "chromium"
+  ],
+  "axeLoaded": true,
+  "cdpAttached": false,
+  "files": [
+    {
+      "file": "library.html",
+      "sourcePath": "draft/library.html",
+      "pageErrors": [],
+      "consoleErrors": [],
+      "hiddenOverlaysCount": 0,
+      "storyReadiness": null,
+      "webVitals": {
+        "lcpMs": 40,
+        "cls": 0,
+        "tbtEstimateMs": 0,
+        "renderBlockingCount": 0,
+        "renderBlockingResources": [],
+        "oversizedImages": [],
+        "fontDisplayIssues": []
+      },
+      "computedVars": {
+        "--accent": "#F4BA17",
+        "--accent-foreground": "#1A1406",
+        "--accent-line": "#FCEAB9",
+        "--accent-soft": "#FEF8E8",
+        "--accent-text": "#8B6902",
+        "--background": "#F7F8FA",
+        "--border": "#DDE2EA",
+        "--brand-ink": "#14243D",
+        "--control-touch": "2.75rem",
+        "--destructive-line": "#F0C2C4",
+        "--destructive-soft": "#FAEBEB",
+        "--destructive-text": "#A62D38",
+        "--duration-fast": "120ms",
+        "--ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+        "--font-display": "\"Manrope\", \"Be Vietnam Pro\", ui-sans-serif, system-ui, sans-serif",
+        "--font-mono": "\"JetBrains Mono\", ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
+        "--font-sans": "\"Be Vietnam Pro\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+        "--foreground": "#0F1B2D",
+        "--input": "#7D889B",
+        "--motion-state": "120ms cubic-bezier(0.2, 0, 0, 1)",
+        "--muted": "#525F73",
+        "--panel": "#FFFFFF",
+        "--primary": "#14243D",
+        "--primary-foreground": "#FFFFFF",
+        "--primary-soft": "#E3E5E8",
+        "--radius-full": "9999px",
+        "--radius-lg": "12px",
+        "--radius-md": "8px",
+        "--radius-sm": "4px",
+        "--radius-xl": "16px",
+        "--raised": "#EEF1F5",
+        "--ring": "#14243D",
+        "--shadow-sm": "0 1px 2px rgb(15 27 45 / 0.08)",
+        "--space-1": "4px",
+        "--space-2": "8px",
+        "--space-3": "12px",
+        "--space-4": "16px",
+        "--space-6": "24px",
+        "--success-line": "#B4D7C9",
+        "--success-soft": "#E6F2ED",
+        "--success-text": "#086745",
+        "--text-body-line": "1.5rem",
+        "--text-body-size": "1rem",
+        "--text-caption-size": "0.75rem",
+        "--text-h3-line": "1.875rem",
+        "--text-h3-size": "1.5rem",
+        "--text-h4-line": "1.625rem",
+        "--text-h4-size": "1.25rem",
+        "--text-ui-line": "1.25rem",
+        "--text-ui-size": "0.875rem",
+        "--uxs-accent": "#F4BA17",
+        "--uxs-accent-fg": "#1A1406",
+        "--uxs-accent-hover": "color-mix(in srgb, #F4BA17 88%, #0F1B2D)",
+        "--uxs-border": "#DDE2EA",
+        "--uxs-border-ui": "#7D889B",
+        "--uxs-canvas-bg": "#F7F8FA",
+        "--uxs-display": "\"Manrope\", \"Be Vietnam Pro\", ui-sans-serif, system-ui, sans-serif",
+        "--uxs-fg": "#0F1B2D",
+        "--uxs-font": "\"Be Vietnam Pro\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+        "--uxs-mono": "\"JetBrains Mono\", ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
+        "--uxs-muted": "#525F73",
+        "--uxs-primary": "#14243D",
+        "--uxs-primary-fg": "#FFFFFF",
+        "--uxs-primary-hover": "color-mix(in srgb, #14243D 88%, #0F1B2D)",
+        "--uxs-ring": "#14243D",
+        "--uxs-surface": "#FFFFFF",
+        "--uxs-surface-subtle": "#EEF1F5",
+        "--warning": "#7B3C00",
+        "--z-sticky": "1100"
+      },
+      "shell": {
+        "present": true,
+        "ambition": "L3",
+        "failures": []
+      },
+      "interactions": null,
+      "screenshot": null,
+      "reducedMotion": null,
+      "pixelBehind": [
+        {
+          "label": "h1(\"Image Studio — Thư viện\")",
+          "fg": [
+            15,
+            27,
+            45
+          ],
+          "medianBg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 17.28,
+          "threshold": 3,
+          "pass": true
+        }
+      ],
+      "disabledAudit": {
+        "hoverViaCdp": {
+          "available": true,
+          "testedCount": 0,
+          "skippedPointerEventsNone": 0,
+          "violations": [],
+          "findings": [],
+          "passed": true
+        },
+        "cursorHitTest": {
+          "testedCount": 0,
+          "sealedCount": 0,
+          "sealedControls": [],
+          "violations": [],
+          "findings": [],
+          "passed": true
+        },
+        "passed": true,
+        "floorPassed": true,
+        "findings": []
+      },
+      "forcedColors": {
+        "controlsChecked": 25,
+        "focusChecked": 12,
+        "violations": [],
+        "findings": [],
+        "passed": true
+      },
+      "wcag22Probes": {
+        "focusNotObscured": {
+          "testedCount": 25,
+          "violations": [],
+          "findings": [],
+          "passed": true
+        },
+        "labelInName": {
+          "testedCount": 33,
+          "violations": [],
+          "findings": [],
+          "needsReview": [],
+          "passed": true
+        },
+        "keyboardTrap": {
+          "checked": true,
+          "eligibleCount": 47,
+          "testedCount": 47,
+          "steps": 48,
+          "violations": [],
+          "findings": [],
+          "needsReview": [],
+          "passed": true,
+          "verdict": {
+            "trap": false,
+            "tier": null,
+            "reason": "the Tab cycle covers every focusable element"
+          }
+        },
+        "pointerCancellation": {
+          "testedCount": 6,
+          "violations": [],
+          "findings": [],
+          "needsReview": [],
+          "passed": true,
+          "eligibleCount": 11,
+          "skipped": [
+            {
+              "reason": "per-page limit of 6 controls",
+              "count": 5
+            },
+            {
+              "reason": "link or submit control without an inline down-event handler (not pressed, to avoid navigation; not counted as eligible)",
+              "count": 1
+            }
+          ]
+        },
+        "waiAriaBehaviors": {
+          "testedPatterns": [],
+          "counts": {
+            "dialog": 0,
+            "tabs": 0,
+            "menu": 0,
+            "combobox": 0,
+            "switch": 0,
+            "accordion": 0
+          },
+          "apgCounts": {
+            "accordion": 0,
+            "alertdialog": 0,
+            "breadcrumb": 0,
+            "carousel": 0,
+            "checkbox": 0,
+            "combobox": 0,
+            "dialog": 0,
+            "disclosure": 0,
+            "feed": 0,
+            "grid": 0,
+            "listbox": 0,
+            "menu": 0,
+            "menubar": 0,
+            "radiogroup": 0,
+            "slider": 0,
+            "spinbutton": 0,
+            "switch": 0,
+            "tabs": 0,
+            "toolbar": 0,
+            "tooltip": 0
+          },
+          "apgPatternsSupported": 20,
+          "violations": [],
+          "findings": [],
+          "passed": true,
+          "coverage": {
+            "accordion": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "alertdialog": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "breadcrumb": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "carousel": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "checkbox": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "combobox": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "dialog": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "disclosure": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "feed": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "grid": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "listbox": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "menu": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "menubar": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "radiogroup": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "slider": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "spinbutton": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "switch": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "tabs": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "toolbar": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            },
+            "tooltip": {
+              "recognised": 0,
+              "tested": 0,
+              "skipped": []
+            }
+          }
+        },
+        "passed": true,
+        "findings": []
+      },
+      "modalEscapeStack": {
+        "dialogsTested": 0,
+        "triggersTested": 0,
+        "closedDialogCount": 0,
+        "violations": [],
+        "findings": [],
+        "passed": true
+      },
+      "focusPixelDiff": {
+        "checked": true,
+        "eligibleCount": 6,
+        "testedCount": 6,
+        "violations": [],
+        "findings": [],
+        "passed": true
+      },
+      "textSpacingTorture": {
+        "checked": true,
+        "testedCount": 60,
+        "violations": [],
+        "findings": [],
+        "needsReview": [],
+        "passed": true
+      },
+      "zoom200Resilience": {
+        "checked": true,
+        "violations": [],
+        "findings": [],
+        "needsReview": [],
+        "passed": true
+      },
+      "darkLightPatches": {
+        "checked": true,
+        "lightPatches": [],
+        "scopeMismatches": [],
+        "findings": [],
+        "passed": true
+      },
+      "diacriticsAndStates": {
+        "desktop": {
+          "checked": true,
+          "diacriticFailures": [],
+          "iosInputFailures": [],
+          "stateDistinctionFailures": [],
+          "findings": [],
+          "passed": true,
+          "allPassed": true
+        },
+        "dark": {
+          "checked": true,
+          "diacriticFailures": [],
+          "iosInputFailures": [],
+          "stateDistinctionFailures": [],
+          "findings": [],
+          "passed": true,
+          "allPassed": true
+        },
+        "mobile": {
+          "checked": true,
+          "diacriticFailures": [],
+          "iosInputFailures": [
+            {
+              "label": "Tìm kiếm thư viện",
+              "fontSizePx": 14,
+              "viewportWidth": 375,
+              "bbox": {
+                "left": 38,
+                "top": 354,
+                "width": 299,
+                "height": 38
+              }
+            },
+            {
+              "label": "Sắp xếp",
+              "fontSizePx": 14,
+              "viewportWidth": 375,
+              "bbox": {
+                "left": 123.859375,
+                "top": 405,
+                "width": 139,
+                "height": 34
+              }
+            },
+            {
+              "label": "Tìm kiếm thư viện",
+              "fontSizePx": 14,
+              "viewportWidth": 375,
+              "bbox": {
+                "left": 48.4375,
+                "top": 2671,
+                "width": 260.109375,
+                "height": 40
+              }
+            },
+            {
+              "label": "Sắp xếp",
+              "fontSizePx": 14,
+              "viewportWidth": 375,
+              "bbox": {
+                "left": 127.03125,
+                "top": 2720.5,
+                "width": 147,
+                "height": 38
+              }
+            },
+            {
+              "label": "Tìm kiếm",
+              "fontSizePx": 14,
+              "viewportWidth": 375,
+              "bbox": {
+                "left": 32,
+                "top": 3843.5,
+                "width": 276.546875,
+                "height": 38
+              }
+            },
+            {
+              "label": "Sắp xếp",
+              "fontSizePx": 14,
+              "viewportWidth": 375,
+              "bbox": {
+                "left": 21,
+                "top": 3893.5,
+                "width": 143,
+                "height": 38
+              }
+            }
+          ],
+          "stateDistinctionFailures": [],
+          "findings": [
+            {
+              "ruleId": "dsaf/runtime-ios-input-zoom",
+              "tier": "floor",
+              "severity": "error",
+              "file": "library.html",
+              "line": 1,
+              "bbox": {
+                "left": 38,
+                "top": 354,
+                "width": 299,
+                "height": 38
+              },
+              "message": "Mobile input 'Tìm kiếm thư viện' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom."
+            },
+            {
+              "ruleId": "dsaf/runtime-ios-input-zoom",
+              "tier": "floor",
+              "severity": "error",
+              "file": "library.html",
+              "line": 1,
+              "bbox": {
+                "left": 123.859375,
+                "top": 405,
+                "width": 139,
+                "height": 34
+              },
+              "message": "Mobile input 'Sắp xếp' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom."
+            },
+            {
+              "ruleId": "dsaf/runtime-ios-input-zoom",
+              "tier": "floor",
+              "severity": "error",
+              "file": "library.html",
+              "line": 1,
+              "bbox": {
+                "left": 48.4375,
+                "top": 2671,
+                "width": 260.109375,
+                "height": 40
+              },
+              "message": "Mobile input 'Tìm kiếm thư viện' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom."
+            },
+            {
+              "ruleId": "dsaf/runtime-ios-input-zoom",
+              "tier": "floor",
+              "severity": "error",
+              "file": "library.html",
+              "line": 1,
+              "bbox": {
+                "left": 127.03125,
+                "top": 2720.5,
+                "width": 147,
+                "height": 38
+              },
+              "message": "Mobile input 'Sắp xếp' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom."
+            },
+            {
+              "ruleId": "dsaf/runtime-ios-input-zoom",
+              "tier": "floor",
+              "severity": "error",
+              "file": "library.html",
+              "line": 1,
+              "bbox": {
+                "left": 32,
+                "top": 3843.5,
+                "width": 276.546875,
+                "height": 38
+              },
+              "message": "Mobile input 'Tìm kiếm' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom."
+            },
+            {
+              "ruleId": "dsaf/runtime-ios-input-zoom",
+              "tier": "floor",
+              "severity": "error",
+              "file": "library.html",
+              "line": 1,
+              "bbox": {
+                "left": 21,
+                "top": 3893.5,
+                "width": 143,
+                "height": 38
+              },
+              "message": "Mobile input 'Sắp xếp' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom."
+            }
+          ],
+          "passed": false,
+          "allPassed": false
+        },
+        "findings": [
+          {
+            "ruleId": "dsaf/runtime-ios-input-zoom",
+            "tier": "floor",
+            "severity": "error",
+            "file": "library.html",
+            "line": 1,
+            "bbox": {
+              "left": 38,
+              "top": 354,
+              "width": 299,
+              "height": 38
+            },
+            "message": "Mobile input 'Tìm kiếm thư viện' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom."
+          },
+          {
+            "ruleId": "dsaf/runtime-ios-input-zoom",
+            "tier": "floor",
+            "severity": "error",
+            "file": "library.html",
+            "line": 1,
+            "bbox": {
+              "left": 123.859375,
+              "top": 405,
+              "width": 139,
+              "height": 34
+            },
+            "message": "Mobile input 'Sắp xếp' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom."
+          },
+          {
+            "ruleId": "dsaf/runtime-ios-input-zoom",
+            "tier": "floor",
+            "severity": "error",
+            "file": "library.html",
+            "line": 1,
+            "bbox": {
+              "left": 32,
+              "top": 3843.5,
+              "width": 276.546875,
+              "height": 38
+            },
+            "message": "Mobile input 'Tìm kiếm' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom."
+          }
+        ],
+        "passed": false
+      },
+      "zeroJsResilience": null,
+      "accentArea": {
+        "checked": true,
+        "ratio": 0.0004,
+        "pct": 0.04,
+        "maxRatio": 0.1,
+        "sampledPixels": 506160,
+        "accentPixels": 120,
+        "exceeded": false,
+        "passed": true,
+        "findings": []
+      },
+      "annotatedScreenshot": null,
+      "craftQuality": {
+        "grayOnColor": {
+          "passed": true,
+          "checkedCount": 60,
+          "violations": [],
+          "findings": []
+        },
+        "concentricRadius": {
+          "passed": false,
+          "checkedCount": 21,
+          "violations": [
+            {
+              "label": "section > input",
+              "parentRadiusPx": 12,
+              "childRadiusPx": 8,
+              "paddingPx": 17,
+              "expectedRadiusPx": 0,
+              "deltaPx": 8,
+              "reason": "childRadius (8px) diverges by 8px from expected 0px"
+            },
+            {
+              "label": "div > input",
+              "parentRadiusPx": 8,
+              "childRadiusPx": 8,
+              "paddingPx": 1,
+              "expectedRadiusPx": 7,
+              "deltaPx": 1,
+              "reason": "childRadius (8px) >= parentRadius (8px)"
+            },
+            {
+              "label": "div > button",
+              "parentRadiusPx": 8,
+              "childRadiusPx": 8,
+              "paddingPx": 9,
+              "expectedRadiusPx": 0,
+              "deltaPx": 8,
+              "reason": "childRadius (8px) >= parentRadius (8px)"
+            },
+            {
+              "label": "div > button",
+              "parentRadiusPx": 8,
+              "childRadiusPx": 8,
+              "paddingPx": 9,
+              "expectedRadiusPx": 0,
+              "deltaPx": 8,
+              "reason": "childRadius (8px) >= parentRadius (8px)"
+            },
+            {
+              "label": "div > button",
+              "parentRadiusPx": 8,
+              "childRadiusPx": 8,
+              "paddingPx": 9,
+              "expectedRadiusPx": 0,
+              "deltaPx": 8,
+              "reason": "childRadius (8px) >= parentRadius (8px)"
+            },
+            {
+              "label": "div > button",
+              "parentRadiusPx": 8,
+              "childRadiusPx": 8,
+              "paddingPx": 9,
+              "expectedRadiusPx": 0,
+              "deltaPx": 8,
+              "reason": "childRadius (8px) >= parentRadius (8px)"
+            },
+            {
+              "label": "div > button",
+              "parentRadiusPx": 8,
+              "childRadiusPx": 8,
+              "paddingPx": 9,
+              "expectedRadiusPx": 0,
+              "deltaPx": 8,
+              "reason": "childRadius (8px) >= parentRadius (8px)"
+            },
+            {
+              "label": "div > button",
+              "parentRadiusPx": 8,
+              "childRadiusPx": 8,
+              "paddingPx": 9,
+              "expectedRadiusPx": 0,
+              "deltaPx": 8,
+              "reason": "childRadius (8px) >= parentRadius (8px)"
+            },
+            {
+              "label": "div > input",
+              "parentRadiusPx": 8,
+              "childRadiusPx": 8,
+              "paddingPx": 1,
+              "expectedRadiusPx": 7,
+              "deltaPx": 1,
+              "reason": "childRadius (8px) >= parentRadius (8px)"
+            }
+          ],
+          "findings": [
+            {
+              "ruleId": "dsaf/craft-concentric-radius",
+              "tier": "reflex",
+              "severity": "warning",
+              "file": "library.html",
+              "line": 1,
+              "label": "section > input",
+              "message": "Non-concentric nested radius on section > input: childRadius (8px) diverges by 8px from expected 0px (R_inner = max(0, R_outer - padding) = 0px)."
+            },
+            {
+              "ruleId": "dsaf/craft-concentric-radius",
+              "tier": "reflex",
+              "severity": "warning",
+              "file": "library.html",
+              "line": 1,
+              "label": "div > input",
+              "message": "Non-concentric nested radius on div > input: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 7px)."
+            },
+            {
+              "ruleId": "dsaf/craft-concentric-radius",
+              "tier": "reflex",
+              "severity": "warning",
+              "file": "library.html",
+              "line": 1,
+              "label": "div > button",
+              "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+            },
+            {
+              "ruleId": "dsaf/craft-concentric-radius",
+              "tier": "reflex",
+              "severity": "warning",
+              "file": "library.html",
+              "line": 1,
+              "label": "div > button",
+              "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+            },
+            {
+              "ruleId": "dsaf/craft-concentric-radius",
+              "tier": "reflex",
+              "severity": "warning",
+              "file": "library.html",
+              "line": 1,
+              "label": "div > button",
+              "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+            },
+            {
+              "ruleId": "dsaf/craft-concentric-radius",
+              "tier": "reflex",
+              "severity": "warning",
+              "file": "library.html",
+              "line": 1,
+              "label": "div > button",
+              "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+            },
+            {
+              "ruleId": "dsaf/craft-concentric-radius",
+              "tier": "reflex",
+              "severity": "warning",
+              "file": "library.html",
+              "line": 1,
+              "label": "div > button",
+              "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+            },
+            {
+              "ruleId": "dsaf/craft-concentric-radius",
+              "tier": "reflex",
+              "severity": "warning",
+              "file": "library.html",
+              "line": 1,
+              "label": "div > button",
+              "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+            },
+            {
+              "ruleId": "dsaf/craft-concentric-radius",
+              "tier": "reflex",
+              "severity": "warning",
+              "file": "library.html",
+              "line": 1,
+              "label": "div > input",
+              "message": "Non-concentric nested radius on div > input: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 7px)."
+            }
+          ],
+          "skippedPillParents": 0
+        },
+        "siblingControlRhythm": {
+          "passed": false,
+          "rowsChecked": 11,
+          "pairsChecked": 18,
+          "violations": [
+            {
+              "row": "row-4",
+              "first": "Bộ lọc",
+              "second": "Mới nhấtCũ nhấtDung lượng lớ",
+              "heightDiffPx": 10,
+              "centerlineDiffPx": 0
+            },
+            {
+              "row": "row-6",
+              "first": "Chọn ảnh",
+              "second": "Yêu thích",
+              "heightDiffPx": 6,
+              "centerlineDiffPx": 0
+            }
+          ],
+          "findings": [
+            {
+              "ruleId": "dsaf/craft-control-rhythm",
+              "tier": "reflex",
+              "severity": "warning",
+              "file": "library.html",
+              "line": 1,
+              "message": "Sibling control rhythm mismatch (row-4: 'Bộ lọc' vs 'Mới nhấtCũ nhấtDung lượng lớ'): heightDiff=10px (max 2px), centerlineDiff=0px (max 3px)."
+            },
+            {
+              "ruleId": "dsaf/craft-control-rhythm",
+              "tier": "reflex",
+              "severity": "warning",
+              "file": "library.html",
+              "line": 1,
+              "message": "Sibling control rhythm mismatch (row-6: 'Chọn ảnh' vs 'Yêu thích'): heightDiff=6px (max 2px), centerlineDiff=0px (max 3px)."
+            }
+          ]
+        },
+        "typographyCraft": {
+          "findings": [],
+          "counts": {
+            "crampedPadding": 0,
+            "tightLeading": 0,
+            "lineLength": 0,
+            "skippedHeading": 0,
+            "unbalancedHeading": 0,
+            "tinyText": 0,
+            "allCapsBody": 0,
+            "justifiedText": 0,
+            "brokenImage": 0,
+            "edgeFlushCards": 0,
+            "textOcclusion": 0,
+            "clippedOverflowContainer": 0,
+            "scriptError": 0,
+            "floor": 0,
+            "reflex": 0,
+            "finish": 0,
+            "total": 0
+          },
+          "passed": true,
+          "floorPassed": true,
+          "clean": true
+        },
+        "passed": false,
+        "floorPassed": true,
+        "counts": {
+          "crampedPadding": 0,
+          "tightLeading": 0,
+          "lineLength": 0,
+          "skippedHeading": 0,
+          "unbalancedHeading": 0,
+          "tinyText": 0,
+          "allCapsBody": 0,
+          "justifiedText": 0,
+          "brokenImage": 0,
+          "edgeFlushCards": 0,
+          "textOcclusion": 0,
+          "clippedOverflowContainer": 0,
+          "scriptError": 0,
+          "floor": 0,
+          "reflex": 0,
+          "finish": 0,
+          "total": 0,
+          "grayOnColor": 0,
+          "concentricRadius": 9,
+          "siblingControlRhythm": 2
+        },
+        "findings": [
+          {
+            "ruleId": "dsaf/craft-concentric-radius",
+            "tier": "reflex",
+            "severity": "warning",
+            "file": "library.html",
+            "line": 1,
+            "label": "section > input",
+            "message": "Non-concentric nested radius on section > input: childRadius (8px) diverges by 8px from expected 0px (R_inner = max(0, R_outer - padding) = 0px)."
+          },
+          {
+            "ruleId": "dsaf/craft-concentric-radius",
+            "tier": "reflex",
+            "severity": "warning",
+            "file": "library.html",
+            "line": 1,
+            "label": "div > input",
+            "message": "Non-concentric nested radius on div > input: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 7px)."
+          },
+          {
+            "ruleId": "dsaf/craft-concentric-radius",
+            "tier": "reflex",
+            "severity": "warning",
+            "file": "library.html",
+            "line": 1,
+            "label": "div > button",
+            "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+          },
+          {
+            "ruleId": "dsaf/craft-concentric-radius",
+            "tier": "reflex",
+            "severity": "warning",
+            "file": "library.html",
+            "line": 1,
+            "label": "div > button",
+            "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+          },
+          {
+            "ruleId": "dsaf/craft-concentric-radius",
+            "tier": "reflex",
+            "severity": "warning",
+            "file": "library.html",
+            "line": 1,
+            "label": "div > button",
+            "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+          },
+          {
+            "ruleId": "dsaf/craft-concentric-radius",
+            "tier": "reflex",
+            "severity": "warning",
+            "file": "library.html",
+            "line": 1,
+            "label": "div > button",
+            "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+          },
+          {
+            "ruleId": "dsaf/craft-concentric-radius",
+            "tier": "reflex",
+            "severity": "warning",
+            "file": "library.html",
+            "line": 1,
+            "label": "div > button",
+            "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+          },
+          {
+            "ruleId": "dsaf/craft-concentric-radius",
+            "tier": "reflex",
+            "severity": "warning",
+            "file": "library.html",
+            "line": 1,
+            "label": "div > button",
+            "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+          },
+          {
+            "ruleId": "dsaf/craft-concentric-radius",
+            "tier": "reflex",
+            "severity": "warning",
+            "file": "library.html",
+            "line": 1,
+            "label": "div > input",
+            "message": "Non-concentric nested radius on div > input: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 7px)."
+          },
+          {
+            "ruleId": "dsaf/craft-control-rhythm",
+            "tier": "reflex",
+            "severity": "warning",
+            "file": "library.html",
+            "line": 1,
+            "message": "Sibling control rhythm mismatch (row-4: 'Bộ lọc' vs 'Mới nhấtCũ nhấtDung lượng lớ'): heightDiff=10px (max 2px), centerlineDiff=0px (max 3px)."
+          },
+          {
+            "ruleId": "dsaf/craft-control-rhythm",
+            "tier": "reflex",
+            "severity": "warning",
+            "file": "library.html",
+            "line": 1,
+            "message": "Sibling control rhythm mismatch (row-6: 'Chọn ảnh' vs 'Yêu thích'): heightDiff=6px (max 2px), centerlineDiff=0px (max 3px)."
+          }
+        ]
+      },
+      "slopScore": {
+        "slopScore": 0,
+        "grade": "A",
+        "tells": [],
+        "tellCounts": {},
+        "maxPossible": 100,
+        "advisoryOnly": true,
+        "passed": true,
+        "findings": []
+      },
+      "brandDrift": null,
+      "findings": [
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(1)",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"Bộ lọc 2\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(2)",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"Chọn ảnh\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(2)",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"Album: Hè 2026 ×\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(3)",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"Thẻ: #biển ×\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(4)",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"+ Thêm bộ lọc\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(1)",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"Phân loại\" border contrast is 1.01:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(2)",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"Đổi tên\" border contrast is 1.01:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(3)",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"Contact sheet\" border contrast is 1.01:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(4)",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"Xuất ảnh\" border contrast is 1.01:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(5)",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"Xóa\" border contrast is 1.01:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(2) > button",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"✓\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(4) > button",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"✓\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-contrast",
+          "tier": "finish",
+          "severity": "note",
+          "engine": "dsaf",
+          "line": 1,
+          "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(6) > button",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "button \"✓\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "dsaf/runtime-ios-input-zoom",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "bbox": {
+            "left": 38,
+            "top": 354,
+            "width": 299,
+            "height": 38
+          },
+          "message": "Mobile input 'Tìm kiếm thư viện' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom.",
+          "demotedBy": "profile:wcag22-aa"
+        },
+        {
+          "ruleId": "dsaf/runtime-ios-input-zoom",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "bbox": {
+            "left": 123.859375,
+            "top": 405,
+            "width": 139,
+            "height": 34
+          },
+          "message": "Mobile input 'Sắp xếp' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom.",
+          "demotedBy": "profile:wcag22-aa"
+        },
+        {
+          "ruleId": "dsaf/runtime-ios-input-zoom",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "bbox": {
+            "left": 32,
+            "top": 3843.5,
+            "width": 276.546875,
+            "height": 38
+          },
+          "message": "Mobile input 'Tìm kiếm' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom.",
+          "demotedBy": "profile:wcag22-aa"
+        },
+        {
+          "ruleId": "dsaf/craft-concentric-radius",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "label": "section > input",
+          "message": "Non-concentric nested radius on section > input: childRadius (8px) diverges by 8px from expected 0px (R_inner = max(0, R_outer - padding) = 0px)."
+        },
+        {
+          "ruleId": "dsaf/craft-concentric-radius",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "label": "div > input",
+          "message": "Non-concentric nested radius on div > input: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 7px)."
+        },
+        {
+          "ruleId": "dsaf/craft-concentric-radius",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "label": "div > button",
+          "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+        },
+        {
+          "ruleId": "dsaf/craft-concentric-radius",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "label": "div > button",
+          "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+        },
+        {
+          "ruleId": "dsaf/craft-concentric-radius",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "label": "div > button",
+          "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+        },
+        {
+          "ruleId": "dsaf/craft-concentric-radius",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "label": "div > button",
+          "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+        },
+        {
+          "ruleId": "dsaf/craft-concentric-radius",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "label": "div > button",
+          "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+        },
+        {
+          "ruleId": "dsaf/craft-concentric-radius",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "label": "div > button",
+          "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+        },
+        {
+          "ruleId": "dsaf/craft-concentric-radius",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "label": "div > input",
+          "message": "Non-concentric nested radius on div > input: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 7px)."
+        },
+        {
+          "ruleId": "dsaf/craft-control-rhythm",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "message": "Sibling control rhythm mismatch (row-4: 'Bộ lọc' vs 'Mới nhấtCũ nhấtDung lượng lớ'): heightDiff=10px (max 2px), centerlineDiff=0px (max 3px)."
+        },
+        {
+          "ruleId": "dsaf/craft-control-rhythm",
+          "tier": "reflex",
+          "severity": "warning",
+          "file": "library.html",
+          "line": 1,
+          "message": "Sibling control rhythm mismatch (row-6: 'Chọn ảnh' vs 'Yêu thích'): heightDiff=6px (max 2px), centerlineDiff=0px (max 3px)."
+        }
+      ],
+      "checks": [
+        {
+          "state": "desktop-1440-dark",
+          "passed": true,
+          "docOverflow": 0,
+          "bodyOverflow": 0,
+          "headerBloat": null,
+          "crushedBadges": [],
+          "clippedTables": [],
+          "tableHeaderFails": [],
+          "childOverflows": [],
+          "smallTargets": [],
+          "smallTargets44": [],
+          "clippedTargets": [],
+          "borderFails": [],
+          "labelledBorderLows": [
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(1)",
+              "tag": "button",
+              "text": "Bộ lọc 2",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Chọn ảnh",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Album: Hè 2026 ×",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(3)",
+              "tag": "button",
+              "text": "Thẻ: #biển ×",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(4)",
+              "tag": "button",
+              "text": "+ Thêm bộ lọc",
+              "ratio": 1.35
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(1)",
+              "tag": "button",
+              "text": "Phân loại",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Đổi tên",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(3)",
+              "tag": "button",
+              "text": "Contact sheet",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(4)",
+              "tag": "button",
+              "text": "Xuất ảnh",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(5)",
+              "tag": "button",
+              "text": "Xóa",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(2) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.35
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(4) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.35
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(6) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.35
+            }
+          ],
+          "disabledLowContrast": [],
+          "disabledContrastUndecided": [],
+          "focusLeaks": [],
+          "badTransitions": [],
+          "hiddenAtRest": [],
+          "inlineHeightMismatches": [],
+          "coveredText": [],
+          "rtlChecks": {
+            "applicable": false,
+            "htmlDir": "",
+            "htmlLang": "en",
+            "missingDirRtl": false,
+            "arabicLetterSpacingViolations": 0,
+            "physicalLeftAlignViolations": 0,
+            "samples": [],
+            "passed": true
+          },
+          "keyboardMap": {
+            "tabbableCount": 47,
+            "positiveTabindexCount": 0,
+            "positiveTabindexSample": [],
+            "unnamedInteractiveCount": 0,
+            "unnamedSample": []
+          },
+          "componentInventory": {
+            "buttons": {
+              "totalRendered": 38,
+              "distinctSignatures": 5,
+              "clusters": [
+                {
+                  "signature": "h=44px|r=8px|fs=14px|bw=1px",
+                  "count": 20,
+                  "sample": "Before"
+                },
+                {
+                  "signature": "h=34px|r=8px|fs=12px|bw=1px",
+                  "count": 6,
+                  "sample": "Phân loại"
+                },
+                {
+                  "signature": "h=24px|r=50px|fs=12px|bw=1px",
+                  "count": 6,
+                  "sample": "✓"
+                },
+                {
+                  "signature": "h=32px|r=9999px|fs=12px|bw=1px",
+                  "count": 4,
+                  "sample": "Loại: Tất cả ×"
+                },
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=1px",
+                  "count": 2,
+                  "sample": "Bộ lọc 2"
+                }
+              ]
+            },
+            "inputs": {
+              "totalRendered": 8,
+              "distinctSignatures": 6,
+              "clusters": [
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=1px",
+                  "count": 3,
+                  "sample": "Tìm kiếm thư viện"
+                },
+                {
+                  "signature": "h=44px|r=8px|fs=14px|bw=1px",
+                  "count": 1,
+                  "sample": "Mặc định\n            Thư"
+                },
+                {
+                  "signature": "h=34px|r=8px|fs=14px|bw=1px",
+                  "count": 1,
+                  "sample": "Mới nhấtCũ nhấtDung lượn"
+                },
+                {
+                  "signature": "h=16px|r=0px|fs=13px|bw=0px",
+                  "count": 1,
+                  "sample": "Cỡ ảnh"
+                },
+                {
+                  "signature": "h=40px|r=8px|fs=14px|bw=0px",
+                  "count": 1,
+                  "sample": "Tìm kiếm thư viện"
+                },
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=0px",
+                  "count": 1,
+                  "sample": "Tìm kiếm"
+                }
+              ]
+            }
+          },
+          "hoverFails": [],
+          "axeViolations": []
+        },
+        {
+          "state": "desktop-1440-light",
+          "passed": true,
+          "docOverflow": 0,
+          "bodyOverflow": 0,
+          "headerBloat": null,
+          "crushedBadges": [],
+          "clippedTables": [],
+          "tableHeaderFails": [],
+          "childOverflows": [],
+          "smallTargets": [],
+          "smallTargets44": [],
+          "clippedTargets": [],
+          "borderFails": [],
+          "labelledBorderLows": [
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(1)",
+              "tag": "button",
+              "text": "Bộ lọc 2",
+              "ratio": 1.3
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Chọn ảnh",
+              "ratio": 1.3
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Album: Hè 2026 ×",
+              "ratio": 1.3
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(3)",
+              "tag": "button",
+              "text": "Thẻ: #biển ×",
+              "ratio": 1.3
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(4)",
+              "tag": "button",
+              "text": "+ Thêm bộ lọc",
+              "ratio": 1.3
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(1)",
+              "tag": "button",
+              "text": "Phân loại",
+              "ratio": 1.03
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Đổi tên",
+              "ratio": 1.03
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(3)",
+              "tag": "button",
+              "text": "Contact sheet",
+              "ratio": 1.03
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(4)",
+              "tag": "button",
+              "text": "Xuất ảnh",
+              "ratio": 1.03
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(5)",
+              "tag": "button",
+              "text": "Xóa",
+              "ratio": 1.03
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(2) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.3
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(4) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.3
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(6) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.3
+            }
+          ],
+          "disabledLowContrast": [],
+          "disabledContrastUndecided": [],
+          "focusLeaks": [],
+          "badTransitions": [],
+          "hiddenAtRest": [],
+          "inlineHeightMismatches": [],
+          "coveredText": [],
+          "rtlChecks": {
+            "applicable": false,
+            "htmlDir": "",
+            "htmlLang": "en",
+            "missingDirRtl": false,
+            "arabicLetterSpacingViolations": 0,
+            "physicalLeftAlignViolations": 0,
+            "samples": [],
+            "passed": true
+          },
+          "keyboardMap": {
+            "tabbableCount": 47,
+            "positiveTabindexCount": 0,
+            "positiveTabindexSample": [],
+            "unnamedInteractiveCount": 0,
+            "unnamedSample": []
+          },
+          "componentInventory": {
+            "buttons": {
+              "totalRendered": 38,
+              "distinctSignatures": 5,
+              "clusters": [
+                {
+                  "signature": "h=44px|r=8px|fs=14px|bw=1px",
+                  "count": 20,
+                  "sample": "Before"
+                },
+                {
+                  "signature": "h=34px|r=8px|fs=12px|bw=1px",
+                  "count": 6,
+                  "sample": "Phân loại"
+                },
+                {
+                  "signature": "h=24px|r=50px|fs=12px|bw=1px",
+                  "count": 6,
+                  "sample": "✓"
+                },
+                {
+                  "signature": "h=32px|r=9999px|fs=12px|bw=1px",
+                  "count": 4,
+                  "sample": "Loại: Tất cả ×"
+                },
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=1px",
+                  "count": 2,
+                  "sample": "Bộ lọc 2"
+                }
+              ]
+            },
+            "inputs": {
+              "totalRendered": 8,
+              "distinctSignatures": 6,
+              "clusters": [
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=1px",
+                  "count": 3,
+                  "sample": "Tìm kiếm thư viện"
+                },
+                {
+                  "signature": "h=44px|r=8px|fs=14px|bw=1px",
+                  "count": 1,
+                  "sample": "Mặc định\n            Thư"
+                },
+                {
+                  "signature": "h=34px|r=8px|fs=14px|bw=1px",
+                  "count": 1,
+                  "sample": "Mới nhấtCũ nhấtDung lượn"
+                },
+                {
+                  "signature": "h=16px|r=0px|fs=13px|bw=0px",
+                  "count": 1,
+                  "sample": "Cỡ ảnh"
+                },
+                {
+                  "signature": "h=40px|r=8px|fs=14px|bw=0px",
+                  "count": 1,
+                  "sample": "Tìm kiếm thư viện"
+                },
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=0px",
+                  "count": 1,
+                  "sample": "Tìm kiếm"
+                }
+              ]
+            }
+          },
+          "hoverFails": [],
+          "axeViolations": []
+        },
+        {
+          "state": "zoom-720-dark",
+          "passed": true,
+          "docOverflow": 0,
+          "bodyOverflow": 0,
+          "headerBloat": null,
+          "crushedBadges": [],
+          "clippedTables": [],
+          "tableHeaderFails": [],
+          "childOverflows": [],
+          "smallTargets": [],
+          "smallTargets44": [],
+          "clippedTargets": [],
+          "borderFails": [],
+          "labelledBorderLows": [
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(1)",
+              "tag": "button",
+              "text": "Bộ lọc 2",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Chọn ảnh",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Album: Hè 2026 ×",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(3)",
+              "tag": "button",
+              "text": "Thẻ: #biển ×",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(4)",
+              "tag": "button",
+              "text": "+ Thêm bộ lọc",
+              "ratio": 1.35
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(1)",
+              "tag": "button",
+              "text": "Phân loại",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Đổi tên",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(3)",
+              "tag": "button",
+              "text": "Contact sheet",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(4)",
+              "tag": "button",
+              "text": "Xuất ảnh",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(5)",
+              "tag": "button",
+              "text": "Xóa",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(2) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.35
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(4) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.35
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(6) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.35
+            }
+          ],
+          "disabledLowContrast": [],
+          "disabledContrastUndecided": [],
+          "focusLeaks": [],
+          "badTransitions": [],
+          "hiddenAtRest": [],
+          "inlineHeightMismatches": [],
+          "coveredText": [],
+          "rtlChecks": {
+            "applicable": false,
+            "htmlDir": "",
+            "htmlLang": "en",
+            "missingDirRtl": false,
+            "arabicLetterSpacingViolations": 0,
+            "physicalLeftAlignViolations": 0,
+            "samples": [],
+            "passed": true
+          },
+          "keyboardMap": {
+            "tabbableCount": 44,
+            "positiveTabindexCount": 0,
+            "positiveTabindexSample": [],
+            "unnamedInteractiveCount": 0,
+            "unnamedSample": []
+          },
+          "componentInventory": {
+            "buttons": {
+              "totalRendered": 35,
+              "distinctSignatures": 5,
+              "clusters": [
+                {
+                  "signature": "h=44px|r=8px|fs=14px|bw=1px",
+                  "count": 17,
+                  "sample": "Before"
+                },
+                {
+                  "signature": "h=34px|r=8px|fs=12px|bw=1px",
+                  "count": 6,
+                  "sample": "Phân loại"
+                },
+                {
+                  "signature": "h=24px|r=50px|fs=12px|bw=1px",
+                  "count": 6,
+                  "sample": "✓"
+                },
+                {
+                  "signature": "h=32px|r=9999px|fs=12px|bw=1px",
+                  "count": 4,
+                  "sample": "Loại: Tất cả ×"
+                },
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=1px",
+                  "count": 2,
+                  "sample": "Bộ lọc 2"
+                }
+              ]
+            },
+            "inputs": {
+              "totalRendered": 8,
+              "distinctSignatures": 6,
+              "clusters": [
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=1px",
+                  "count": 3,
+                  "sample": "Tìm kiếm thư viện"
+                },
+                {
+                  "signature": "h=44px|r=8px|fs=16px|bw=1px",
+                  "count": 1,
+                  "sample": "Mặc định\n            Thư"
+                },
+                {
+                  "signature": "h=34px|r=8px|fs=14px|bw=1px",
+                  "count": 1,
+                  "sample": "Mới nhấtCũ nhấtDung lượn"
+                },
+                {
+                  "signature": "h=16px|r=0px|fs=13px|bw=0px",
+                  "count": 1,
+                  "sample": "Cỡ ảnh"
+                },
+                {
+                  "signature": "h=40px|r=8px|fs=14px|bw=0px",
+                  "count": 1,
+                  "sample": "Tìm kiếm thư viện"
+                },
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=0px",
+                  "count": 1,
+                  "sample": "Tìm kiếm"
+                }
+              ]
+            }
+          },
+          "hoverFails": [],
+          "axeViolations": []
+        },
+        {
+          "state": "mobile-375-dark",
+          "passed": true,
+          "docOverflow": 0,
+          "bodyOverflow": 0,
+          "headerBloat": null,
+          "crushedBadges": [],
+          "clippedTables": [],
+          "tableHeaderFails": [],
+          "childOverflows": [],
+          "smallTargets": [],
+          "smallTargets44": [
+            {
+              "tag": "input",
+              "text": "Tìm kiếm thư viện",
+              "w": 299,
+              "h": 38
+            },
+            {
+              "tag": "select",
+              "text": "Mới nhấtCũ nhấtDung lượn",
+              "w": 139,
+              "h": 34
+            },
+            {
+              "tag": "input",
+              "text": "Cỡ ảnh",
+              "w": 141.6,
+              "h": 20
+            },
+            {
+              "tag": "input",
+              "text": "Tìm kiếm thư viện",
+              "w": 260.1,
+              "h": 40
+            },
+            {
+              "tag": "button",
+              "text": "Bộ lọc 2",
+              "w": 98,
+              "h": 39
+            },
+            {
+              "tag": "select",
+              "text": "Mới nhấtCũ nhấtDung lượn",
+              "w": 147,
+              "h": 38
+            },
+            {
+              "tag": "button",
+              "text": "Chọn ảnh",
+              "w": 90.7,
+              "h": 38
+            },
+            {
+              "tag": "button",
+              "text": "Loại: Tất cả ×",
+              "w": 107.1,
+              "h": 32
+            },
+            {
+              "tag": "button",
+              "text": "Album: Hè 2026 ×",
+              "w": 129.6,
+              "h": 32
+            },
+            {
+              "tag": "button",
+              "text": "Thẻ: #biển ×",
+              "w": 98.9,
+              "h": 32
+            },
+            {
+              "tag": "button",
+              "text": "+ Thêm bộ lọc",
+              "w": 108.2,
+              "h": 32
+            },
+            {
+              "tag": "button",
+              "text": "Phân loại",
+              "w": 75.9,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "Đổi tên",
+              "w": 64.3,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "Contact sheet",
+              "w": 105.9,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "Xuất ảnh",
+              "w": 74.3,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "Xóa",
+              "w": 45.6,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "Bỏ chọn",
+              "w": 69.7,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "input",
+              "text": "Tìm kiếm",
+              "w": 276.5,
+              "h": 38
+            },
+            {
+              "tag": "select",
+              "text": "Mới nhấtCũ nhấtDung lượn",
+              "w": 143,
+              "h": 38
+            }
+          ],
+          "clippedTargets": [],
+          "borderFails": [],
+          "labelledBorderLows": [
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(1)",
+              "tag": "button",
+              "text": "Bộ lọc 2",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Chọn ảnh",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Album: Hè 2026 ×",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(3)",
+              "tag": "button",
+              "text": "Thẻ: #biển ×",
+              "ratio": 1.35
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(4)",
+              "tag": "button",
+              "text": "+ Thêm bộ lọc",
+              "ratio": 1.35
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(1)",
+              "tag": "button",
+              "text": "Phân loại",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Đổi tên",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(3)",
+              "tag": "button",
+              "text": "Contact sheet",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(4)",
+              "tag": "button",
+              "text": "Xuất ảnh",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(5)",
+              "tag": "button",
+              "text": "Xóa",
+              "ratio": 1.01
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(2) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.35
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(4) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.35
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(6) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.35
+            }
+          ],
+          "disabledLowContrast": [],
+          "disabledContrastUndecided": [],
+          "focusLeaks": [],
+          "badTransitions": [],
+          "hiddenAtRest": [],
+          "inlineHeightMismatches": [],
+          "coveredText": [],
+          "rtlChecks": {
+            "applicable": false,
+            "htmlDir": "",
+            "htmlLang": "en",
+            "missingDirRtl": false,
+            "arabicLetterSpacingViolations": 0,
+            "physicalLeftAlignViolations": 0,
+            "samples": [],
+            "passed": true
+          },
+          "keyboardMap": {
+            "tabbableCount": 44,
+            "positiveTabindexCount": 0,
+            "positiveTabindexSample": [],
+            "unnamedInteractiveCount": 0,
+            "unnamedSample": []
+          },
+          "componentInventory": {
+            "buttons": {
+              "totalRendered": 35,
+              "distinctSignatures": 5,
+              "clusters": [
+                {
+                  "signature": "h=44px|r=8px|fs=14px|bw=1px",
+                  "count": 17,
+                  "sample": "Before"
+                },
+                {
+                  "signature": "h=34px|r=8px|fs=12px|bw=1px",
+                  "count": 6,
+                  "sample": "Phân loại"
+                },
+                {
+                  "signature": "h=24px|r=50px|fs=12px|bw=1px",
+                  "count": 6,
+                  "sample": "✓"
+                },
+                {
+                  "signature": "h=32px|r=9999px|fs=12px|bw=1px",
+                  "count": 4,
+                  "sample": "Loại: Tất cả ×"
+                },
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=1px",
+                  "count": 2,
+                  "sample": "Bộ lọc 2"
+                }
+              ]
+            },
+            "inputs": {
+              "totalRendered": 8,
+              "distinctSignatures": 6,
+              "clusters": [
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=1px",
+                  "count": 3,
+                  "sample": "Tìm kiếm thư viện"
+                },
+                {
+                  "signature": "h=44px|r=8px|fs=16px|bw=1px",
+                  "count": 1,
+                  "sample": "Mặc định\n            Thư"
+                },
+                {
+                  "signature": "h=34px|r=8px|fs=14px|bw=1px",
+                  "count": 1,
+                  "sample": "Mới nhấtCũ nhấtDung lượn"
+                },
+                {
+                  "signature": "h=16px|r=0px|fs=16px|bw=0px",
+                  "count": 1,
+                  "sample": "Cỡ ảnh"
+                },
+                {
+                  "signature": "h=40px|r=8px|fs=14px|bw=0px",
+                  "count": 1,
+                  "sample": "Tìm kiếm thư viện"
+                },
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=0px",
+                  "count": 1,
+                  "sample": "Tìm kiếm"
+                }
+              ]
+            }
+          },
+          "hoverFails": [],
+          "axeViolations": []
+        },
+        {
+          "state": "mobile-375-light",
+          "passed": true,
+          "docOverflow": 0,
+          "bodyOverflow": 0,
+          "headerBloat": null,
+          "crushedBadges": [],
+          "clippedTables": [],
+          "tableHeaderFails": [],
+          "childOverflows": [],
+          "smallTargets": [],
+          "smallTargets44": [
+            {
+              "tag": "input",
+              "text": "Tìm kiếm thư viện",
+              "w": 299,
+              "h": 38
+            },
+            {
+              "tag": "select",
+              "text": "Mới nhấtCũ nhấtDung lượn",
+              "w": 139,
+              "h": 34
+            },
+            {
+              "tag": "input",
+              "text": "Cỡ ảnh",
+              "w": 141.6,
+              "h": 20
+            },
+            {
+              "tag": "input",
+              "text": "Tìm kiếm thư viện",
+              "w": 260.1,
+              "h": 40
+            },
+            {
+              "tag": "button",
+              "text": "Bộ lọc 2",
+              "w": 98,
+              "h": 39
+            },
+            {
+              "tag": "select",
+              "text": "Mới nhấtCũ nhấtDung lượn",
+              "w": 147,
+              "h": 38
+            },
+            {
+              "tag": "button",
+              "text": "Chọn ảnh",
+              "w": 90.7,
+              "h": 38
+            },
+            {
+              "tag": "button",
+              "text": "Loại: Tất cả ×",
+              "w": 107.1,
+              "h": 32
+            },
+            {
+              "tag": "button",
+              "text": "Album: Hè 2026 ×",
+              "w": 129.6,
+              "h": 32
+            },
+            {
+              "tag": "button",
+              "text": "Thẻ: #biển ×",
+              "w": 98.9,
+              "h": 32
+            },
+            {
+              "tag": "button",
+              "text": "+ Thêm bộ lọc",
+              "w": 108.2,
+              "h": 32
+            },
+            {
+              "tag": "button",
+              "text": "Phân loại",
+              "w": 75.9,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "Đổi tên",
+              "w": 64.3,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "Contact sheet",
+              "w": 105.9,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "Xuất ảnh",
+              "w": 74.3,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "Xóa",
+              "w": 45.6,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "Bỏ chọn",
+              "w": 69.7,
+              "h": 34
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "button",
+              "text": "✓",
+              "w": 24,
+              "h": 24
+            },
+            {
+              "tag": "input",
+              "text": "Tìm kiếm",
+              "w": 276.5,
+              "h": 38
+            },
+            {
+              "tag": "select",
+              "text": "Mới nhấtCũ nhấtDung lượn",
+              "w": 143,
+              "h": 38
+            }
+          ],
+          "clippedTargets": [],
+          "borderFails": [],
+          "labelledBorderLows": [
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(1)",
+              "tag": "button",
+              "text": "Bộ lọc 2",
+              "ratio": 1.3
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Chọn ảnh",
+              "ratio": 1.3
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Album: Hè 2026 ×",
+              "ratio": 1.3
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(3)",
+              "tag": "button",
+              "text": "Thẻ: #biển ×",
+              "ratio": 1.3
+            },
+            {
+              "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(4)",
+              "tag": "button",
+              "text": "+ Thêm bộ lọc",
+              "ratio": 1.3
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(1)",
+              "tag": "button",
+              "text": "Phân loại",
+              "ratio": 1.03
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(2)",
+              "tag": "button",
+              "text": "Đổi tên",
+              "ratio": 1.03
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(3)",
+              "tag": "button",
+              "text": "Contact sheet",
+              "ratio": 1.03
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(4)",
+              "tag": "button",
+              "text": "Xuất ảnh",
+              "ratio": 1.03
+            },
+            {
+              "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(5)",
+              "tag": "button",
+              "text": "Xóa",
+              "ratio": 1.03
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(2) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.3
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(4) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.3
+            },
+            {
+              "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(6) > button",
+              "tag": "button",
+              "text": "✓",
+              "ratio": 1.3
+            }
+          ],
+          "disabledLowContrast": [],
+          "disabledContrastUndecided": [],
+          "focusLeaks": [],
+          "badTransitions": [],
+          "hiddenAtRest": [],
+          "inlineHeightMismatches": [],
+          "coveredText": [],
+          "rtlChecks": {
+            "applicable": false,
+            "htmlDir": "",
+            "htmlLang": "en",
+            "missingDirRtl": false,
+            "arabicLetterSpacingViolations": 0,
+            "physicalLeftAlignViolations": 0,
+            "samples": [],
+            "passed": true
+          },
+          "keyboardMap": {
+            "tabbableCount": 44,
+            "positiveTabindexCount": 0,
+            "positiveTabindexSample": [],
+            "unnamedInteractiveCount": 0,
+            "unnamedSample": []
+          },
+          "componentInventory": {
+            "buttons": {
+              "totalRendered": 35,
+              "distinctSignatures": 5,
+              "clusters": [
+                {
+                  "signature": "h=44px|r=8px|fs=14px|bw=1px",
+                  "count": 17,
+                  "sample": "Before"
+                },
+                {
+                  "signature": "h=34px|r=8px|fs=12px|bw=1px",
+                  "count": 6,
+                  "sample": "Phân loại"
+                },
+                {
+                  "signature": "h=24px|r=50px|fs=12px|bw=1px",
+                  "count": 6,
+                  "sample": "✓"
+                },
+                {
+                  "signature": "h=32px|r=9999px|fs=12px|bw=1px",
+                  "count": 4,
+                  "sample": "Loại: Tất cả ×"
+                },
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=1px",
+                  "count": 2,
+                  "sample": "Bộ lọc 2"
+                }
+              ]
+            },
+            "inputs": {
+              "totalRendered": 8,
+              "distinctSignatures": 6,
+              "clusters": [
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=1px",
+                  "count": 3,
+                  "sample": "Tìm kiếm thư viện"
+                },
+                {
+                  "signature": "h=44px|r=8px|fs=16px|bw=1px",
+                  "count": 1,
+                  "sample": "Mặc định\n            Thư"
+                },
+                {
+                  "signature": "h=34px|r=8px|fs=14px|bw=1px",
+                  "count": 1,
+                  "sample": "Mới nhấtCũ nhấtDung lượn"
+                },
+                {
+                  "signature": "h=16px|r=0px|fs=16px|bw=0px",
+                  "count": 1,
+                  "sample": "Cỡ ảnh"
+                },
+                {
+                  "signature": "h=40px|r=8px|fs=14px|bw=0px",
+                  "count": 1,
+                  "sample": "Tìm kiếm thư viện"
+                },
+                {
+                  "signature": "h=38px|r=8px|fs=14px|bw=0px",
+                  "count": 1,
+                  "sample": "Tìm kiếm"
+                }
+              ]
+            }
+          },
+          "hoverFails": [],
+          "axeViolations": []
+        }
+      ],
+      "passed": true,
+      "needsReview": [
+        {
+          "ruleId": "axe/aria-prohibited-attr",
+          "engine": "axe",
+          "selector": ".la-chips",
+          "helpUri": "https://dequeuniversity.com/rules/axe/4.14/aria-prohibited-attr?application=axeAPI",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "Elements must only use permitted ARIA attributes",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "axe/color-contrast",
+          "engine": "axe",
+          "selector": ".la-search > span[aria-hidden=\"true\"]",
+          "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "Elements must meet minimum color contrast ratio thresholds",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "axe/color-contrast",
+          "engine": "axe",
+          "selector": ".is-sel.la-tile:nth-child(1) > .la-check[aria-label=\"Bỏ chọn ảnh\"]",
+          "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "Elements must meet minimum color contrast ratio thresholds",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "axe/color-contrast",
+          "engine": "axe",
+          "selector": ".la-tile:nth-child(2) > .la-check[aria-label=\"Chọn ảnh\"]",
+          "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "Elements must meet minimum color contrast ratio thresholds",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "axe/color-contrast",
+          "engine": "axe",
+          "selector": ".is-sel.la-tile:nth-child(3) > .la-check[aria-label=\"Bỏ chọn ảnh\"]",
+          "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "Elements must meet minimum color contrast ratio thresholds",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "axe/color-contrast",
+          "engine": "axe",
+          "selector": ".la-tile:nth-child(4) > .la-check[aria-label=\"Chọn ảnh\"]",
+          "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "Elements must meet minimum color contrast ratio thresholds",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "axe/color-contrast",
+          "engine": "axe",
+          "selector": ".is-sel.la-tile:nth-child(5) > .la-check[aria-label=\"Bỏ chọn ảnh\"]",
+          "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "Elements must meet minimum color contrast ratio thresholds",
+          "file": "library.html"
+        },
+        {
+          "ruleId": "axe/color-contrast",
+          "engine": "axe",
+          "selector": ".la-tile:nth-child(6) > .la-check[aria-label=\"Chọn ảnh\"]",
+          "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "states": [
+            "desktop-1440-dark",
+            "desktop-1440-light",
+            "zoom-720-dark",
+            "mobile-375-dark",
+            "mobile-375-light"
+          ],
+          "message": "Elements must meet minimum color contrast ratio thresholds",
+          "file": "library.html"
+        }
+      ],
+      "probeCoverage": [
+        {
+          "probe": "geometry",
+          "ruleId": "dsaf/runtime-overflow",
+          "eligible": null,
+          "tested": null,
+          "skipped": []
+        },
+        {
+          "probe": "axe",
+          "ruleId": "axe/*",
+          "eligible": null,
+          "tested": null,
+          "skipped": []
+        },
+        {
+          "probe": "disabledHover",
+          "ruleId": "dsaf/runtime-disabled-hover",
+          "eligible": 0,
+          "tested": 0,
+          "skipped": []
+        },
+        {
+          "probe": "disabledCursor",
+          "ruleId": "dsaf/runtime-disabled-cursor",
+          "eligible": 0,
+          "tested": 0,
+          "skipped": []
+        },
+        {
+          "probe": "focusNotObscured",
+          "ruleId": "dsaf/runtime-focus-obscured",
+          "eligible": 25,
+          "tested": 25,
+          "skipped": []
+        },
+        {
+          "probe": "labelInName",
+          "ruleId": "dsaf/runtime-label-in-name",
+          "eligible": 33,
+          "tested": 33,
+          "skipped": []
+        },
+        {
+          "probe": "keyboardTrap",
+          "ruleId": "dsaf/runtime-keyboard-trap",
+          "eligible": 47,
+          "tested": 47,
+          "skipped": []
+        },
+        {
+          "probe": "pointerCancellation",
+          "ruleId": "dsaf/runtime-pointer-cancellation",
+          "eligible": 11,
+          "tested": 6,
+          "skipped": [
+            {
+              "reason": "per-page limit of 6 controls",
+              "count": 5
+            },
+            {
+              "reason": "link or submit control without an inline down-event handler (not pressed, to avoid navigation; not counted as eligible)",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "probe": "forcedColors:border",
+          "ruleId": "dsaf/runtime-forced-colors",
+          "eligible": 25,
+          "tested": 25,
+          "skipped": []
+        },
+        {
+          "probe": "forcedColors:focus",
+          "ruleId": "dsaf/runtime-forced-colors",
+          "eligible": 12,
+          "tested": 12,
+          "skipped": []
+        },
+        {
+          "probe": "modalEscapeStack",
+          "ruleId": "dsaf/runtime-modal-stack",
+          "eligible": null,
+          "tested": 0,
+          "skipped": []
+        },
+        {
+          "probe": "focusPixelDiff",
+          "ruleId": "dsaf/runtime-focus-pixel-fail",
+          "eligible": 6,
+          "tested": 6,
+          "skipped": []
+        },
+        {
+          "probe": "textSpacingTorture",
+          "ruleId": "dsaf/runtime-text-spacing-clip",
+          "eligible": 60,
+          "tested": 60,
+          "skipped": []
+        },
+        {
+          "probe": "zoom200Resilience",
+          "ruleId": "dsaf/runtime-zoom-200-clip",
+          "eligible": null,
+          "tested": null,
+          "skipped": []
+        },
+        {
+          "probe": "darkLightPatches",
+          "ruleId": "dsaf/runtime-dark-light-patch",
+          "eligible": null,
+          "tested": null,
+          "skipped": []
+        },
+        {
+          "probe": "diacriticsAndStates:desktop",
+          "ruleId": "dsaf/runtime-diacritic-clip",
+          "eligible": null,
+          "tested": null,
+          "skipped": []
+        },
+        {
+          "probe": "diacriticsAndStates:dark",
+          "ruleId": "dsaf/runtime-diacritic-clip",
+          "eligible": null,
+          "tested": null,
+          "skipped": []
+        },
+        {
+          "probe": "diacriticsAndStates:mobile",
+          "ruleId": "dsaf/runtime-diacritic-clip",
+          "eligible": null,
+          "tested": null,
+          "skipped": []
+        },
+        {
+          "probe": "accentArea",
+          "ruleId": "dsaf/craft-accent-area-budget",
+          "eligible": null,
+          "tested": null,
+          "skipped": []
+        },
+        {
+          "probe": "craft:grayOnColor",
+          "ruleId": "dsaf/craft-gray-on-color",
+          "eligible": 60,
+          "tested": 60,
+          "skipped": []
+        },
+        {
+          "probe": "craft:concentricRadius",
+          "ruleId": "dsaf/craft-concentric-radius",
+          "eligible": 21,
+          "tested": 21,
+          "skipped": []
+        },
+        {
+          "probe": "craft:siblingControlRhythm",
+          "ruleId": "dsaf/craft-control-rhythm",
+          "eligible": null,
+          "tested": 18,
+          "skipped": []
+        }
+      ]
+    }
+  ],
+  "wiringDiff": null,
+  "screenshotDiff": null,
+  "lighthouse": null,
+  "multiPageConsistency": {
+    "consistencyScore": 100,
+    "grade": "A",
+    "routesCompared": 1,
+    "dimensionScores": {},
+    "driftItems": [],
+    "findings": [],
+    "passed": true
+  },
+  "brandDrift": null,
+  "craftQuality": {
+    "passed": false,
+    "floorPassed": true,
+    "findingsCount": 11
+  },
+  "slopScore": {
+    "slopScore": 0,
+    "grade": "A",
+    "advisoryOnly": true,
+    "tells": []
+  },
+  "disabledAudit": {
+    "passed": true,
+    "floorPassed": true,
+    "hoverViolations": 0,
+    "cursorViolations": 0
+  },
+  "forcedColors": {
+    "passed": true,
+    "violations": 0
+  },
+  "wcag22Probes": {
+    "passed": true,
+    "violations": 0
+  },
+  "modalEscapeStack": {
+    "passed": true,
+    "violations": 0
+  },
+  "forensicResilience": {
+    "focusPixelPassed": true,
+    "textSpacingPassed": true,
+    "zoom200Passed": true,
+    "reflow400Passed": true,
+    "iosInputZoomPassed": false,
+    "darkLightPatches": 0,
+    "themeScopeLeaks": 0,
+    "accentBudgetExceeded": false
+  },
+  "annotatedScreenshots": [],
+  "findings": [
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(1)",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"Bộ lọc 2\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(1) > button:nth-of-type(2)",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"Chọn ảnh\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(2)",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"Album: Hè 2026 ×\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(3)",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"Thẻ: #biển ×\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "section:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2) > button:nth-of-type(4)",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"+ Thêm bộ lọc\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(1)",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"Phân loại\" border contrast is 1.01:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(2)",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"Đổi tên\" border contrast is 1.01:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(3)",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"Contact sheet\" border contrast is 1.01:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(4)",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"Xuất ảnh\" border contrast is 1.01:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(5)",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"Xóa\" border contrast is 1.01:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(2) > button",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"✓\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(4) > button",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"✓\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-contrast",
+      "tier": "finish",
+      "severity": "note",
+      "engine": "dsaf",
+      "line": 1,
+      "selector": "div > div:nth-of-type(3) > div:nth-of-type(2) > figure:nth-of-type(6) > button",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "button \"✓\" border contrast is 1.35:1; the control is identified by its text label, so WCAG 1.4.11 does not require 3:1 here (advice).",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "dsaf/runtime-ios-input-zoom",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "bbox": {
+        "left": 38,
+        "top": 354,
+        "width": 299,
+        "height": 38
+      },
+      "message": "Mobile input 'Tìm kiếm thư viện' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom.",
+      "demotedBy": "profile:wcag22-aa"
+    },
+    {
+      "ruleId": "dsaf/runtime-ios-input-zoom",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "bbox": {
+        "left": 123.859375,
+        "top": 405,
+        "width": 139,
+        "height": 34
+      },
+      "message": "Mobile input 'Sắp xếp' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom.",
+      "demotedBy": "profile:wcag22-aa"
+    },
+    {
+      "ruleId": "dsaf/runtime-ios-input-zoom",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "bbox": {
+        "left": 32,
+        "top": 3843.5,
+        "width": 276.546875,
+        "height": 38
+      },
+      "message": "Mobile input 'Tìm kiếm' has font-size 14.0px (< 16px), triggering automatic iOS Safari viewport zoom.",
+      "demotedBy": "profile:wcag22-aa"
+    },
+    {
+      "ruleId": "dsaf/craft-concentric-radius",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "label": "section > input",
+      "message": "Non-concentric nested radius on section > input: childRadius (8px) diverges by 8px from expected 0px (R_inner = max(0, R_outer - padding) = 0px)."
+    },
+    {
+      "ruleId": "dsaf/craft-concentric-radius",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "label": "div > input",
+      "message": "Non-concentric nested radius on div > input: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 7px)."
+    },
+    {
+      "ruleId": "dsaf/craft-concentric-radius",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "label": "div > button",
+      "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+    },
+    {
+      "ruleId": "dsaf/craft-concentric-radius",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "label": "div > button",
+      "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+    },
+    {
+      "ruleId": "dsaf/craft-concentric-radius",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "label": "div > button",
+      "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+    },
+    {
+      "ruleId": "dsaf/craft-concentric-radius",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "label": "div > button",
+      "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+    },
+    {
+      "ruleId": "dsaf/craft-concentric-radius",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "label": "div > button",
+      "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+    },
+    {
+      "ruleId": "dsaf/craft-concentric-radius",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "label": "div > button",
+      "message": "Non-concentric nested radius on div > button: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 0px)."
+    },
+    {
+      "ruleId": "dsaf/craft-concentric-radius",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "label": "div > input",
+      "message": "Non-concentric nested radius on div > input: childRadius (8px) >= parentRadius (8px) (R_inner = max(0, R_outer - padding) = 7px)."
+    },
+    {
+      "ruleId": "dsaf/craft-control-rhythm",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "message": "Sibling control rhythm mismatch (row-4: 'Bộ lọc' vs 'Mới nhấtCũ nhấtDung lượng lớ'): heightDiff=10px (max 2px), centerlineDiff=0px (max 3px)."
+    },
+    {
+      "ruleId": "dsaf/craft-control-rhythm",
+      "tier": "reflex",
+      "severity": "warning",
+      "file": "library.html",
+      "line": 1,
+      "message": "Sibling control rhythm mismatch (row-6: 'Chọn ảnh' vs 'Yêu thích'): heightDiff=6px (max 2px), centerlineDiff=0px (max 3px)."
+    }
+  ],
+  "allPassed": true,
+  "needsReview": [
+    {
+      "ruleId": "axe/aria-prohibited-attr",
+      "engine": "axe",
+      "selector": ".la-chips",
+      "helpUri": "https://dequeuniversity.com/rules/axe/4.14/aria-prohibited-attr?application=axeAPI",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "Elements must only use permitted ARIA attributes",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "axe/color-contrast",
+      "engine": "axe",
+      "selector": ".la-search > span[aria-hidden=\"true\"]",
+      "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "Elements must meet minimum color contrast ratio thresholds",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "axe/color-contrast",
+      "engine": "axe",
+      "selector": ".is-sel.la-tile:nth-child(1) > .la-check[aria-label=\"Bỏ chọn ảnh\"]",
+      "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "Elements must meet minimum color contrast ratio thresholds",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "axe/color-contrast",
+      "engine": "axe",
+      "selector": ".la-tile:nth-child(2) > .la-check[aria-label=\"Chọn ảnh\"]",
+      "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "Elements must meet minimum color contrast ratio thresholds",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "axe/color-contrast",
+      "engine": "axe",
+      "selector": ".is-sel.la-tile:nth-child(3) > .la-check[aria-label=\"Bỏ chọn ảnh\"]",
+      "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "Elements must meet minimum color contrast ratio thresholds",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "axe/color-contrast",
+      "engine": "axe",
+      "selector": ".la-tile:nth-child(4) > .la-check[aria-label=\"Chọn ảnh\"]",
+      "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "Elements must meet minimum color contrast ratio thresholds",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "axe/color-contrast",
+      "engine": "axe",
+      "selector": ".is-sel.la-tile:nth-child(5) > .la-check[aria-label=\"Bỏ chọn ảnh\"]",
+      "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "Elements must meet minimum color contrast ratio thresholds",
+      "file": "library.html"
+    },
+    {
+      "ruleId": "axe/color-contrast",
+      "engine": "axe",
+      "selector": ".la-tile:nth-child(6) > .la-check[aria-label=\"Chọn ảnh\"]",
+      "helpUri": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+      "states": [
+        "desktop-1440-dark",
+        "desktop-1440-light",
+        "zoom-720-dark",
+        "mobile-375-dark",
+        "mobile-375-light"
+      ],
+      "message": "Elements must meet minimum color contrast ratio thresholds",
+      "file": "library.html"
+    }
+  ],
+  "profile": "wcag22-aa",
+  "unanalysedTargets": [],
+  "coverageStatus": "complete",
+  "failOn": "floor"
+}

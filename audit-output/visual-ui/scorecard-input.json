@@ -1,0 +1,220 @@
+{
+  "type": "visual",
+  "profile": "dev_b2b",
+  "scope": "image-studio primary screen (create) + library/queue/models drafts; before = current app after conformance fixes",
+  "finding_severities": {
+    "F-HIER-01": "minor",
+    "F-ZONE-01": "minor",
+    "F-TYPE-01": "minor",
+    "F-COLOR-01": "minor",
+    "F-GRID-01": "minor",
+    "F-RADIUS-01": "minor",
+    "F-SLOP-01": "minor",
+    "F-STATE-01": "minor",
+    "F-TOKEN-01": "minor",
+    "F-RESIL-01": "minor",
+    "F-CONTRAST-DRAFT": "moderate",
+    "F-A11Y-DRAFT": "moderate",
+    "F-IOS-DRAFT": "moderate",
+    "F-TINY-DRAFT": "minor"
+  },
+  "before": {
+    "V01": {
+      "score": 1,
+      "reason": "Single-column form; forecast line and helper texts compete with the primary CTA; result pane below the fold on 1440px.",
+      "findings": [
+        "F-HIER-01"
+      ]
+    },
+    "V02": {
+      "score": 1,
+      "reason": "Composer, options and result share one column; scanning path is long and zones are separated only by whitespace.",
+      "findings": [
+        "F-ZONE-01"
+      ]
+    },
+    "V03": {
+      "score": 1,
+      "reason": "Be Vietnam Pro applied app-wide; sizes mostly consistent but caption 12px and mixed weights remain; heading balance fixed earlier.",
+      "findings": [
+        "F-TYPE-01"
+      ]
+    },
+    "V04": {
+      "score": 1,
+      "reason": "tokens.css vendored and :root aliases map app vars; ~97 hardcoded colors remain, mostly intentional .sample illustrations and white-on-image.",
+      "findings": [
+        "F-COLOR-01"
+      ]
+    },
+    "V05": {
+      "score": 2,
+      "reason": "audit-runtime ALL PASSED on 5 viewport/theme states after conformance fixes; input focus indicators and control borders meet WCAG 1.4.11.",
+      "findings": []
+    },
+    "V06": {
+      "score": 1,
+      "reason": "Ad-hoc margins; no shared spacing scale enforcement; cards and rows use one-off padding values.",
+      "findings": [
+        "F-GRID-01"
+      ]
+    },
+    "V07": {
+      "score": 1,
+      "reason": "25 concentric-radius findings from craft audit; sibling controls (mode cards, ratio buttons) have uneven visual weight.",
+      "findings": [
+        "F-RADIUS-01"
+      ]
+    },
+    "V08": {
+      "score": 1,
+      "reason": "Utilitarian density; promptBar packs 4 text buttons; advanced settings hide behind a long details block.",
+      "findings": [
+        "F-SLOP-01"
+      ]
+    },
+    "V09": {
+      "score": 1,
+      "reason": "Focus-visible and disabled states fixed; but no empty/error/stress variants designed; sticky submit overlaps summary on desktop (fixed) yet state coverage is thin.",
+      "findings": [
+        "F-STATE-01"
+      ]
+    },
+    "V10": {
+      "score": 1,
+      "reason": "3-tier tokens.css exists but app consumes it through a flat :root alias layer; no semantic/component tier in app CSS.",
+      "findings": [
+        "F-TOKEN-01"
+      ]
+    },
+    "V11": {
+      "score": 1,
+      "reason": "No horizontal overflow after fixes; 27 advisory mobile targets under 44px; long prompts truncate without designed stress states.",
+      "findings": [
+        "F-RESIL-01"
+      ]
+    }
+  },
+  "after_track_a": {
+    "V01": {
+      "score": 2,
+      "reason": "Prompt bar unifies attach/count/actions; forecast becomes a single status line; one primary CTA with kbd hint.",
+      "findings": []
+    },
+    "V02": {
+      "score": 2,
+      "reason": "Form left / result right zoning at >=900px container; collapses cleanly under 719px.",
+      "findings": []
+    },
+    "V03": {
+      "score": 2,
+      "reason": "Consistent ui/caption scale, tabular-nums on counts and forecast, balanced headings, 16px mobile inputs.",
+      "findings": []
+    },
+    "V04": {
+      "score": 2,
+      "reason": "Semantic canvas/surface/border/ink/accent roles via shell tokens; status chip carries icon+text.",
+      "findings": []
+    },
+    "V05": {
+      "score": 2,
+      "reason": "audit-runtime allPassed on create.html: borders via --input token, forced-colors borders, disabled hover/cursor probes clean.",
+      "findings": []
+    },
+    "V06": {
+      "score": 2,
+      "reason": "4/8px spacing scale, uniform card padding, minmax(0,1fr) grids.",
+      "findings": []
+    },
+    "V07": {
+      "score": 1,
+      "reason": "9 concentric-radius craft advisories remain (card>inner radius deltas); sibling controls mostly aligned.",
+      "findings": [
+        "F-RADIUS-01"
+      ]
+    },
+    "V08": {
+      "score": 2,
+      "reason": "Purposeful density, no decorative noise; template-swap test: layout survives re-skinning with tokens only.",
+      "findings": []
+    },
+    "V09": {
+      "score": 2,
+      "reason": "Disabled/hover/focus probes pass; state blocks cover default/empty/stress/error; reduced-motion via tokens.",
+      "findings": []
+    },
+    "V10": {
+      "score": 1,
+      "reason": "Draft consumes shell Ink & Gold tokens directly; still no app-level semantic/component tier defined.",
+      "findings": [
+        "F-TOKEN-01"
+      ]
+    },
+    "V11": {
+      "score": 2,
+      "reason": "Container queries at 719px, minmax(0,1fr), 16px mobile inputs, zero overflow in audit.",
+      "findings": []
+    }
+  },
+  "after_track_b": {
+    "V01": {
+      "score": 2,
+      "reason": "Interview-as-path is the focal journey; prompt preview and canvas give immediate payoff visibility.",
+      "findings": []
+    },
+    "V02": {
+      "score": 2,
+      "reason": "Brief rail / canvas / recent strip zoning mirrors the mental model: decide -> generate -> browse.",
+      "findings": []
+    },
+    "V03": {
+      "score": 2,
+      "reason": "Prompt preview set in readable measure; step counter and progress use tabular numerals.",
+      "findings": []
+    },
+    "V04": {
+      "score": 2,
+      "reason": "Gold accent reserved for the single key action per view per DS rules; status colors carry text labels.",
+      "findings": []
+    },
+    "V05": {
+      "score": 2,
+      "reason": "audit-runtime allPassed; radiogroup implemented as real APG widget with keyboard support.",
+      "findings": []
+    },
+    "V06": {
+      "score": 2,
+      "reason": "Consistent 4/8px rhythm across rail, brief and canvas cards.",
+      "findings": []
+    },
+    "V07": {
+      "score": 1,
+      "reason": "12 concentric-radius craft advisories remain; path buttons and chips otherwise aligned.",
+      "findings": [
+        "F-RADIUS-01"
+      ]
+    },
+    "V08": {
+      "score": 2,
+      "reason": "Distinctive interview-first direction without slop tells; brand tokens carry the identity.",
+      "findings": []
+    },
+    "V09": {
+      "score": 2,
+      "reason": "Path switcher, chips, progress all have visible states; audit probes pass.",
+      "findings": []
+    },
+    "V10": {
+      "score": 1,
+      "reason": "Same token-tier limitation as Track A; component anatomy documented but not tokenized.",
+      "findings": [
+        "F-TOKEN-01"
+      ]
+    },
+    "V11": {
+      "score": 2,
+      "reason": "Single-column collapse under 719px; strip scroll regions keyboard-focusable; zero overflow.",
+      "findings": []
+    }
+  }
+}
