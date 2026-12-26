@@ -1,10 +1,32 @@
 # Image Studio
 
-Nhấp đúp **Image Studio.app** trên Desktop để tạo ảnh. App tự mở ComfyUI và giao diện trên máy tại http://127.0.0.1:8189.
+A private, fully local image generation studio for Apple Silicon Macs. It pairs a native macOS shell with a Python backend and ComfyUI to generate, organize, and edit images with open-weight models — no cloud calls, no API keys, no telemetry.
 
-## Cài lần đầu trên Mac Apple Silicon
+![checks](https://github.com/zintaen/image-studio/actions/workflows/checks.yml/badge.svg)
 
-Cần macOS 14 trở lên, Xcode Command Line Tools (`xcode-select --install`), [uv](https://docs.astral.sh/uv/) hoặc Homebrew và quyền đọc repo riêng tư. Nên có ít nhất 30 GB trống cho cài đặt, cache và swap. Máy thử dùng Apple Silicon. Mức RAM thực tế phụ thuộc model và kích thước ảnh.
+## Features
+
+- **Guided prompt interview.** Answer a few structured questions (subject, style, scene, lighting, mood, constraints) and the app composes a clean English prompt for the model. Optional AI polish via your local provider. A manual composer remains for direct control.
+- **Local image models.** Qwen Image 2.1 in GGUF quantizations (Q4_K_M recommended, INT8/BF16 encoder options), plus SD 1.5 and SDXL Base checkpoints.
+- **Library.** Search (including `tag:` and `album:` filters), favorites, albums, virtual folders, tags, bulk select, batch rename, ZIP export, contact sheets, and a trash with undo.
+- **Auto-tagging.** Finished images are tagged on-device with Apple Vision — toggleable in Settings.
+- **Queue with forecasts.** Estimated per-image time is computed from your own recent runs, not generic benchmarks.
+- **Model manager.** Download weights from Hugging Face with resume support, or link local files. SHA-256 verification on link and import. First-run setup card lists exactly what is missing.
+- **Editor.** Describe, inpaint, extend, and derive variants from existing images.
+- **Bilingual UI.** Vietnamese and English, switchable in Settings.
+- **Backup and restore.** One-click library backup (database + images) and restore, for moving between Macs.
+
+## Requirements
+
+- macOS 14 or later on Apple Silicon
+- Xcode Command Line Tools (`xcode-select --install`)
+- [uv](https://docs.astral.sh/uv/) or Homebrew
+- ~30 GB free disk for installation, caches, and swap
+- GitHub CLI (`gh`) or Git access to clone this repository
+
+Model licenses apply to the weights you download — review the terms of [Omni](https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized) and [Qwen](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) before installing.
+
+## Install
 
 ```sh
 gh auth login
@@ -13,37 +35,73 @@ cd image-studio
 ./Install.command
 ```
 
-Nếu đã đăng nhập GitHub thì bỏ qua bước đăng nhập. Cũng có thể clone bằng Git rồi nhấp đúp Install.command trong thư mục vừa clone. Trình cài dùng Homebrew để cài uv nếu thiếu, tải ComfyUI và GGUF theo commit cố định, Python 3.12, các thư viện và khoảng 15,2 GB trọng số từ Hugging Face. Kiểm tra điều khoản của [Omni](https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized) và [Qwen](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) trước khi tải. Mỗi tệp được kiểm tra SHA-256. Chạy lại nếu mạng gián đoạn.
+Already authenticated? Skip the login step — cloning with plain Git works too.
 
-Bản cài mới dùng Q4_K_M và encoder INT8. Dùng `./Install.command BF16` để tải encoder BF16 lớn hơn. Đóng app trước khi cài lại. Trình cài dựng app tại ~/Applications và tạo liên kết Desktop nếu chưa có. Giữ thư mục clone tại chỗ. Nếu di chuyển, chạy lại `zsh macos/build.sh`. Repo không chứa ảnh, lịch sử, cấu hình cá nhân hoặc model.
+The installer uses Homebrew to install `uv` if needed, then fetches pinned ComfyUI and GGUF revisions, Python 3.12, dependencies, and about 15 GB of model weights from Hugging Face. Every file is SHA-256 verified. Re-run it if the network drops; downloads resume.
 
-## Tạo ảnh
+`./Install.command BF16` installs the larger BF16 text encoder instead of INT8.
 
-- Mặc định là Q4_K_M khi có sẵn và Nhanh 8 bước cho Qwen Image 2.1. Model chọn lần sau được lưu trên máy. Trong Tuỳ chỉnh nâng cao có lựa chọn bộ mã hóa, seed, chi tiết cần tránh.
-- Bấm Phỏng vấn để trả lời từng câu hỏi và nhận mô tả tiếng Anh, có thể trau chuốt bằng AI trên máy trước khi dùng. Giao diện có tiếng Việt và English trong Cài đặt.
-- Bấm Chạy lại để dùng workflow, seed và ảnh đã lưu. Kết quả có thể thay đổi theo phiên bản engine. Tạo biến thể dùng thiết lập đang chọn, seed mới và mô tả của ảnh trước.
-- Phần dự báo thời gian dựa trên các lần đo gần nhất với cùng model và encoder. Đây là ước lượng, không đảm bảo đủ bộ nhớ. Ảnh mới tự được gợi ý thẻ bằng Vision trên máy, có thể tắt trong Cài đặt.
-- Thư viện có tìm kiếm (gồm thẻ: và album:), đánh dấu yêu thích, album, thư mục ảo, thẻ, lọc, chọn nhiều ảnh, đổi tên hàng loạt, xuất ZIP và contact sheet. 24 ảnh mỗi trang. PNG gốc nằm trong ComfyUI/output. Tệp PNG có thể chứa prompt và thông số tạo ảnh.
-- Xóa đưa ảnh vào Thùng rác Studio và có thể hoàn tác hoặc khôi phục. Chỉ khi chọn chuyển sang Thùng rác macOS file gốc mới rời thư viện. Số đo hiệu năng của ảnh đã xóa vẫn được giữ.
+When done, **Image Studio.app** is in `~/Applications` with a Desktop link, and the UI opens at <http://127.0.0.1:8189>.
 
-## Đóng ứng dụng
+Close the app before reinstalling. Keep the cloned folder in place — moving it requires re-running `zsh macos/build.sh`.
 
-Bấm nút đỏ hoặc ⌘Q. Khi còn tác vụ, chọn chờ hoàn tất, hủy và thoát hoặc quay lại. Khi đang chờ, bấm đóng lần nữa để đổi lựa chọn. Trong lúc đóng, Studio tạm ngừng nhận yêu cầu tạo ảnh và nhập model. Chỉ tiến trình do phiên này khởi chạy mới bị dừng. Dịch vụ chạy riêng từ Terminal vẫn do người dùng quản lý.
+## Generating images
 
-Mỗi dịch vụ có thư mục tạm theo phiên và tối đa hai file log khoảng 1 MiB mỗi file trong macos. Tiến trình giám sát dọn thư mục và dừng nhóm tiến trình con kể cả khi ứng dụng chính bị buộc thoát. Không xóa file tải dở hỗ trợ tiếp tục, ảnh đầu ra hoặc bộ nhớ đệm model. Sau khi cập nhật mã nguồn, đóng app và chạy `zsh macos/build.sh` để dựng lại gói macOS.
+The default path is **Interview**: answer a few questions and the app writes the prompt. Switch to **Write it yourself** for the classic composer. Both feed the same pipeline, so aspect ratio, mode, encoder, LoRA, and reference-image options behave identically.
 
-## Model
+- Default model is Qwen Image 2.1 GGUF Q4_K_M with the 8-step Turbo LoRA ("Fast" mode). Your last model choice is remembered.
+- **Advanced settings** holds encoder, seed, negative prompt, and presets for one-click configuration reuse.
+- **Rerun** repeats a job with its saved workflow, seed, and inputs. **Variant** reuses the description with a fresh seed.
+- Time forecasts are estimates from your own measurements; the queue can pause if memory is tight.
 
-- Qwen Image 2.1 GGUF cần Qwen3-VL 8B, VAE tương ứng và LoRA Omni Turbo cho chế độ Nhanh.
-- SD 1.5 và SDXL Base nhận checkpoint SafeTensors tiêu chuẩn đầy đủ UNet, CLIP và VAE. Dùng Euler 20 hoặc 35 bước, img2img với denoise 0,7. Không dùng LoRA Qwen. Không hỗ trợ checkpoint chỉ có UNet hoặc định dạng pickle.
-- Với file trên SSD, chọn Liên kết và dán đường dẫn bằng ⌥⌘C trong Finder. Sau khi đổi điểm gắn ổ, bấm Làm mới. Studio xác minh SHA-256 trước khi cập nhật vị trí. Không tháo ổ trong khi tạo ảnh.
-- Tải từ Hugging Face lưu file dở theo SHA-256. Mất mạng sẽ tự thử lại, có thể chọn lại cùng file và ổ để tải tiếp. Máy chủ không hỗ trợ Range sẽ yêu cầu tải từ đầu. Hủy chủ động sẽ dọn file đang tải.
-- Trang Model nhóm thành phần theo mục đích: bộ mã hóa văn bản, VAE, LoRA tốc độ và LoRA phong cách. Khi chưa có đủ thành phần, thẻ Thiết lập lần đầu liệt kê phần cần tải; Studio không tạo ảnh khi thiếu model, encoder hoặc VAE.
+## Library and organization
 
-## Bảo trì
+Images live in the Library with 24 per page. You can favorite, tag, group into albums, search with `tag:name` / `album:name` queries, select multiple items for batch rename or export, and build contact sheets. Deleting moves items to the Studio trash where they can be restored; only an explicit "move to macOS Trash" removes the original file.
 
-Chạy lệnh từ thư mục gốc dự án. setup/runtime.sh kiểm tra hai phiên bản git đã ghim, bản vá cho qwen_image21 và gói Python. Khi thiếu repo hoặc môi trường, script có thể tải lại mã và dựng môi trường Python 3.12 qua uv. Không tải lại trọng số. macos/build.sh dựng lại app bằng Swift, ký ad hoc để chạy cục bộ. Chạy ComfyUI/.venv/bin/python -m unittest -v khi ComfyUI đang mở để kiểm tra; test_studio.test_standard cần cổng 8188.
+Original PNGs stay in `ComfyUI/output`. Note that generated PNGs may embed prompt and parameter metadata.
 
-studio.sqlite3 là nguồn lịch sử và tuỳ chọn hiện tại, library.json là ảnh chụp trước chuyển đổi. Chạy ComfyUI/.venv/bin/python setup/backup.py để lưu bản sao SQLite nhất quán cùng các file cấu hình. Trong Cài đặt, mục Dữ liệu có Sao lưu thư viện (tệp zip gồm database và ảnh) và Khôi phục thư viện để nhập lại tệp đó; ảnh và mục lịch sử được gộp vào thư viện hiện tại. Sao lưu riêng ComfyUI/input/omni-studio, ComfyUI/output và các model khi chuyển máy. Không xóa thư mục backup trước khi đã xác minh bản sao. Thumbnails có thể tạo lại từ PNG.
+## Models
 
-Dữ liệu đo chi tiết của từng bài kiểm thử nằm trong benchmark. Các số đo RAM toàn máy và swap chịu ảnh hưởng của ứng dụng khác. Thời gian là thời gian xử lý của ComfyUI, không tính tải file hay thời gian chờ.
+- **Qwen Image 2.1 GGUF** needs the Qwen3-VL 8B encoder, the matching VAE, and the Omni Turbo LoRA for Fast mode.
+- **SD 1.5 / SDXL Base** need full SafeTensors checkpoints (UNet + CLIP + VAE). Use Euler, 20–35 steps, img2img denoise 0.7. Do not apply Qwen LoRAs. UNet-only or pickle checkpoints are not supported.
+- To use files on an external SSD, choose **Link**, paste the path (⌥⌘C in Finder), and press **Rescan** after remounting. The app verifies SHA-256 before accepting a new location. Do not disconnect the drive while generating.
+- Hugging Face downloads resume after network failures and can be cancelled cleanly.
+
+The Models page groups components by purpose — text encoder, VAE, speed LoRA, style LoRA — and shows a first-run checklist until the required pieces are installed.
+
+## Data and privacy
+
+Everything runs on your Mac. There are no accounts, no analytics, and no outbound requests beyond the model downloads you trigger.
+
+- `studio.sqlite3` holds job history and settings; `library.json` is the pre-migration image snapshot.
+- **Settings → Data → Backup library** writes a ZIP with the database and images; **Restore library** merges one back, useful when moving to another Mac.
+- Back up `ComfyUI/input/omni-studio`, `ComfyUI/output`, and your model folders separately when migrating. Verify a backup before deleting the old one.
+
+## Development
+
+The app is a thin native shell over a local web UI:
+
+| Path | Purpose |
+|---|---|
+| `studio.py`, `studio_ops.py`, `models.py`, `records.py`, `workflows.py` | Backend API and job orchestration |
+| `app.js`, `index.html`, `style.css`, `workspace.css`, `interview.*` | Create screen, interview flow, shared styles |
+| `library-ui.*`, `studio-ui.*`, `editor.*` | Library, tiles, and image editor |
+| `manager.*`, `model_hub.py` | Models page and Hugging Face downloads |
+| `i18n.js`, `tokens.css`, `fonts/` | Vietnamese/English strings and the vendored design tokens |
+| `macos/` | Swift shell that supervises ComfyUI and the backend |
+| `setup/` | Installer scripts (`runtime.sh`, `weights.py`, `backup.py`) |
+| `tests/`, `test_*.py` | Unit tests and the CI smoke test |
+
+Checks run in CI on every push (`.github/workflows/checks.yml`): ruff, `node --check`, ESLint syntax rules, Swift typecheck, app build + codesign, and a Playwright smoke test against real local APIs.
+
+```sh
+ComfyUI/.venv/bin/python -m unittest        # unit tests (needs ComfyUI running for one test)
+ruff check ./*.py setup/*.py tests/*.py
+for f in ./*.js tests/*.cjs; do node --check "$f"; done
+```
+
+After updating source code, quit the app and run `zsh macos/build.sh` to rebuild the macOS bundle.
+
+## Project status
+
+This is a personal tool built for daily use on one Apple Silicon machine. The benchmark numbers under `benchmark/` were measured on specific hardware — RAM and timing vary with your setup and other running apps.
