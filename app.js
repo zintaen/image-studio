@@ -454,12 +454,17 @@ async function refresh() {
     jobs = data.jobs;
     connected = data.online;
     turbo = data.turbo;
-    $("#encoder option[value=BF16]").disabled = !data.encoders.includes("BF16");
-    $("#encoder option[value=INT8]").disabled = !data.encoders.includes("INT8");
-    if (data.encoders.includes("INT8") && !$("#encoder").dataset.ready) {
-      $("#encoder").dataset.ready = 1;
+    const picker = $("#encoder");
+    const available = data.encoders;
+    for (const opt of picker.options)
+      opt.disabled = !available.includes(opt.value);
+    if (available.length && picker.dataset.ready !== available.join(",")) {
+      picker.dataset.ready = available.join(",");
       preferences.then((p) => {
-        if (!data.encoders.includes("BF16") || p.encoder === "INT8") $("#encoder").value = "INT8";
+        const choice = available.includes(p.encoder) ? p.encoder : available[0];
+        for (const opt of picker.options)
+          opt.defaultSelected = opt.value === choice;
+        picker.value = choice;
         forecast();
       });
     }

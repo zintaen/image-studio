@@ -233,7 +233,10 @@ async def submit(req):
         if "image" in form:
             ref = await asyncio.to_thread(reference, form["image"].file.read())
         w, h = sizes[ratio]
-        encoder = form.get("encoder", "BF16")
+        encoder = form.get("encoder") or next(
+            (key for key, name in workflows.ENCODERS.items()
+             if (comfy / "models/text_encoders" / name).is_file()), None
+        )
         sd = models.directory(model) == models.CHECKPOINTS
         if sd:
             encoder = "Built-in"
