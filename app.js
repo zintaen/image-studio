@@ -144,6 +144,7 @@ function openImage(j) {
 function tile(j, caption = false) {
   const b = document.createElement("button"),
     im = new Image();
+  b.type = "button";
   im.loading = "lazy";
   im.src = "/thumb/" + j.id;
   im.alt = j.text;
@@ -286,30 +287,169 @@ function label(j) {
     return t("Đã dừng");
   return t("Không tạo được ảnh");
 }
+function qbThumb(j) {
+  const wrap = document.createElement("span");
+  wrap.className = "qb-thumb";
+  if (j.file) {
+    const im = new Image();
+    im.loading = "lazy";
+    im.src = "/thumb/" + j.id;
+    im.alt = "";
+    wrap.append(im);
+  } else wrap.textContent = "✦";
+  return wrap;
+}
+function qbMeta(parts) {
+  return parts.filter(Boolean).join(" · ");
+}
 function tasks() {
-  let rows = [...jobs.filter(live).reverse(), ...jobs.filter((j) => !live(j))];
-  $("#tasks").replaceChildren(
-    ...rows.map((j) => {
-      const row = document.createElement("div");
-      row.className = "task";
-      if (j.file) row.append(tile(j));
-      const info = document.createElement("div"),
-        title = document.createElement("strong"),
-        p = document.createElement("p"),
-        btn = document.createElement("button");
-      title.textContent =
-        label(j) + " · " + (j.seconds ? time(j.seconds) : j.steps + " " + t("bước"));
-      p.textContent = j.error ? tDeep(j.error) : j.text;
-      info.append(title, p);
-      row.append(info);
-      btn.textContent = live(j) ? t("Hủy") : j.file ? t("Xem ảnh") : t("Thử lại");
-      btn.onclick = () =>
-        live(j) ? cancel(j) : j.file ? openImage(j) : reuse(j);
-      row.append(btn);
-      return row;
-    }),
-  );
-  if (!rows.length) $("#tasks").textContent = t("Hàng đợi trống.");
+  const host = $("#tasks");
+  const pending = [...jobs.filter(live)].reverse();
+  const running = pending[0] || null;
+  const waiting = pending.slice(1);
+  const done = jobs.filter((j) => !live(j)).slice(0, 8);
+  const frag = document.createDocumentFragment();
+  const modeLabel = (j) =>
+    j.steps ? (j.steps <= 20 ? t("Nhanh") : t("Chất lượng")) : "";
+  if (running) {
+    const hero = document.createElement("section");
+    hero.className = "qb-hero";
+    const stage = document.createElement("div");
+    stage.className = "qb-hero-stage";
+    if (running.file) {
+      const im = new Image();
+      im.src = "/thumb/" + running.id;
+      im.alt = "";
+      stage.append(im);
+    } else stage.textContent = "◐";
+    const info = document.createElement("div");
+    const eyebrow = document.createElement("p");
+    eyebrow.className = "qb-eyebrow";
+    eyebrow.textContent =
+      label(running) +
+      (running.seconds ? " · " + t("Đã chạy ") + time(running.seconds) : "");
+    const prompt = document.createElement("p");
+    prompt.className = "qb-prompt";
+    prompt.textContent = running.error ? tDeep(running.error) : running.text;
+    const bar = document.createElement("progress");
+    bar.max = running.steps || 100;
+    if (running.step) bar.value = running.step;
+    const meta = document.createElement("div");
+    meta.className = "qb-hero-meta";
+    meta.textContent = qbMeta([
+      running.ratio,
+      modeLabel(running),
+      running.model_name || "",
+      running.step && running.steps
+        ? t("Bước ") + running.step + " / " + running.steps
+        : "",
+    ]);
+    const stop = document.createElement("button");
+    stop.type = "button";
+    stop.className = "muted";
+    stop.textContent = t("Hủy ảnh này");
+    stop.onclick = () => cancel(running);
+    info.append(eyebrow, prompt, bar, meta, stop);
+    hero.append(stage, info);
+    frag.append(hero);
+  }
+  if (waiting.length || done.length) {
+    const cols = document.createElement("div");
+    cols.className = "qb-cols";
+    if (waiting.length) {
+      const card = document.createElement("section");
+      card.className = "qb-card";
+      const head = document.createElement("div");
+      head.className = "qb-card-head";
+      const h = document.createElement("h2");
+      h.textContent = t("Tiếp theo");
+      const count = document.createElement("span");
+      count.className = "qb-count";
+      count.textContent = waiting.length + " " + t("ảnh chờ");
+      head.append(h, count);
+      const list = document.createElement("ol");
+      list.className = "qb-queue";
+      waiting.forEach((j, i) => {
+        const li = document.createElement("li");
+        const pos = document.createElement("span");
+        pos.className = "qb-pos";
+        pos.textContent = i + 1;
+        const body = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = j.text;
+        const small = document.createElement("small");
+        small.textContent = qbMeta([modeLabel(j), j.steps ? j.steps + " " + t("bước") : ""]);
+        body.append(strong, small);
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "qb-icon";
+        cancelBtn.textContent = "✕";
+        cancelBtn.setAttribute("aria-label", t("Hủy"));
+        cancelBtn.title = t("Hủy");
+        cancelBtn.onclick = () => cancel(j);
+        li.append(pos, qbThumb(j), body, cancelBtn);
+        list.append(li);
+      });
+      card.append(head, list);
+      cols.append(card);
+    }
+    if (done.length) {
+      const card = document.createElement("section");
+      card.className = "qb-card";
+      const head = document.createElement("div");
+      head.className = "qb-card-head";
+      const h = document.createElement("h2");
+      h.textContent = t("Đã xong gần đây");
+      head.append(h);
+      const list = document.createElement("ul");
+      list.className = "qb-done";
+      for (const j of done) {
+        const li = document.createElement("li");
+        if (!j.file) li.classList.add("qb-done--fail");
+        const body = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = j.file ? j.file : label(j);
+        const small = document.createElement("small");
+        small.textContent = j.error
+          ? tDeep(j.error)
+          : qbMeta([
+              j.file ? label(j) : "",
+              j.seconds ? time(j.seconds) : "",
+              j.steps ? j.steps + " " + t("bước") : "",
+            ]);
+        body.append(strong, small);
+        const act = document.createElement("button");
+        act.type = "button";
+        act.textContent = j.file ? t("Xem ảnh") : t("Thử lại");
+        act.onclick = () => (j.file ? openImage(j) : reuse(j));
+        if (j.file) li.append(qbThumb(j));
+        li.append(body, act);
+        list.append(li);
+      }
+      card.append(head, list);
+      cols.append(card);
+    }
+    frag.append(cols);
+  }
+  if (!frag.childNodes.length) {
+    const empty = document.createElement("div");
+    empty.className = "qb-empty";
+    empty.innerHTML = '<span class="qb-empty-glyph" aria-hidden="true">✦</span>';
+    const h = document.createElement("h3");
+    h.textContent = t("Không có gì đang chạy");
+    const p = document.createElement("p");
+    p.className = "qb-muted";
+    p.textContent = t("Mô tả ý tưởng của bạn, Image Studio sẽ lo phần còn lại.");
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "primary";
+    go.style.width = "auto";
+    go.textContent = t("Tạo ảnh");
+    go.onclick = () => view("create");
+    empty.append(h, p, go);
+    frag.append(empty);
+  }
+  host.replaceChildren(frag);
 }
 function syncMode(){
   const fast = $("[value=fast]");
@@ -346,6 +486,16 @@ function render() {
     running && j ? t("Ảnh đã tạo") : running ? t("Đang tạo ảnh") : t("Kết quả");
   const check = window.studioCheck?.();
   syncCopies();
+  const meta = $("#canvasMeta");
+  if (meta)
+    meta.textContent = [
+      $("#pickModel").selectedOptions[0]?.text?.replace(/\s*·\s*Ngoại tuyến$/, "") || "",
+      form.elements.ratio?.value || "",
+      form.elements.mode?.value === "quality" ? t("Chất lượng") : t("Nhanh"),
+      $("#copies").value ? Number($("#copies").value) + " " + t("ảnh") : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
   const count = Number($("#copies").value);
   const reason = (check && !check.ready && check.reason) || deviceLimits.reason || forecastBlock ||
      (pending.length + count > deviceLimits.capacity ? t("Có thể xếp thêm ")+Math.max(0,deviceLimits.capacity-pending.length)+t(" ảnh. Giảm số ảnh hoặc chờ lượt hiện tại.") : "");
@@ -520,6 +670,8 @@ form.onkeydown = (e) => {
 form.onsubmit = async (e) => {
   e.preventDefault();
   if (submit.disabled || !promptBox.value.trim()) {
+    if (!promptBox.value.trim() && window.studioInterviewPath)
+      window.studioInterviewPath("manual");
     promptBox.focus();
     return;
   }

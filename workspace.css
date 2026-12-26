@@ -4,7 +4,7 @@ header {background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filt
 .tools{gap:8px}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible {outline:3px solid var(--violet);outline-offset:3px}
 #composer,article,#library,#models,#performance,#queue{box-shadow:var(--shadow)}
-#composer{padding:20px}
+#composer{padding:0}
 #composer .model{margin:14px 0 12px}
 #composer .promptTitle button,#promptBar button{font-size:12px;padding:6px 7px;gap:5px}
 #composer .promptTitle button{color:var(--violet)}

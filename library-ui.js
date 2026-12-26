@@ -146,6 +146,186 @@
   el("tools").prepend($("#search"));
   $("#search").placeholder = t("Tìm mô tả, thẻ, tên file hoặc seed");
   $("#search").setAttribute("aria-label", $("#search").placeholder);
+
+  /* Track B shell: facet rail + main column + inspector */
+  const shell = textNode("div", "", "lb-shell");
+  const rail = textNode("aside", "", "lb-rail");
+  rail.setAttribute("aria-label", t("Bộ lọc thư viện"));
+  const railSearch = textNode("div", "", "lb-rail-search");
+  railSearch.append($("#search"));
+  const navColl = textNode("nav", "", "lb-rail-group");
+  const navKind = textNode("nav", "", "lb-rail-group");
+  const navTag = textNode("nav", "", "lb-rail-group");
+  rail.append(railSearch, navColl, navKind, navTag);
+  const main = textNode("div", "", "lb-main");
+  const insp = textNode("aside", "", "lb-inspector");
+  insp.setAttribute("aria-label", t("Chi tiết ảnh"));
+  for (const child of [...library.children])
+    if (child !== $("#search")) main.append(child);
+  const statusbar = textNode("div", "", "lb-statusbar");
+  main.append(statusbar);
+  shell.append(rail, main, insp);
+  library.append(shell);
+  let lastTotal = 0,
+    lastBin = 0;
+  function railHead(text) {
+    return textNode("p", text, "lb-rail-h");
+  }
+  function railItem(label, active, fn, count) {
+    const b = textNode("button", "", "lb-rail-item");
+    b.type = "button";
+    b.append(document.createTextNode(label));
+    if (count != null) b.append(textNode("span", String(count), "lb-rail-n"));
+    if (active) {
+      b.classList.add("on");
+      b.setAttribute("aria-current", "true");
+    }
+    b.onclick = fn;
+    return b;
+  }
+  function facetActive(key, value) {
+    return !inTrash && !onlyStars && el(key).value === value;
+  }
+  function drawRail() {
+    const coll = [railHead(t("Bộ sưu tập"))];
+    coll.push(
+      railItem(t("Tất cả ảnh"), !inTrash && !onlyStars, () => switchTab("all")),
+      railItem(t("Yêu thích"), onlyStars, () => switchTab("star")),
+    );
+    for (const a of facets.album || [])
+      coll.push(
+        railItem(
+          a,
+          facetActive("album", a),
+          () => {
+            el("album").value = a;
+            filterChanged();
+          },
+        ),
+      );
+    coll.push(
+      railItem(
+        t("Thùng rác"),
+        inTrash,
+        () => switchTab("bin"),
+        lastBin || null,
+      ),
+    );
+    navColl.replaceChildren(...coll);
+    const kinds = (facets.kind || []).filter(Boolean);
+    const kindNodes = [railHead(t("Loại"))];
+    if (kinds.length)
+      for (const k of kinds)
+        kindNodes.push(
+          railItem(
+            t(k),
+            facetActive("kind", k),
+            () => {
+              el("kind").value = k;
+              filterChanged();
+            },
+          ),
+        );
+    else kindNodes.push(textNode("small", t("Chưa có dữ liệu"), "lb-rail-note"));
+    navKind.replaceChildren(...kindNodes);
+    const tags = (facets.tags || []).slice(0, 8);
+    const tagNodes = [railHead(t("Thẻ phổ biến"))];
+    if (tags.length) {
+      tagNodes.push(
+        railItem(t("Tất cả thẻ"), !el("tag").value && !inTrash, () => {
+          el("tag").value = "";
+          filterChanged();
+        }),
+      );
+      for (const tag of tags)
+        tagNodes.push(
+          railItem(
+            "#" + tag,
+            facetActive("tag", tag),
+            () => {
+              el("tag").value = tag;
+              filterChanged();
+            },
+          ),
+        );
+    } else tagNodes.push(textNode("small", t("Chưa có thẻ"), "lb-rail-note"));
+    navTag.replaceChildren(...tagNodes);
+  }
+  function drawStatusbar() {
+    statusbar.replaceChildren();
+    const left = textNode("span", "", "lb-statusbar-l");
+    left.textContent =
+      lastTotal +
+      " " +
+      t("ảnh") +
+      (chosen.size ? " · " + chosen.size + " " + t("đã chọn") : "");
+    const right = textNode("span", "", "lb-statusbar-r");
+    right.textContent = t("Space xem nhanh") + " · ⌘⌫ " + t("Xóa ảnh");
+    statusbar.append(left, right);
+  }
+  function drawInspector() {
+    insp.replaceChildren();
+    insp.append(textNode("p", t("Ảnh đã chọn"), "lb-insp-h"));
+    if (selecting && chosen.size === 1) {
+      const j = [...chosen.values()][0];
+      if (!j.missing) {
+        const hero = textNode("div", "", "lb-insp-hero");
+        const im = new Image();
+        im.src = j.archived_at ? src(j) + "?thumb=1" : "/thumb/" + j.id;
+        im.alt = "";
+        hero.append(im);
+        insp.append(hero);
+      }
+      const dl = document.createElement("dl");
+      dl.className = "lb-meta";
+      const rows = [
+        [t("Tên hiển thị"), j.name || j.file],
+        [t("Loại"), j.kind ? t(j.kind) : ""],
+        [t("Kích thước"), j.width && j.height ? j.width + " × " + j.height : ""],
+        [t("Dung lượng"), bytes(j.bytes)],
+        [t("Đã tạo"), dateLabel(j.start || j.stamp || j.archived_at)],
+        [t("Album"), j.album],
+        [t("Thẻ"), j.tags?.length ? j.tags.map((x) => "#" + x).join(", ") : ""],
+        [t("Model"), j.model_label || j.model_name],
+      ];
+      for (const [k, v] of rows)
+        if (v) dl.append(textNode("dt", k), textNode("dd", String(v)));
+      insp.append(dl);
+      const actions = textNode("div", "", "lb-insp-actions");
+      const add = (iconName, label, fn, cls = "") => {
+        const b = btn(iconName, label, fn, label);
+        if (cls) b.className = cls;
+        actions.append(b);
+      };
+      if (!j.missing) add("expand", t("Xem nhanh"), () => viewer(j, pageItems));
+      if (!j.archived_at) {
+        add("layers", t("Phân loại"), () => organize([j]));
+        add("download", t("Xuất ảnh"), () => exportDialog([j]));
+        add("grid", "Finder", () => change("reveal", [j.id]));
+      }
+      add(j.archived_at ? "reset" : "trash", j.archived_at ? t("Khôi phục") : t("Xóa ảnh"), () =>
+        change(j.archived_at ? "restore" : "trash", [j.id]), "lb-insp-danger");
+      insp.append(actions);
+    } else if (selecting && chosen.size > 1) {
+      insp.append(
+        textNode(
+          "p",
+          chosen.size + " " + t("ảnh đã chọn") + ". " + t("Dùng thanh công cụ phía trên để thao tác hàng loạt."),
+          "lb-insp-note",
+        ),
+      );
+    } else {
+      insp.append(
+        textNode(
+          "p",
+          lastTotal
+            ? lastTotal + " " + t("ảnh trong thư viện.") + " " + t("Chọn ảnh để xem chi tiết, hoặc bấm Space để xem nhanh.")
+            : t("Thư viện trống. Tạo ảnh đầu tiên để bắt đầu."),
+          "lb-insp-note",
+        ),
+      );
+    }
+  }
   const filters = [
     "album",
     "folder",
@@ -250,6 +430,8 @@
       card.querySelector(".lib-check").textContent = yes ? "✓" : "";
     }
     library.classList.toggle("lib-selecting", selecting);
+    drawStatusbar();
+    drawInspector();
   }
   function toggle(j) {
     selecting = true;
@@ -407,6 +589,11 @@
       pageItems = result.items;
       libraryPage = result.page;
       facets = result.facets;
+      lastTotal = result.total || 0;
+      lastBin = result.bin_count || 0;
+      drawRail();
+      drawStatusbar();
+      drawInspector();
       trashTab.innerHTML =
         icon("trash") +
         " " +

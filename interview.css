@@ -1,38 +1,37 @@
-#interviewSheet {
-  width: min(560px, calc(100vw - 32px));
-  max-height: 86dvh;
-  overflow: auto;
-  margin: auto;
+#interviewPanel {
+  background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--panel);
+  border-radius: var(--radius-lg);
   color: var(--ink);
-  padding: 0;
-  box-shadow: var(--shadow-overlay);
+  padding: 0 0 var(--space-3);
+  margin-bottom: var(--space-4);
+  overflow: hidden;
 }
-#interviewSheet::backdrop {
-  background: color-mix(in srgb, var(--ink-deep) 55%, transparent);
-  backdrop-filter: blur(6px);
+#interviewPanel .sheetHeading {
+  padding: var(--space-4) var(--space-4) 0;
 }
-#interviewSheet .sheetHeading button {
+#interviewPanel .interviewProgress {
+  border-radius: 0;
+}
+#interviewPanel .sheetHeading button {
   width: 36px;
   height: 36px;
   border-radius: 50%;
   font-size: 22px;
   flex: none;
 }
-#interviewSheet .sheetTools button {
+#interviewPanel .sheetTools button {
   padding: 8px 12px;
   font-size: 13px;
 }
-#interviewSheet .primary {
+#interviewPanel .primary {
   width: auto;
 }
-#interviewSheet .ghost {
+#interviewPanel .ghost {
   background: transparent;
   border: 1px solid var(--line);
 }
-#interviewSheet .ghost:hover {
+#interviewPanel .ghost:hover {
   background: var(--soft);
 }
 .interviewProgress {

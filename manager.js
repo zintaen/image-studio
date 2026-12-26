@@ -140,7 +140,28 @@
     partialList = element("div", "", "assetList"),
     setupCard = element("div", "", "setupCard");
   setupCard.hidden = true;
+  const heroCard = element("section", "", "mbHero");
+  const heroText = element("div", "", "mbHeroText");
+  const heroEyebrow = element("p", "", "mbEyebrow");
+  heroEyebrow.textContent = tt("Hệ thống sẵn sàng");
+  const heroTitle = element("h2", "Bạn cần tạo ảnh, hay thêm thành phần?");
+  heroTitle.className = "mbHeroTitle";
+  const heroDesc = element(
+    "p",
+    "Mọi thứ chạy 100% trên máy này. Chọn mục tiêu, Studio gợi ý đúng gói cần tải.",
+    "mbMuted",
+  );
+  heroText.append(heroEyebrow, heroTitle, heroDesc);
+  const heroActions = element("div", "", "mbHeroActions");
+  const goCreate = button(tt("Tạo ảnh ngay"), () => view("create"), "primary");
+  const goAdd = button(tt("Thêm thành phần"), () => {
+    $(".importCard").scrollIntoView({ block: "center" });
+    role.focus({ preventScroll: true });
+  });
+  heroActions.append(goCreate, goAdd);
+  heroCard.append(heroText, heroActions);
   $(".managerGrid").before(setupCard);
+  setupCard.before(heroCard);
   $(".diskCard").before(assets);
   $(".diskCard").after(partialList);
   $(".cost").textContent =
@@ -623,6 +644,20 @@
       ),
     );
     row.append(info);
+    const state = element(
+      "span",
+      "",
+      "assetState " +
+        (!c.installed ? "off" : c.online ? (c.verified ? "ok" : "hint") : "bad"),
+    );
+    state.textContent = !c.installed
+      ? tt("Chưa cài")
+      : c.online
+        ? c.verified
+          ? tt("Đã xác minh")
+          : tt("Có sẵn")
+        : tt("Cần kiểm tra");
+    row.append(state);
     if (!c.installed) {
       row.append(
         button("Cài", () => {
@@ -632,14 +667,7 @@
           add.focus({ preventScroll: true });
         }),
       );
-    } else
-      row.append(
-        element(
-          "small",
-          c.online ? (c.verified ? "Đã xác minh" : "Có sẵn") : "Kiểm tra",
-          c.online ? "ok" : "issue",
-        ),
-      );
+    }
     card.append(row);
     if (c.installed) storageTools(c, card, true);
     return card;
@@ -679,6 +707,14 @@
         optional: true,
       });
     setupCard.hidden = !steps.length;
+    const requiredMissing = steps.some((s) => !s.optional);
+    heroEyebrow.textContent = requiredMissing
+      ? tt("Thiết lập lần đầu")
+      : steps.length
+        ? tt("Sẵn sàng · có thể thêm tốc độ")
+        : tt("Hệ thống sẵn sàng");
+    heroEyebrow.className =
+      "mbEyebrow " + (requiredMissing ? "warn" : steps.length ? "hint" : "ok");
     if (!steps.length) return;
     setupCard.replaceChildren(
       element("h3", steps.every((s) => s.optional) ? "Gợi ý thêm" : "Thiết lập lần đầu"),
@@ -706,11 +742,24 @@
     }
   }
   function drawAssets(partials) {
+    const headRow = element("div", "", "assetHead");
+    const missingRequired = components.filter(
+      (c) => c.installed && !c.online && ["text_encoders", "vae"].includes(c.category),
+    ).length;
+    const health = element(
+      "span",
+      "",
+      "assetState " + (missingRequired ? "bad" : "ok"),
+    );
+    health.textContent = missingRequired
+      ? tt("Thiếu ") + missingRequired + " " + tt("mục bắt buộc")
+      : tt("Đủ dùng");
+    headRow.append(element("h3", "Thành phần đã cài"), health);
     assets.replaceChildren(
-      element("h3", "Thành phần tạo ảnh"),
+      headRow,
       element(
         "small",
-        "Các thành phần trên trang này phục vụ tạo ảnh. AI phỏng vấn và viết mô tả dùng trợ lý trong Cài đặt.",
+        tt("Các thành phần trên trang này phục vụ tạo ảnh. AI phỏng vấn và viết mô tả dùng trợ lý trong Cài đặt."),
         "assetNote",
       ),
     );

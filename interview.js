@@ -126,14 +126,52 @@
     },
   ];
 
-  const dialog = document.createElement("dialog");
-  dialog.id = "interviewSheet";
-  document.body.append(dialog);
+  const panel = document.getElementById("interviewPanel");
+  const manual = document.querySelector(".tb-manual");
+  const pathBtns = [...document.querySelectorAll(".tb-path-btn")];
   const answers = {};
   let current = "subject",
     draft = "",
     polishing = false;
   const flow = () => STEPS.filter((s) => !s.when || s.when(answers));
+
+  function setPath(mode, restart = false) {
+    const interview = mode === "interview";
+    pathBtns.forEach((b) => {
+      const on = b.dataset.path === mode;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    panel.hidden = !interview;
+    manual.hidden = interview;
+    try {
+      localStorage.setItem("studio.path", mode);
+    } catch {}
+    if (interview && (restart || !panel.childNodes.length)) {
+      for (const k of Object.keys(answers)) delete answers[k];
+      current = "subject";
+      draft = "";
+      render();
+    }
+  }
+  window.studioInterviewPath = setPath;
+  for (const b of pathBtns) b.onclick = () => setPath(b.dataset.path, true);
+  const savedPath = (() => {
+    try {
+      return localStorage.getItem("studio.path");
+    } catch {
+      return null;
+    }
+  })();
+  if (savedPath === "interview") setPath("interview");
+  function syncPrompt() {
+    if (!Object.keys(answers).length) return;
+    const value = buildPrompt();
+    if (promptBox.value !== value) {
+      promptBox.value = value;
+      promptBox.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
 
   function L(pair) {
     return window.studioLang() === "en" ? pair[1] : pair[0];
@@ -169,7 +207,8 @@
       current = steps[pos].key;
     }
     const step = steps[pos];
-    dialog.replaceChildren();
+    syncPrompt();
+    panel.replaceChildren();
     const head = el("div", null, "sheetHeading");
     head.append(
       el("h2", t("Phỏng vấn") + " · " + (pos + 1) + "/" + steps.length),
@@ -177,7 +216,7 @@
         const b = el("button", "×");
         b.type = "button";
         b.setAttribute("aria-label", t("Đóng"));
-        b.onclick = () => dialog.close();
+        b.onclick = () => setPath("manual");
         return b;
       })(),
     );
@@ -249,8 +288,7 @@
     skip.onclick = () => next();
     foot.append(skip);
     body.append(foot);
-    dialog.append(head, progress, body);
-    if (!dialog.open) dialog.showModal();
+    panel.append(head, progress, body);
   }
 
   function next() {
@@ -273,12 +311,12 @@
   }
 
   function review() {
-    dialog.replaceChildren();
+    panel.replaceChildren();
     const head = el("div", null, "sheetHeading");
     head.append(el("h2", t("Kiểm tra prompt")), (() => {
       const b = el("button", "×");
       b.type = "button";
-      b.onclick = () => dialog.close();
+      b.onclick = () => setPath("manual");
       return b;
     })());
     const body = el("div", null, "interviewBody");
@@ -326,18 +364,13 @@
       promptBox.dispatchEvent(new Event("input", { bubbles: true }));
       $("#negative").value = negArea.value.slice(0, 1500);
       if (answers.ratio) form.elements.ratio.value = answers.ratio;
-      dialog.close();
+      setPath("manual");
       promptBox.focus();
     };
     row.append(polish, apply);
     body.append(row);
-    dialog.append(head, body);
+    panel.append(head, body);
   }
 
-  $("#interview").onclick = () => {
-    for (const k of Object.keys(answers)) delete answers[k];
-    current = "subject";
-    draft = "";
-    render();
-  };
+  $("#interview").onclick = () => setPath("interview", true);
 })();

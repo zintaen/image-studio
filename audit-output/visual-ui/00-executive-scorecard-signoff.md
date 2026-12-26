@@ -36,3 +36,17 @@ Machine-readable payload: `scores.json`. Markdown render: `scores.md`. Input: `s
 1. Track selection per screen: adopt Track A, Track B, or a mix (e.g. Track A for library/queue/models, Track B interview path for create). Recommend: Track B direction for create only if the interview-first journey is confirmed as primary; otherwise Track A everywhere for consistency.
 2. Whether to keep `draft/` previews in the repo or treat them as throwaway evidence.
 3. Priority of the P6 roadmap (semantic/component token tier) vs shipping Track A layout changes first.
+
+## Implementation sign-off (post-audit)
+
+Decision: Track B adopted for all four screens (create, library, queue, models), implemented in source and verified against the running app.
+
+- Create: brief rail with path switcher ("Tự viết" / "Phỏng vấn"), inline interview panel (`#interviewPanel`, replaces the old dialog), canvas card, recent strip.
+- Library: left facet rail (collections / kinds / tags) + inspector pane + statusbar (`lb-rail`, `lb-inspector`, `lb-statusbar` in `library-ui.js`).
+- Queue: hero card for the running job + two-column queue/done layout.
+- Models: goal-first hero (`mbHero` with live readiness eyebrow + state chips) and per-component state chips in `manager.js`/`manager.css`.
+- Tier 2/3 token aliases added in `style.css`; new UI strings wrapped in `t()` with vi/en entries in `i18n.js`.
+
+`draft/*.html` previews deleted after sign-off as agreed.
+
+Post-implementation verification: `audit-runtime.mjs` on the live app at `http://127.0.0.1:8189/` for routes `/`, `/#/library`, `/#/queue`, `/#/models` - all `allPassed: true`, zero errors on every viewport/theme/zoom/forced-colors probe. Residual advisories unchanged from the audit: concentric-radius warnings (cosmetic) and two border-contrast notes that WCAG 1.4.11 does not require for text-labelled controls. `unittest` 24/24, `ruff` clean, `node --check` clean on all JS.

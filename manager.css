@@ -368,3 +368,92 @@
   color: var(--dim);
   margin: -6px 0 10px;
 }
+
+/* Track B — goal-first hero + component health states */
+.mbHero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shade);
+  padding: var(--card-pad);
+  margin-bottom: var(--space-5);
+}
+.mbHeroTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-h4-size);
+  font-weight: var(--text-h4-weight);
+  margin: var(--space-1) 0 var(--space-2);
+}
+.mbEyebrow {
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.mbEyebrow.ok { color: var(--status-ok-text); }
+.mbEyebrow.warn { color: var(--status-warn-text); }
+.mbEyebrow.hint { color: var(--status-info-text); }
+.mbMuted {
+  color: var(--dim);
+  font-size: var(--text-ui-size);
+  margin: 0;
+  max-width: 56ch;
+}
+.mbHeroActions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.mbHeroActions .primary {
+  width: auto;
+  padding: 10px 18px;
+  font-size: var(--text-ui-size);
+}
+.assetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.assetState {
+  flex: none;
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: var(--chip-radius);
+  border: 1px solid var(--line);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.assetState.ok {
+  color: var(--status-ok-text);
+  background: var(--status-ok-bg);
+  border-color: var(--status-ok-line);
+}
+.assetState.hint {
+  color: var(--status-info-text);
+  background: var(--status-info-bg);
+  border-color: var(--status-info-line);
+}
+.assetState.bad {
+  color: var(--status-bad-text);
+  background: var(--status-bad-bg);
+  border-color: var(--status-bad-line);
+}
+.assetState.off {
+  color: var(--dim);
+  background: var(--bg);
+}
+.assetItem .row > .assetState {
+  margin-left: auto;
+}
+@media (max-width: 800px) {
+  .mbHero { padding: var(--space-4); }
+  .mbHeroActions .primary { width: 100%; }
+}

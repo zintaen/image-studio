@@ -61,170 +61,195 @@
     <div id="warning" role="status" hidden></div>
     <div id="create">
       <form id="composer">
-        <div class="row">
-          <h1 data-i18n="Ảnh mới">Ảnh mới</h1>
-          <button type="reset" class="muted" data-i="reset" data-i18n="Đặt lại">Đặt lại</button>
-        </div>
-        <div class="model">
-          <span class="mark" data-i="layers"></span>
-          <div class="modelSelect">
-            <select name="model" id="pickModel" aria-label="Model tạo ảnh" data-i18n-aria="Model tạo ảnh">
-              <option value="" disabled selected data-i18n="Đang đọc model…">Đang đọc model…</option></select
-            ><small id="modelInfo">Qwen Image 2.1</small>
-          </div>
-          <button
-            type="button"
-            data-view="models"
-            title="Quản lý model"
-            aria-label="Quản lý model"
-            data-i18n-title="Quản lý model"
-            data-i18n-aria="Quản lý model"
-            data-i="plus"
-          ></button>
-        </div>
-        <div class="row promptTitle"><label for="prompt" data-i18n="Mô tả của bạn">Mô tả của bạn</label>
-          <button type="button" id="interview" data-i="spark" data-i18n="Phỏng vấn">Phỏng vấn</button>
-          <button type="button" id="ideas" data-i="book" data-i18n="Kho mô tả">Kho mô tả</button>
-        </div>
-        <div class="box">
-          <textarea
-            id="prompt"
-            required
-            name="prompt"
-            maxlength="5000"
-            placeholder="Bạn muốn tạo hình ảnh như thế nào?"
-            data-i18n-ph="Bạn muốn tạo hình ảnh như thế nào?"
-          ></textarea>
-          <div class="row">
-            <button type="button" id="attach" data-i="plus" data-i18n="Thêm ảnh">Thêm ảnh</button
-            ><small id="chars">0 / 5000</small>
-          </div>
-          <div id="ref" hidden>
-            <img alt="Ảnh tham chiếu" data-i18n-alt="Ảnh tham chiếu" /><small data-i18n="Ảnh tham chiếu">Ảnh tham chiếu</small
-            ><button
-              type="button"
-              id="remove"
-              data-i="close"
-              title="Bỏ ảnh"
-              data-i18n-title="Bỏ ảnh"
-            ></button>
-          </div>
-        </div>
-        <input
-          id="upload"
-          hidden
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-        />
-        <div id="promptBar">
-          <button type="button" id="styles" data-i="layers" data-i18n="Phong cách">Phong cách</button>
-          <button type="button" id="dice" data-i="reset" data-i18n="Ngẫu nhiên">Ngẫu nhiên</button>
-          <button type="button" id="improve" data-i="spark" data-i18n="Trau chuốt">Trau chuốt</button>
-          <button type="button" id="translate">VI → EN</button>
-        </div>
-        <div id="suggestion" hidden><p></p><button type="button" id="adopt" data-i18n="Áp dụng">Áp dụng</button><button type="button" id="dismiss" data-i18n="Bỏ qua">Bỏ qua</button></div>
-        <fieldset>
-          <legend data-i18n="Tỉ lệ ảnh">Tỉ lệ ảnh</legend>
-          <div class="ratios"></div>
-        </fieldset>
-        <fieldset>
-          <legend data-i18n="Chế độ">Chế độ</legend>
-          <div class="modes">
-            <label
-              ><input type="radio" name="mode" value="fast" checked /><span
-                data-i="bolt"
-                data-i18n="Nhanh">Nhanh</span
-              ><small data-i18n="8 bước">8 bước</small></label
-            ><label
-              ><input type="radio" name="mode" value="quality" /><span
-                data-i="gem"
-                data-i18n="Chất lượng">Chất lượng</span
-              ><small data-i18n="35 bước">35 bước</small></label
-            >
-          </div>
-        </fieldset>
-        <details>
-          <summary data-i="sliders" data-i18n="Tuỳ chỉnh nâng cao">Tuỳ chỉnh nâng cao</summary>
-          <div class="row presetRow">
-            <label for="presetSel" data-i18n="Preset">Preset</label
-            ><select id="presetSel"><option value="" data-i18n="— Chọn preset —">— Chọn preset —</option></select
-            ><button type="button" id="presetSave" data-i18n="Lưu">Lưu</button
-            ><button type="button" id="presetDel" data-i18n="Xóa">Xóa</button>
-          </div>
-          <label for="copies" data-i18n="Số ảnh · lần lượt theo tải máy">Số ảnh · lần lượt theo tải máy</label>
-          <select id="copies"><option value="1" data-i18n="1 ảnh">1 ảnh</option><option value="2" data-i18n="2 ảnh">2 ảnh</option><option value="3" data-i18n="3 ảnh">3 ảnh</option><option value="4" data-i18n="4 ảnh">4 ảnh</option><option value="5" data-i18n="5 ảnh">5 ảnh</option></select>
-          <div id="encoding">
-            <label for="encoder" data-i18n="Bộ mã hóa văn bản">Bộ mã hóa văn bản</label
-            ><select id="encoder" name="encoder">
-              <option value="BF16" data-i18n="Bộ mã hóa đầy đủ · 16,3 GB">Bộ mã hóa đầy đủ · 16,3 GB</option>
-              <option value="INT8" disabled data-i18n="Bộ mã hóa gọn nhẹ · 8,7 GB">Bộ mã hóa gọn nhẹ · 8,7 GB</option>
-            </select>
-          </div>
-          <label for="negative" data-i18n="Chi tiết cần tránh">Chi tiết cần tránh</label
-          ><textarea
-            id="negative"
-            name="negative"
-            maxlength="1500"
-            placeholder="Ví dụ, chữ, viền, nhiễu…"
-            data-i18n-ph="Ví dụ, chữ, viền, nhiễu…"
-          ></textarea
-          ><label for="seed" data-i18n="Seed · để trống để tạo ngẫu nhiên">Seed · để trống để tạo ngẫu nhiên</label
-          ><input
-            id="seed"
-            name="seed"
-            placeholder="Ngẫu nhiên"
-            data-i18n-ph="Ngẫu nhiên"
-            inputmode="numeric"
-            pattern="[0-9]{1,15}"
-            maxlength="15"
-          />
-        </details>
-        <small id="blocker" role="status" hidden></small><small id="forecast"></small
-        ><button class="primary" id="submit">
-          <span data-i="spark" data-i18n="Tạo ảnh">Tạo ảnh</span><kbd>⌘ ↵</kbd>
-        </button>
-      </form>
-      <article>
-        <div class="row heading">
-          <h2 id="title" data-i18n="Kết quả">Kết quả</h2>
-          <div class="actions">
-            <button id="star" data-i="heart" title="Yêu thích" data-i18n-title="Yêu thích"></button
-            ><button
-              id="zoom"
-              data-i="expand"
-              title="Xem toàn màn hình"
-              data-i18n-title="Xem toàn màn hình"
-            ></button
-            ><a id="download" data-i="download" download data-i18n="Tải ảnh">Tải ảnh</a>
-          </div>
-        </div>
-        <div class="canvas">
-          <img id="result" alt="Ảnh đã tạo" hidden data-i18n-alt="Ảnh đã tạo" />
-          <div id="placeholder" data-i18n="Ảnh của bạn sẽ hiện ở đây">Ảnh của bạn sẽ hiện ở đây</div>
-          <div id="progress" hidden>
-            <div class="row">
-              <strong id="stage"></strong><button id="stop" data-i18n="Hủy">Hủy</button>
+        <div class="tb-shell">
+          <aside class="tb-brief">
+            <div class="tb-path" role="group" aria-label="Cách tạo ảnh" data-i18n-aria="Cách tạo ảnh">
+              <button type="button" class="tb-path-btn on" data-path="manual">
+                <span class="tb-path-name" data-i18n="Tự viết">Tự viết</span>
+                <span class="tb-path-desc" data-i18n="Gõ mô tả, chọn phong cách nhanh">Gõ mô tả, chọn phong cách nhanh</span>
+              </button>
+              <button type="button" class="tb-path-btn" data-path="interview">
+                <span class="tb-path-name" data-i18n="Phỏng vấn">Phỏng vấn</span>
+                <span class="tb-path-desc" data-i18n="Trả lời vài câu, Studio viết prompt">Trả lời vài câu, Studio viết prompt</span>
+              </button>
             </div>
-            <progress max="35"></progress>
+            <div id="interviewPanel" hidden></div>
+            <div class="tb-manual">
+              <div class="row promptTitle"><label for="prompt" data-i18n="Mô tả của bạn">Mô tả của bạn</label>
+                <button type="button" id="interview" data-i="spark" data-i18n="Phỏng vấn">Phỏng vấn</button>
+                <button type="button" id="ideas" data-i="book" data-i18n="Kho mô tả">Kho mô tả</button>
+              </div>
+              <div class="box">
+                <textarea
+                  id="prompt"
+                  required
+                  name="prompt"
+                  maxlength="5000"
+                  placeholder="Bạn muốn tạo hình ảnh như thế nào?"
+                  data-i18n-ph="Bạn muốn tạo hình ảnh như thế nào?"
+                ></textarea>
+                <div class="row">
+                  <button type="button" id="attach" data-i="plus" data-i18n="Thêm ảnh">Thêm ảnh</button
+                  ><small id="chars">0 / 5000</small>
+                </div>
+                <div id="ref" hidden>
+                  <img alt="Ảnh tham chiếu" data-i18n-alt="Ảnh tham chiếu" /><small data-i18n="Ảnh tham chiếu">Ảnh tham chiếu</small
+                  ><button
+                    type="button"
+                    id="remove"
+                    data-i="close"
+                    title="Bỏ ảnh"
+                    data-i18n-title="Bỏ ảnh"
+                  ></button>
+                </div>
+              </div>
+              <input
+                id="upload"
+                hidden
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+              />
+              <div id="promptBar">
+                <button type="button" id="styles" data-i="layers" data-i18n="Phong cách">Phong cách</button>
+                <button type="button" id="dice" data-i="reset" data-i18n="Ngẫu nhiên">Ngẫu nhiên</button>
+                <button type="button" id="improve" data-i="spark" data-i18n="Trau chuốt">Trau chuốt</button>
+                <button type="button" id="translate">VI → EN</button>
+              </div>
+              <div id="suggestion" hidden><p></p><button type="button" id="adopt" data-i18n="Áp dụng">Áp dụng</button><button type="button" id="dismiss" data-i18n="Bỏ qua">Bỏ qua</button></div>
+            </div>
+          </aside>
+          <div class="tb-stage">
+            <div class="row tb-stage-head">
+              <h1 data-i18n="Ảnh mới">Ảnh mới</h1>
+              <button type="reset" class="muted" data-i="reset" data-i18n="Đặt lại">Đặt lại</button>
+            </div>
+            <section class="tb-compose">
+              <div class="model">
+                <span class="mark" data-i="layers"></span>
+                <div class="modelSelect">
+                  <select name="model" id="pickModel" aria-label="Model tạo ảnh" data-i18n-aria="Model tạo ảnh">
+                    <option value="" disabled selected data-i18n="Đang đọc model…">Đang đọc model…</option></select
+                  ><small id="modelInfo">Qwen Image 2.1</small>
+                </div>
+                <button
+                  type="button"
+                  data-view="models"
+                  title="Quản lý model"
+                  aria-label="Quản lý model"
+                  data-i18n-title="Quản lý model"
+                  data-i18n-aria="Quản lý model"
+                  data-i="plus"
+                ></button>
+              </div>
+              <div class="tb-pair">
+                <fieldset>
+                  <legend data-i18n="Tỉ lệ ảnh">Tỉ lệ ảnh</legend>
+                  <div class="ratios"></div>
+                </fieldset>
+                <fieldset>
+                  <legend data-i18n="Chế độ">Chế độ</legend>
+                  <div class="modes">
+                    <label
+                      ><input type="radio" name="mode" value="fast" checked /><span
+                        data-i="bolt"
+                        data-i18n="Nhanh">Nhanh</span
+                      ><small data-i18n="8 bước">8 bước</small></label
+                    ><label
+                      ><input type="radio" name="mode" value="quality" /><span
+                        data-i="gem"
+                        data-i18n="Chất lượng">Chất lượng</span
+                      ><small data-i18n="35 bước">35 bước</small></label
+                    >
+                  </div>
+                </fieldset>
+              </div>
+              <details>
+                <summary data-i="sliders" data-i18n="Tuỳ chỉnh nâng cao">Tuỳ chỉnh nâng cao</summary>
+                <div class="row presetRow">
+                  <label for="presetSel" data-i18n="Preset">Preset</label
+                  ><select id="presetSel"><option value="" data-i18n="— Chọn preset —">— Chọn preset —</option></select
+                  ><button type="button" id="presetSave" data-i18n="Lưu">Lưu</button
+                  ><button type="button" id="presetDel" data-i18n="Xóa">Xóa</button>
+                </div>
+                <label for="copies" data-i18n="Số ảnh · lần lượt theo tải máy">Số ảnh · lần lượt theo tải máy</label>
+                <select id="copies"><option value="1" data-i18n="1 ảnh">1 ảnh</option><option value="2" data-i18n="2 ảnh">2 ảnh</option><option value="3" data-i18n="3 ảnh">3 ảnh</option><option value="4" data-i18n="4 ảnh">4 ảnh</option><option value="5" data-i18n="5 ảnh">5 ảnh</option></select>
+                <div id="encoding">
+                  <label for="encoder" data-i18n="Bộ mã hóa văn bản">Bộ mã hóa văn bản</label
+                  ><select id="encoder" name="encoder">
+                    <option value="BF16" data-i18n="Bộ mã hóa đầy đủ · 16,3 GB">Bộ mã hóa đầy đủ · 16,3 GB</option>
+                    <option value="INT8" disabled data-i18n="Bộ mã hóa gọn nhẹ · 8,7 GB">Bộ mã hóa gọn nhẹ · 8,7 GB</option>
+                  </select>
+                </div>
+                <label for="negative" data-i18n="Chi tiết cần tránh">Chi tiết cần tránh</label
+                ><textarea
+                  id="negative"
+                  name="negative"
+                  maxlength="1500"
+                  placeholder="Ví dụ, chữ, viền, nhiễu…"
+                  data-i18n-ph="Ví dụ, chữ, viền, nhiễu…"
+                ></textarea
+                ><label for="seed" data-i18n="Seed · để trống để tạo ngẫu nhiên">Seed · để trống để tạo ngẫu nhiên</label
+                ><input
+                  id="seed"
+                  name="seed"
+                  placeholder="Ngẫu nhiên"
+                  data-i18n-ph="Ngẫu nhiên"
+                  inputmode="numeric"
+                  pattern="[0-9]{1,15}"
+                  maxlength="15"
+                />
+              </details>
+            </section>
+            <article>
+              <div class="row heading">
+                <h2 id="title" data-i18n="Kết quả">Kết quả</h2>
+                <div class="actions">
+                  <button type="button" id="star" data-i="heart" title="Yêu thích" data-i18n-title="Yêu thích"></button
+                  ><button
+                    type="button"
+                    id="zoom"
+                    data-i="expand"
+                    title="Xem toàn màn hình"
+                    data-i18n-title="Xem toàn màn hình"
+                  ></button
+                  ><a id="download" data-i="download" download data-i18n="Tải ảnh">Tải ảnh</a>
+                </div>
+              </div>
+              <div class="tb-canvas-meta" id="canvasMeta"></div>
+              <div class="canvas">
+                <img id="result" alt="Ảnh đã tạo" hidden data-i18n-alt="Ảnh đã tạo" />
+                <div id="placeholder" data-i18n="Ảnh của bạn sẽ hiện ở đây">Ảnh của bạn sẽ hiện ở đây</div>
+                <div id="progress" hidden>
+                  <div class="row">
+                    <strong id="stage"></strong><button type="button" id="stop" data-i18n="Hủy">Hủy</button>
+                  </div>
+                  <progress max="35"></progress>
+                </div>
+              </div>
+              <div id="caption">
+                <div id="meta"></div>
+                <p id="description"></p>
+                <div class="actions">
+                  <button type="button" id="reuse" data-i="copy" data-i18n="Nạp mô tả">Nạp mô tả</button
+                  ><button type="button" id="edit" data-i="edit" data-i18n="Chỉnh ảnh">Chỉnh ảnh</button
+                  ><button type="button" id="variation" data-i="reset" data-i18n="Tạo biến thể">Tạo biến thể</button
+                  ><button type="button" id="replay" data-i="bolt" data-i18n="Chạy lại">Chạy lại</button>
+                  <button type="button" id="trashImage" data-i="trash" data-i18n="Xóa ảnh">Xóa ảnh</button>
+                </div>
+              </div>
+              <small id="blocker" role="status" hidden></small><small id="forecast"></small
+              ><button class="primary" id="submit">
+                <span data-i="spark" data-i18n="Tạo ảnh">Tạo ảnh</span><kbd>⌘ ↵</kbd>
+              </button>
+              <div class="row recent">
+                <h3 data-i18n="Gần đây">Gần đây</h3>
+                <button type="button" data-view="library" data-i18n="Xem tất cả →">Xem tất cả →</button>
+              </div>
+              <div id="strip"></div>
+            </article>
           </div>
         </div>
-        <div id="caption">
-          <div id="meta"></div>
-          <p id="description"></p>
-          <div class="actions">
-            <button id="reuse" data-i="copy" data-i18n="Nạp mô tả">Nạp mô tả</button
-            ><button id="edit" data-i="edit" data-i18n="Chỉnh ảnh">Chỉnh ảnh</button
-            ><button id="variation" data-i="reset" data-i18n="Tạo biến thể">Tạo biến thể</button
-            ><button id="replay" data-i="bolt" data-i18n="Chạy lại">Chạy lại</button>
-            <button id="trashImage" data-i="trash" data-i18n="Xóa ảnh">Xóa ảnh</button>
-          </div>
-        </div>
-        <div class="row recent">
-          <h3 data-i18n="Gần đây">Gần đây</h3>
-          <button data-view="library" data-i18n="Xem tất cả →">Xem tất cả →</button>
-        </div>
-        <div id="strip"></div>
-      </article>
+      </form>
     </div>
     <section id="library" hidden>
       <div class="row">

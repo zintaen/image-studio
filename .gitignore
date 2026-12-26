@@ -32,8 +32,7 @@
 !/tests/
 !/tests/*.cjs
 !/tests/*.py
-!/draft/
-!/draft/*.html
 !/audit-output/
 !/audit-output/visual-ui/
 !/audit-output/visual-ui/*
+.DS_Store
