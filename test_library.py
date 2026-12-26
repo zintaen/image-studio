@@ -191,6 +191,15 @@ class Library(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual((await self.client.post("/library/duplicates")).status, 200)
         self.assertEqual((await self.browse(duplicates=1))["total"], 2)
+        self.jobs["1"]["ref"] = "ref.png"
+        self.jobs["2"]["model"] = "local-edit"
+        await self.action("label", ["0"], name="Ảnh bìa hè")
+        self.assertEqual(self.jobs["0"]["name"], "Ảnh bìa hè")
+        self.assertEqual((await self.browse(q="bìa"))["total"], 1)
+        self.assertEqual((await self.browse(kind="Công cụ"))["total"], 1)
+        self.assertEqual((await self.browse(kind="Theo ảnh"))["total"], 1)
+        self.assertIn("Từ mô tả", (await self.browse())["facets"]["kind"])
+        await self.action("label", ["0"], 400, name="x" * 161)
         self.assertEqual(len(self.jobs), 3)
         for i in range(3, 27):
             self.add(i)
@@ -219,3 +228,7 @@ class Library(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             (await self.client.get("/library?page=999999999")).status, 200
         )
+        self.jobs["0"]["status"] = "failed"
+        records.put(self.jobs["0"])
+        resp = await self.client.get("/library")
+        self.assertEqual((await resp.json())["total"], 2)

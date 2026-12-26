@@ -94,11 +94,11 @@ def limits(forecast=None):
     if not records.OUTPUT.is_dir():
         reason = "Không thấy thư mục ảnh. Kết nối lại ổ lưu ảnh."
     elif shutil.disk_usage(records.OUTPUT).free < G / 4:
-        reason = "Ổ lưu ảnh còn dưới 256 MiB."
+        reason = "Ổ lưu ảnh đã đầy. Hãy giải phóng chỗ trên ổ đó."
     elif free < reserve + extra:
-        reason = f"Ổ trong còn {free:.1f} GiB. Cần ít nhất {reserve + extra:.1f} GiB gồm dự phòng và swap."
+        reason = f"Ổ đĩa chỉ còn {free:.1f} GiB. Cần thêm khoảng {reserve + extra:.1f} GiB trống để tạo ảnh."
     elif avail < 1 or (opts["eco"] and avail < 2):
-        reason = f"Chỉ còn {avail:.1f} GiB RAM khả dụng. Đóng bớt ứng dụng."
+        reason = "Máy đang thiếu bộ nhớ trống. Đóng bớt ứng dụng rồi thử lại."
     capacity = (
         1
         if avail < 4 or free < reserve + extra + 2

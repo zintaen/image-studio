@@ -117,6 +117,7 @@
       <label>Thư mục<select id="lib-folder"></select></label>
       <label>Thẻ<select id="lib-tag"></select></label>
       <label>Model<select id="lib-model_label"></select></label>
+      <label>Loại<select id="lib-kind"></select></label>
       <label>Tỉ lệ<select id="lib-ratio"></select></label>
       <label>Từ ngày<input type="date" id="lib-since"></label>
       <label>Đến ngày<input type="date" id="lib-until"></label>
@@ -142,6 +143,7 @@
     "folder",
     "tag",
     "model_label",
+    "kind",
     "ratio",
     "since",
     "until",
@@ -308,7 +310,7 @@
       if (j.archived_at) return viewer(j, pageItems);
       openImage(j);
     };
-    tileBtn.title = j.text || j.file;
+    tileBtn.title = j.name || j.text || j.file;
     const old = tileBtn.querySelector("span");
     old.textContent = j.missing
       ? "Kiểm tra file gốc"
@@ -349,7 +351,7 @@
       card.append(
         textNode(
           "div",
-          [j.folder, j.album, ...(j.tags || []).map((t) => "#" + t)]
+          [j.name, j.folder, j.album, ...(j.tags || []).map((t) => "#" + t)]
             .filter(Boolean)
             .join(" · "),
           "lib-tags",
@@ -399,7 +401,7 @@
         icon("trash") +
         " Thùng rác" +
         (result.bin_count ? " · " + result.bin_count : "");
-      for (const id of ["album", "folder", "tag", "model_label", "ratio"])
+      for (const id of ["album", "folder", "tag", "kind", "model_label", "ratio"])
         optionList(id, facets[id === "tag" ? "tags" : id]);
       const fragment = document.createDocumentFragment();
       let last = "";
@@ -557,6 +559,11 @@
       <div class="lib-status" role="status"></div>`,
     );
     const multiple = items.length > 1;
+    if (!multiple)
+      d.insertAdjacentHTML(
+        "beforeend",
+        `<label>Tên hiển thị<input id="lib-name-input" maxlength="160" placeholder="Để trống để dùng mô tả"></label>`,
+      );
     const common = {};
     for (const key of ["album", "folder", "tags"]) {
       const field = el(key + "-input");
@@ -583,6 +590,7 @@
     }
     const save = btn("", "Lưu", () => {
       const body = { append_tags: append.checked };
+      if (!multiple) body.name = el("name-input").value.trim();
       for (const key of ["album", "folder", "tags"]) {
         const v = el(key + "-input").value.trim();
         if (v || common[key])
@@ -788,6 +796,7 @@
         moveDivider(50);
       }
       const descriptors = [
+        ["Tên hiển thị", j.name],
         ["Đã tạo", dateLabel(j.start || j.stamp)],
         [
           "Model",
@@ -948,78 +957,5 @@
     } else if (e.key === "Escape" && selecting && !library.hidden)
       el("select").click();
   });
-  const chart = textNode("div", "", "lib-charts");
-  $("#overview").after(chart);
-  function graphReport() {
-    chart.replaceChildren();
-    const recent = report.slice(0, 18).reverse();
-    for (const [i, row] of [...$("#runs").rows].entries()) {
-      const run = report[i];
-      if (!run) continue;
-      row.cells[0].title = run.model || run.quant;
-      if (run.archived) {
-        row.classList.add("lib-archived");
-        row.title = "Ảnh đã xóa · Giữ số đo";
-        row.onclick = null;
-        row.onkeydown = null;
-        row.tabIndex = -1;
-        if (!row.querySelector(".lib-archive-tag"))
-          row.cells[0].append(textNode("small", "Đã xóa", "lib-archive-tag"));
-      }
-    }
-    if (!recent.length) return;
-    for (const [name, key, unit] of [
-      ["Thời gian", "duration", "giây"],
-      ["RAM ComfyUI", "memory", "GiB"],
-      ["RAM máy", "ram", "GiB"],
-      ["Swap tăng", "swap", "GiB"],
-    ]) {
-      const card = textNode("div", "", "lib-chart");
-      const title = textNode("div", "", "lib-chart-head");
-      const max = Math.max(0, ...recent.map((r) => r[key]));
-      title.append(
-        textNode("strong", name),
-        textNode(
-          "small",
-          "Đỉnh " + max.toFixed(key === "duration" ? 0 : 2) + " " + unit,
-        ),
-      );
-      const bars = textNode("div", "", "lib-bars");
-      const detail = textNode("small", "", "lib-reading");
-      const describe = (r) =>
-        [
-          r.quant,
-          r.encoder,
-          (r[key] || 0).toFixed(key === "duration" ? 0 : 2) + " " + unit,
-        ].join(" · ");
-      for (const r of recent) {
-        const b = btn(
-          "",
-          "",
-          () => {
-            detail.textContent = describe(r);
-          },
-          describe(r),
-        );
-        b.onfocus = b.onmouseenter = b.onclick;
-        const bar = textNode("i", "");
-        bar.style.height = Math.max(2, max ? (100 * r[key]) / max : 2) + "%";
-        b.append(bar);
-        bars.append(b);
-      }
-      detail.textContent = describe(recent.at(-1));
-      card.append(title, bars, detail);
-      chart.append(card);
-    }
-    const caption = textNode(
-      "small",
-      recent.length +
-        " lượt gần nhất, từ cũ đến mới. Chạm vào cột để xem giá trị. Số đo của ảnh đã xóa vẫn được giữ.",
-      "lib-chart-caption",
-    );
-    chart.append(caption);
-  }
-  new MutationObserver(graphReport).observe($("#runs"), { childList: true });
-  graphReport();
   gallery();
 })();

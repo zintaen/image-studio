@@ -135,7 +135,7 @@ async def library(req):
     stars = set(req.query.get("stars", "").split(",")) if "stars" in req.query else None
     matches = []
     for key, data in db.execute(
-        "SELECT id,data FROM jobs WHERE json_extract(data,'$.file') IS NOT NULL ORDER BY rowid DESC"
+        "SELECT id,data FROM jobs WHERE json_extract(data,'$.file') IS NOT NULL AND json_extract(data,'$.status')='completed' ORDER BY rowid DESC"
     ):
         if stars is not None and key not in stars:
             continue

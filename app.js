@@ -105,14 +105,14 @@ function notify(text) {
   timer = setTimeout(() => ($("#toast").hidden = true), 4200);
 }
 function view(name) {
-  for (const id of ["create", "library", "queue", "models", "performance"])
+  if (!["create", "library", "queue", "models"].includes(name)) name = "create";
+  for (const id of ["create", "library", "queue", "models"])
     $("#" + id).hidden = id !== name;
   all("nav button").forEach((e) =>
     e.classList.toggle("on", e.dataset.view === name),
   );
   if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
   window.scrollTo(0, 0);
-  if (name === "performance") dashboard();
   if (name === "library") gallery();
 }
 all("[data-view]").forEach((e) => (e.onclick = () => view(e.dataset.view)));
@@ -333,7 +333,7 @@ function render() {
   submit.disabled =
     sending || !!reason || check?.ready===false ||
     !connected ||
-    pending.length >= 5 ||
+    pending.length >= deviceLimits.capacity ||
     !$("#pickModel").value ||
     $("#pickModel").selectedOptions[0]?.disabled;
   $("#variation").disabled = submit.disabled || j?.model==="local-edit";
@@ -447,9 +447,13 @@ function fill(j) {
   promptBox.value = j.text;
   promptBox.oninput();
   form.elements.ratio.value = j.ratio;
-  form.elements.mode.value = turbo ? "fast" : "quality";
+  form.elements.mode.value = [8, 20].includes(j.steps) ? "fast" : "quality";
+  const enc = $("#encoder");
+  if ([...enc.options].some((o) => o.value === j.encoder)) enc.value = j.encoder;
   $("#negative").value = j.negative || "";
   $("#seed").value = "";
+  syncMode();
+  if (typeof forecast === "function") forecast();
   promptBox.focus();
 }
 async function fromImage(path) {
@@ -567,20 +571,16 @@ async function refresh() {
       "Ổ đĩa còn " +
       data.free +
       " GiB trống. Nên đóng bớt ứng dụng trước khi tạo thêm ảnh.";
-    $("#resources").innerHTML =
-      icon("cpu") +
-      "RAM " +
-      data.ram +
-      "% &nbsp; · &nbsp; Swap " +
-      data.swap +
-      " GiB &nbsp; · &nbsp; Ổ đĩa còn " +
-      data.free +
-      " GiB";
+    $("#status").textContent = connected ? "Chạy trên máy Mac" : "Mất kết nối";
   } catch {
     connected = false;
+    $("#status").textContent = "Mất kết nối";
   }
-  $("#status").textContent = connected ? "Chạy trên máy Mac" : "Mất kết nối";
   $("#status").classList.toggle("ready", connected);
+  $("#queueNote").textContent =
+    "Máy xử lý lần lượt từng ảnh. Bạn có thể gửi tối đa " +
+    deviceLimits.capacity +
+    " ảnh cùng lúc.";
   render();
 }
 submit.disabled = true;
@@ -588,6 +588,5 @@ refresh();
 const events = new EventSource("/events");
 events.onmessage = () => {
   refresh();
-  if (!$("#performance").hidden) dashboard();
 };
 setInterval(refresh, 15000);

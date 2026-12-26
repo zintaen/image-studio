@@ -40,7 +40,6 @@
         Hàng đợi <b id="count">0</b>
       </button>
       <button data-view="models" data-i="layers">Model</button>
-      <button data-view="performance" data-i="cpu">Hiệu năng</button>
     </nav>
     <div class="tools">
       <button id="settingsButton" title="Cài đặt" aria-label="Cài đặt" data-i="settings"></button>
@@ -139,8 +138,8 @@
           <div id="encoding">
             <label for="encoder">Bộ mã hóa văn bản</label
             ><select id="encoder" name="encoder">
-              <option value="BF16">BF16 · 16,33 GiB</option>
-              <option value="INT8" disabled>INT8 ConvRot · 8,71 GiB</option>
+              <option value="BF16">Bộ mã hóa đầy đủ · 16,3 GB</option>
+              <option value="INT8" disabled>Bộ mã hóa gọn nhẹ · 8,7 GB</option>
             </select>
           </div>
           <label for="negative">Chi tiết cần tránh</label
@@ -192,7 +191,7 @@
           <div id="meta"></div>
           <p id="description"></p>
           <div class="actions">
-            <button id="reuse" data-i="copy">Dùng mô tả</button
+            <button id="reuse" data-i="copy">Nạp mô tả</button
             ><button id="edit" data-i="edit">Chỉnh ảnh</button
             ><button id="variation" data-i="reset">Tạo biến thể</button
             ><button id="replay" data-i="bolt">Chạy lại</button>
@@ -225,8 +224,8 @@
     </section>
     <section id="queue" hidden>
       <h1>Hàng đợi</h1>
-      <p>
-        Máy xử lý lần lượt từng ảnh. Bạn có thể gửi tối đa 5 tác vụ cùng lúc.
+      <p id="queueNote">
+        Máy xử lý lần lượt từng ảnh.
       </p>
       <div id="tasks"></div>
     </section>
@@ -322,42 +321,8 @@
         </div>
       </div>
     </section>
-    <section id="performance" hidden>
-      <div class="row">
-        <h1>Hiệu năng</h1>
-        <button id="export" data-i="download">Lưu báo cáo</button>
-      </div>
-      <p>
-        Thời gian xử lý không gồm thời gian chờ. Bộ nhớ của ComfyUI và swap toàn
-        máy được lấy mẫu mỗi giây.
-      </p>
-      <div id="overview"></div>
-      <h3>Lịch sử đo</h3>
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Model</th>
-              <th>Encoder</th>
-              <th>Kích thước</th>
-              <th>Bước</th>
-              <th>Thời gian</th>
-              <th>ComfyUI</th>
-              <th>RAM máy</th>
-              <th>Swap tăng</th>
-            </tr>
-          </thead>
-          <tbody id="runs"></tbody>
-        </table>
-      </div>
-      <p>
-        Đơn vị bộ nhớ là GiB. Các ứng dụng khác cũng ảnh hưởng đến RAM và swap.
-        Bấm vào một dòng để xem ảnh.
-      </p>
-    </section>
     <footer>
-      <span data-i="cpu" id="resources"></span
-      ><span>Image Studio &nbsp; / &nbsp; ComfyUI</span>
+      <span>Image Studio &nbsp; / &nbsp; ComfyUI</span>
     </footer>
   </main>
   <dialog>

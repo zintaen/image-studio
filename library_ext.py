@@ -149,6 +149,14 @@ def album_name(value):
     return "/".join(part.strip() for part in value.split("/") if part.strip())
 
 
+def display_name(value):
+    check(
+        isinstance(value, str) and len(value) <= 160,
+        "Tên ảnh tối đa 160 ký tự.",
+    )
+    return " ".join(value.split())
+
+
 def tags_for(value):
     check(
         isinstance(value, list)
@@ -181,6 +189,17 @@ def summarize(j, path, stamps):
     row["album"] = j.get("album", "")
     row["folder"] = j.get("folder", "")
     row["tags"] = j.get("tags", [])
+    row["name"] = j.get("name", "")
+    if j.get("model") == "local-edit":
+        row["kind"] = "Công cụ"
+    elif j.get("edit") == "paint":
+        row["kind"] = "Tô vùng"
+    elif j.get("edit") == "extend":
+        row["kind"] = "Mở rộng"
+    elif j.get("ref"):
+        row["kind"] = "Theo ảnh"
+    else:
+        row["kind"] = "Từ mô tả"
     row["duration"] = (j.get("metrics") or {}).get("duration", j.get("seconds", 0)) or 0
     row["pixel_hash"] = stamps.get(j["id"], "") if not row["missing"] else ""
     return row
@@ -189,7 +208,8 @@ def summarize(j, path, stamps):
 def browse_rows(source, query, stamps, stars):
     q = query.get("q", "").strip().casefold()
     facets = {
-        name: set() for name in ("album", "folder", "model_label", "ratio", "tags")
+        name: set()
+        for name in ("album", "folder", "model_label", "kind", "ratio", "tags")
     }
     result = []
     for j in source:
@@ -207,7 +227,7 @@ def browse_rows(source, query, stamps, stars):
             continue
         if any(
             query.get(k) and query[k] != row.get(k)
-            for k in ("album", "model_label", "ratio")
+            for k in ("album", "model_label", "kind", "ratio")
         ):
             continue
         folder = query.get("folder")
@@ -223,6 +243,7 @@ def browse_rows(source, query, stamps, stars):
             q
             not in " ".join(
                 [
+                    row.get("name", ""),
                     row.get("text", ""),
                     row["file"],
                     row["album"],
@@ -444,6 +465,8 @@ class Collection:
                     for name in ("album", "folder"):
                         if name in body:
                             updates[name] = album_name(body[name])
+                    if "name" in body:
+                        updates["name"] = display_name(body["name"])
                     if "tags" in body:
                         updates["tags"] = tags_for(body["tags"])
                     changed = {}

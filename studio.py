@@ -309,6 +309,13 @@ async def submit(req):
         hashes = await asyncio.to_thread(workflows.fingerprints, p, model)
         if original:
             workflows.verify(original.get("hashes", {}), hashes)
+        edit = (
+            original.get("edit")
+            if original
+            else (form.get("editorMode") if ref else None)
+        )
+        if edit not in ("plain", "paint", "extend"):
+            edit = None
         baseline = (
             psutil.swap_memory().used / 2**30
             if not any(j["status"] in active for j in jobs.values())
@@ -327,6 +334,7 @@ async def submit(req):
             hashes=hashes,
             forecast=forecast,
             ref=ref,
+            edit=edit,
             text=text,
             ratio=ratio,
             negative=negative,

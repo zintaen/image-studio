@@ -806,7 +806,7 @@
   all("[data-view=models]").forEach((e) => e.addEventListener("click", sync));
   function route() {
     const tab = location.hash.slice(1);
-    if (["create", "models", "library", "queue", "performance"].includes(tab))
+    if (["create", "models", "library", "queue"].includes(tab))
       view(tab);
   }
   window.addEventListener("hashchange", route);
