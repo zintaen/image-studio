@@ -586,7 +586,9 @@ async def add(req):
         source = req.query.get("source")
         role = req.query.get("role", "model")
         if source == "link":
-            value = (await req.json())["path"].strip()
+            data = await req.json()
+            raw = data.get("path", "") if isinstance(data, dict) else ""
+            value = raw.strip() if isinstance(raw, str) else ""
             p = Path(value).expanduser()
             check(
                 p.is_absolute()
@@ -632,10 +634,12 @@ async def add(req):
                     auto_decompress=False,
                     headers={"Accept-Encoding": "identity"},
                 ) as session:
+                    data = await req.json()
+                    raw_url = data.get("url", "") if isinstance(data, dict) else ""
                     url, name, size, sha = (
                         hub.reserved(role)
                         if role in hub.COMPONENTS
-                        else await hf_info(session, (await req.json())["url"])
+                        else await hf_info(session, raw_url if isinstance(raw_url, str) else "")
                     )
                     existing = hub.duplicate(sha)
                     if existing:

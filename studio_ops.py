@@ -219,6 +219,8 @@ async def prompt_ai(action, text):
 async def notebook(req):
     if req.method == "POST":
         data = await req.json()
+        if not isinstance(data, dict):
+            raise web.HTTPBadRequest(text="Yêu cầu không hợp lệ.")
         text = data.get("text", "")
         action = data.get("action")
         if not isinstance(text, str) or not text.strip() or len(text) > 5000:
@@ -264,6 +266,8 @@ async def notebook(req):
 async def config(req):
     if req.method == "POST":
         data = await req.json()
+        if not isinstance(data, dict):
+            raise web.HTTPBadRequest(text="Yêu cầu không hợp lệ.")
         v = validate(data.get("settings", {}))
         with records.db as db:
             if "favorites" in data:

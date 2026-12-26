@@ -679,6 +679,8 @@ async def preflight(req):
     role = req.query.get("role", "model")
     source = req.query.get("source")
     data = await req.json()
+    if not isinstance(data, dict):
+        raise web.HTTPBadRequest(text="Yêu cầu không hợp lệ.")
     if source == "link":
         path = Path(data.get("path", "")).expanduser()
         m.check(path.is_absolute() and path.is_file(), "Cần đường dẫn file tuyệt đối.")

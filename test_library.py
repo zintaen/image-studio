@@ -47,6 +47,7 @@ class Library(unittest.IsolatedAsyncioTestCase):
     async def connect(self):
         app = web.Application()
         library_ext.install(app, self.jobs)
+        app.router.add_get("/library", records.library)
         client = TestClient(TestServer(app))
         await client.start_server()
         self.addAsyncCleanup(client.close)
@@ -206,4 +207,12 @@ class Library(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual(image.size, (20, 10))
         self.assertEqual(
             (await self.client.get("/library/export?id=0&format=avi")).status, 400
+        )
+
+    async def test_library_page_validation(self):
+        self.assertEqual(
+            (await self.client.get("/library?page=abc")).status, 400
+        )
+        self.assertEqual(
+            (await self.client.get("/library?page=999999999")).status, 200
         )

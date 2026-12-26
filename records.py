@@ -127,7 +127,10 @@ def thumbnail(filename):
 
 
 async def library(req):
-    page = max(0, int(req.query.get("page", 0)))
+    page_text = req.query.get("page", "0")
+    if not page_text.isdecimal() or len(page_text) > 9:
+        raise web.HTTPBadRequest(text="Số trang không hợp lệ.")
+    page = int(page_text)
     q = req.query.get("q", "").casefold()
     stars = set(req.query.get("stars", "").split(",")) if "stars" in req.query else None
     matches = []
@@ -137,7 +140,7 @@ async def library(req):
         if stars is not None and key not in stars:
             continue
         j = json.loads(data)
-        if q in j["text"].casefold():
+        if q in j.get("text", "").casefold():
             matches.append(public(j))
     return web.json_response(
         dict(items=matches[page * 24 : page * 24 + 24], total=len(matches))
@@ -147,6 +150,8 @@ async def library(req):
 async def prefs(req):
     if req.method == "POST":
         data = await req.json()
+        if not isinstance(data, dict):
+            raise web.HTTPBadRequest(text="Yêu cầu không hợp lệ.")
         with db:
             for k, v in data.items():
                 if k in ("theme", "stars", "model", "encoder"):

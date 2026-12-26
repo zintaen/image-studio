@@ -507,6 +507,14 @@ async def lifecycle(req):
 
 
 @web.middleware
+async def json_errors(req, handler):
+    try:
+        return await handler(req)
+    except json.JSONDecodeError:
+        raise web.HTTPBadRequest(text="JSON không hợp lệ.")
+
+
+@web.middleware
 async def local(req, handler):
     if req.host != "127.0.0.1:8189" or (
         req.method == "POST" and req.headers.get("Origin") != "http://127.0.0.1:8189"
@@ -548,7 +556,9 @@ async def page(req):
     )
 
 
-app = web.Application(client_max_size=65 * 1024**2, middlewares=[local])
+app = web.Application(
+    client_max_size=65 * 1024**2, middlewares=[local, json_errors]
+)
 app.cleanup_ctx.append(session)
 library_ext.install(app, jobs)
 editor.install(app, jobs)
