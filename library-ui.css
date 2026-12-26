@@ -50,12 +50,21 @@
 .lib-edit a {
   font: inherit;
   padding: 9px 12px;
-  min-height: 40px;
+  height: 40px;
+  box-sizing: border-box;
   border-radius: 10px;
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid var(--input);
   color: var(--ink);
   min-width: 0;
+}
+.lib-tools select,
+.lib-filters select {
+  min-width: max-content;
+  height: auto;
+  min-height: 40px;
+  padding-top: 7px;
+  padding-bottom: 7px;
 }
 .lib-tools button:hover,
 .lib-tools .on,
@@ -72,12 +81,14 @@
   gap: 8px;
   padding: 0 8px;
   color: var(--dim);
+  height: 40px;
 }
 .lib-resize input,
 .lib-divider {
   accent-color: var(--violet);
   cursor: pointer;
   width: 94px;
+  border-color: var(--input);
 }
 .lib-tools #lib-select {
   background: var(--ink);
@@ -175,7 +186,7 @@
   height: 25px;
   border-radius: 8px;
   border: 1.5px solid color-mix(in srgb, #fff 85%, transparent);
-  background: color-mix(in srgb, var(--ink-deep) 55%, transparent);
+  background: var(--ink-deep);
   color: #fff;
   opacity: 0;
   transition: opacity 0.16s;
@@ -217,18 +228,17 @@
   z-index: 2;
   padding: 3px 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink-deep) 78%, transparent);
+  background: var(--ink-deep);
   color: #fff;
   font-size: 11px;
   pointer-events: none;
 }
 .lib-tags {
   margin: 6px 3px;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   color: var(--dim);
   font-size: 12px;
+  line-height: 1.4;
 }
 #gallery[aria-busy="true"] {
   opacity: 0.68;
@@ -621,6 +631,7 @@
   width: 100%;
   max-width: none;
   margin: 0;
+  border-color: var(--input);
 }
 .lb-rail-group {
   display: grid;
@@ -738,7 +749,7 @@
 }
 .lb-insp-note {
   color: var(--dim);
-  font-size: var(--text-ui-size);
+  font-size: 13px;
   line-height: 1.55;
   margin: 0;
 }
@@ -780,7 +791,7 @@
   }
   .lb-rail-item {
     width: auto;
-    border: 1px solid var(--line);
+    border: 1px solid var(--input);
     background: var(--panel);
     border-radius: var(--chip-radius);
     padding: 5px var(--space-3);
@@ -788,5 +799,19 @@
   }
   .lb-rail-item.on {
     border-color: var(--violet);
+  }
+}
+
+@media (forced-colors: active) {
+  .lb-rail-item,
+  .lib-tabs button,
+  .lib-tools button,
+  .lib-bulk button {
+    border: 1px solid ButtonText;
+  }
+  .lb-rail-item.on,
+  .lib-tabs button.on {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

@@ -1,6 +1,6 @@
 :root {--shadow:var(--shadow-overlay);--lift:var(--shadow-md)}
-body {background:radial-gradient(ellipse 80% 530px at 16% -240px,color-mix(in srgb,var(--accent) 10%,transparent),transparent),var(--bg)}
-header {background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(18px)}
+body {background:var(--bg)}
+header {background:var(--panel)}
 .tools{gap:8px}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible {outline:3px solid var(--violet);outline-offset:3px}
 #composer,article,#library,#models,#performance,#queue{box-shadow:var(--shadow)}

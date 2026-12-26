@@ -32,7 +32,7 @@
 .diskCard,
 .modelItem {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--card-radius);
   padding: 20px;
 }
 .importCard {
@@ -56,7 +56,7 @@
 #models select,
 .sources {
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid var(--input);
   padding: 12px;
   border-radius: 10px;
   width: 100%;
@@ -72,6 +72,7 @@
   flex: auto;
   padding: 8px 3px;
   font-size: 13px;
+  border-radius: var(--radius-md);
 }
 #addModel {
   margin: 22px 0 12px;
@@ -103,7 +104,7 @@
 .buttons button {
   padding: 6px 10px;
   font-size: 13px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--input);
 }
 .buttons .on {
   opacity: 1;
@@ -176,8 +177,10 @@
   .sources button {
     font-size: 12px;
   }
-  #models .modelSelect select {
-    font-size: 13px;
+  #models select,
+  #models input:not([type="checkbox"]):not([type="radio"]),
+  #models textarea {
+    font-size: 16px;
   }
   .managerGrid {
     margin: 12px 0;
@@ -264,7 +267,7 @@
 #models .assetTools button,
 .assetItem button {
   padding: 7px 10px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--input);
   font-size: 13px;
 }
 #models .assetTools select {
@@ -376,12 +379,11 @@
   justify-content: space-between;
   gap: var(--space-5);
   flex-wrap: wrap;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--card-radius);
-  box-shadow: var(--shade);
-  padding: var(--card-pad);
-  margin-bottom: var(--space-5);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--space-2) 0 var(--space-5);
 }
 .mbHeroTitle {
   font-family: var(--font-display);
@@ -456,4 +458,15 @@
 @media (max-width: 800px) {
   .mbHero { padding: var(--space-4); }
   .mbHeroActions .primary { width: 100%; }
+}
+
+.importCard p,
+.diskCard p,
+.assetNote,
+.setupCard p {
+  max-width: 60ch;
+}
+.cost,
+#models > p {
+  max-width: 58ch;
 }

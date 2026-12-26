@@ -23,8 +23,8 @@
   --status-info-line: var(--info-line);
   --focus-ring: var(--ring);
   /* Tier 3 — component anatomy */
-  --card-pad: var(--space-6);
-  --card-radius: 22px;
+  --card-pad: var(--space-5);
+  --card-radius: 30px;
   --control-h-sm: 32px;
   --control-h-md: 40px;
   --control-h-lg: 48px;
@@ -139,6 +139,7 @@ nav .on,
 button:disabled {
   opacity: 0.48;
   cursor: default;
+  pointer-events: none;
 }
 button:empty {
   padding: 8px;
@@ -163,7 +164,7 @@ nav b {
 .actions > *,
 #favorites,
 .task button {
-  border-color: var(--line);
+  border-color: var(--line-control);
 }
 #status:before {
   content: "";
@@ -253,7 +254,7 @@ main {
 .tb-path-btn.on,
 .tb-path-btn.on:hover {
   background: var(--panel);
-  border-color: var(--line);
+  border-color: var(--line-control);
   box-shadow: var(--shadow-sm);
   color: var(--ink);
 }
@@ -297,6 +298,15 @@ section {
   padding: var(--card-pad);
   min-width: 0;
 }
+#library,
+#queue,
+#models {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
 h1,
 h2,
 h3,
@@ -333,9 +343,6 @@ section p {
 }
 .model {
   margin: 18px 0 22px;
-  border: 1px solid var(--line);
-  padding: 12px;
-  border-radius: 14px;
   gap: 12px;
   font-weight: 600;
 }
@@ -344,7 +351,7 @@ section p {
   font-size: 12px;
 }
 .mark {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 10px;
 }
 .mark svg {
@@ -762,7 +769,13 @@ dialog button {
   #composer textarea,
   #studioSheet input,
   #studioSheet select,
-  #studioSheet textarea {
+  #studioSheet textarea,
+  #library input,
+  #library select,
+  #library textarea,
+  #models input,
+  #models select,
+  #models textarea {
     font-size: 16px;
   }
   textarea {

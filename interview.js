@@ -363,8 +363,12 @@
       promptBox.value = promptArea.value.slice(0, 5000);
       promptBox.dispatchEvent(new Event("input", { bubbles: true }));
       $("#negative").value = negArea.value.slice(0, 1500);
-      if (answers.ratio) form.elements.ratio.value = answers.ratio;
+      if (answers.ratio) {
+        form.elements.ratio.value = answers.ratio;
+        form.elements.ratio.dispatchEvent(new Event("change", { bubbles: true }));
+      }
       setPath("manual");
+      if (typeof render === "function") render();
       promptBox.focus();
     };
     row.append(polish, apply);

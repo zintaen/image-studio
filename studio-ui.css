@@ -110,7 +110,7 @@ tbody tr:hover {
 }
 .libraryCard { position:relative; min-width:0; }
 .quickActions { position:absolute; right:10px; top:10px; display:flex; gap:6px }
-#gallery .quickActions button { width:36px; height:36px; padding:0; border-radius:50%; color:#fff; background:color-mix(in srgb,var(--ink-deep) 72%,transparent); border:1px solid color-mix(in srgb,#fff 26%,transparent); backdrop-filter:blur(10px); transition:transform var(--motion-state),background var(--motion-state) }
+#gallery .quickActions button { width:36px; height:36px; padding:0; border-radius:50%; color:#fff; background:var(--ink-deep); border:1px solid color-mix(in srgb,#fff 40%,transparent); transition:transform var(--motion-state),background var(--motion-state) }
 #gallery .quickActions button:hover {transform:scale(1.1);background:var(--accent);color:var(--accent-foreground)}
 #gallery .quickActions .trash:hover {background:var(--destructive)}
 .quickActions [aria-pressed=true] svg {fill:var(--accent);color:var(--accent)}

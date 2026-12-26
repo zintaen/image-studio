@@ -796,6 +796,8 @@
     "mục bắt buộc": "required items",
     "Đủ dùng": "Ready",
     "Cập nhật: ": "Updated: ",
+    "Điều hướng chính": "Main navigation",
+    "Thẻ phổ biến": "Popular tags",
   };
   let lang = "vi";
   try {

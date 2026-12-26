@@ -101,6 +101,7 @@
   library.querySelector(".row").classList.add("lib-heading");
   const fullButton = btn("grid", t("Tất cả"), () => switchTab("all"));
   const trashTab = btn("trash", t("Thùng rác"), () => switchTab("bin"));
+  trashTab.removeAttribute("aria-label");
   const tabs = textNode("div", "", "lib-tabs");
   tabs.append(fullButton, $("#favorites"), trashTab);
   library.querySelector(".row").append(tabs);
@@ -154,8 +155,11 @@
   const railSearch = textNode("div", "", "lb-rail-search");
   railSearch.append($("#search"));
   const navColl = textNode("nav", "", "lb-rail-group");
+  navColl.setAttribute("aria-label", t("Bộ sưu tập"));
   const navKind = textNode("nav", "", "lb-rail-group");
+  navKind.setAttribute("aria-label", t("Loại"));
   const navTag = textNode("nav", "", "lb-rail-group");
+  navTag.setAttribute("aria-label", t("Thẻ phổ biến"));
   rail.append(railSearch, navColl, navKind, navTag);
   const main = textNode("div", "", "lb-main");
   const insp = textNode("aside", "", "lb-inspector");
@@ -612,7 +616,7 @@
             inTrash && el("sort").value === "new" ? j.archived_at : j.stamp,
           );
         if (group && group !== last)
-          fragment.append(textNode("h3", group, "lib-day"));
+          fragment.append(textNode("h2", group, "lib-day"));
         fragment.append(cardFor(j));
         last = group;
       }
@@ -621,7 +625,7 @@
         const filtered = count || $("#search").value;
         state.append(
           textNode(
-            "h3",
+            "h2",
             duplicateMode
               ? t("Không có ảnh trùng")
               : filtered

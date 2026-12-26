@@ -38,7 +38,7 @@
         <use href="#petal" transform="rotate(120 20 20)" /></svg
       >Image <span>Studio</span>
     </div>
-    <nav>
+    <nav aria-label="Điều hướng chính" data-i18n-aria="Điều hướng chính">
       <button data-view="create" class="on" data-i="spark" data-i18n="Tạo ảnh">Tạo ảnh</button
       ><button data-view="library" data-i="grid" data-i18n="Thư viện">Thư viện</button
       ><button data-view="queue" data-i="stack" data-i18n="Hàng đợi">
@@ -82,7 +82,6 @@
               <div class="box">
                 <textarea
                   id="prompt"
-                  required
                   name="prompt"
                   maxlength="5000"
                   placeholder="Bạn muốn tạo hình ảnh như thế nào?"
