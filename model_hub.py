@@ -118,7 +118,6 @@ def component_list():
     for key in dict.fromkeys([*COMPONENTS, *extras]):
         row = component(key)
         alias = local_alias(row)
-        path = m.source_path(row)
         exists = os.path.lexists(alias)
         online = present(row)
         result.append(
@@ -136,26 +135,16 @@ def component_list():
                 installed=exists or key in extras,
                 owned=row["owned"],
                 filename=row["file"],
-                location=m.location(path),
-                drive=drive_key(path),
                 issue=""
                 if online
                 else (
                     "Chưa cài"
                     if not exists
-                    else (
-                        "SSD đang ngắt"
-                        if alias.is_symlink() and not alias.exists()
-                        else "Cần kiểm tra file"
-                    )
+                    else "Cần kiểm tra file"
                 ),
             )
         )
     return result
-
-
-def drive_key(path):
-    return str(Path(*path.parts[:3])) if str(path).startswith("/Volumes/") else "mac"
 
 
 def check_lora(path):
@@ -304,7 +293,7 @@ def duplicate(sha):
     return None
 
 
-def install_component(role, path, arch, sha, owned, volume):
+def install_component(role, path, arch, sha, owned):
     key = role if role in COMPONENTS else "style-" + secrets.token_hex(8)
     if role in COMPONENTS:
         folder, name, _, size, expected = COMPONENTS[role]
@@ -336,7 +325,6 @@ def install_component(role, path, arch, sha, owned, volume):
             arch=arch,
             sha=sha,
             sig=m.signature(path),
-            volume=volume,
         )
         persist()
     except Exception:
@@ -381,11 +369,6 @@ def reconnect_components():
             continue
         path = m.source_path(row)
         alias = local_alias(row)
-        if row.get("volume") and drive_key(path) != "mac":
-            for mount in Path("/Volumes").iterdir():
-                if m.volume(mount / "x") == row["volume"]:
-                    path = mount.joinpath(*path.parts[3:])
-                    break
         if not path.is_file() or path.stat().st_size != row["size"]:
             continue
         if m.file_sha(path) != row["sha"]:
@@ -411,108 +394,6 @@ def replace_link(alias, path):
         tmp.unlink(missing_ok=True)
 
 
-def verified_copy(src, dst, expected):
-    with src.open("rb") as incoming, dst.open("xb") as outgoing:
-        while chunk := incoming.read(4 * 1024 * 1024):
-            m.check(not m.cancel, "Đã hủy sao chép.")
-            outgoing.write(chunk)
-            m.transfer["done"] += len(chunk)
-        outgoing.flush()
-        os.fsync(outgoing.fileno())
-    m.check(
-        m.file_sha(dst) == expected, "Bản sao chưa đúng SHA-256. File gốc vẫn được giữ."
-    )
-    m.check(not m.cancel, "Đã hủy sao chép.")
-
-
-async def move(key, drive):
-    row, alias, online = entity(key)
-    m.check(online, "Cần kết nối đúng ổ nguồn trước khi chuyển.")
-    src = m.source_path(row)
-    m.check(
-        row["owned"] or src == alias,
-        "Không di chuyển file liên kết từ bên ngoài. Dùng chức năng nhập bản sao.",
-    )
-    m.check(drive != drive_key(src), "Chọn ổ khác với ổ đang lưu.")
-    folder = m.drives().get(drive)
-    m.check(
-        folder and (drive != "mac" or alias.is_symlink()), "Ổ đích không còn kết nối."
-    )
-    if drive == "mac":
-        dest = alias
-    else:
-        folder.mkdir(exist_ok=True)
-        m.check(
-            not folder.is_symlink() and folder.parent.is_mount(),
-            "Ổ đích không còn kết nối.",
-        )
-        dest = folder / alias.name
-        m.check(not os.path.lexists(dest), "Ổ đích đã có file cùng tên.")
-    size = src.stat().st_size
-    m.check(
-        shutil.disk_usage(dest.parent).free
-        > size + (3 * m.GIB if drive == "mac" else m.GIB // 4),
-        "Không đủ dung lượng trên ổ đích.",
-    )
-    m.transfer.update(name=alias.name, total=size, done=0)
-    source_sig = m.signature(src)
-    source_dev = src.stat().st_dev
-    temp = dest.with_name(".studio-" + secrets.token_hex(16) + ".part")
-    try:
-        await asyncio.to_thread(verified_copy, src, temp, row["sha"])
-        volume = await asyncio.to_thread(m.volume, dest)
-        m.check(
-            not m.cancel
-            and src.stat().st_dev == source_dev
-            and m.signature(src) == source_sig
-            and alias.resolve(strict=True) == src,
-            "File nguồn đã thay đổi. Dừng chuyển.",
-        )
-        m.check(drive == "mac" or not os.path.lexists(dest), "Đã có file trùng tên.")
-        # Preserve the original until both the new link and registry are committed.
-        backup = (
-            src.with_name(".studio-" + secrets.token_hex(16) + ".backup")
-            if src == alias
-            else None
-        )
-        installed = False
-        try:
-            if backup:
-                src.rename(backup)
-            temp.replace(dest)
-            installed = True
-            if dest != alias:
-                replace_link(alias, dest)
-            updated = dict(
-                row,
-                path=storage_path(dest),
-                owned=True,
-                sig=m.signature(dest),
-                volume=volume,
-                invalid=False,
-            )
-            save_entity(key, updated)
-        except Exception:
-            if backup and backup.exists():
-                backup.replace(alias)
-            elif installed:
-                replace_link(alias, src)
-            if installed and dest != alias and dest.is_file():
-                dest.unlink()
-            raise
-        try:
-            old = backup or src
-            if old.stat().st_dev == source_dev and m.signature(old) == source_sig:
-                old.unlink()
-            else:
-                return "Đã chuyển, còn bản gốc vì ổ nguồn thay đổi."
-        except OSError:
-            return "Đã chuyển. Không thể dọn bản cũ trên ổ nguồn."
-    finally:
-        temp.unlink(missing_ok=True)
-    return "Đã chuyển và xác minh SHA-256. Tên file trong Studio không đổi."
-
-
 async def verify(key):
     row, alias, _ = entity(key)
     path = m.source_path(row)
@@ -530,7 +411,6 @@ async def verify(key):
     updated = dict(row, invalid=invalid)
     if not invalid:
         updated["sig"] = sig
-        updated["volume"] = await asyncio.to_thread(m.volume, path)
     save_entity(key, updated)
     m.check(not invalid, "Sai SHA-256. Studio đã ngừng dùng file này.")
     return "SHA-256 khớp với bản đã đăng ký."
@@ -543,7 +423,7 @@ async def remove_component(key):
     if row["owned"]:
         m.check(
             path.is_file() and alias.resolve() == path,
-            "Kết nối đúng ổ đĩa trước khi xóa.",
+            "Kiểm tra file trước khi xóa.",
         )
         if "sig" in row:
             m.check(
@@ -574,13 +454,10 @@ async def trash(path):
 
 def partials():
     rows = {}
-    places = m.drives()
-    dirs = [(k, d) for k, d in places.items()]
-    dirs.extend(
-        ("mac", m.MODELS.parent / f)
-        for f in ("text_encoders", "vae", "loras", "checkpoints")
-    )
-    for drive, folder in dirs:
+    for folder in [
+        m.MODELS.parent / f
+        for f in ("diffusion_models", "text_encoders", "vae", "loras", "checkpoints")
+    ]:
         if not folder.is_dir() or folder.is_symlink():
             continue
         for path in folder.glob(".studio-*.part"):
@@ -606,9 +483,7 @@ def partials():
                 path,
                 dict(
                     id=id,
-                    drive=drive,
                     name=info.get("name") or path.name,
-                    location=m.location(path),
                     bytes=path.stat().st_size,
                     total=info.get("size"),
                     url=info.get("url"),
@@ -723,9 +598,7 @@ async def preflight(req):
         digest = None
     else:
         raise web.HTTPBadRequest(text="Chọn nguồn model.")
-    folder = m.drives().get(req.query.get("drive"))
-    m.check(folder, "Cần chọn ổ đích đang kết nối.")
-    dest = folder_for(folder, role, Path(name).suffix.lower())
+    dest = folder_for(m.MODELS, role, Path(name).suffix.lower())
     m.check(
         not os.path.lexists(dest / name),
         "Tên file đã có. Dùng liên kết hoặc chọn file khác.",
@@ -736,7 +609,7 @@ async def preflight(req):
         if digest and partial.is_file() and not partial.is_symlink()
         else 0
     )
-    reserve = 3 * m.GIB if req.query.get("drive") == "mac" else m.GIB // 4
+    reserve = 3 * m.GIB
     m.check(
         shutil.disk_usage(dest if dest.exists() else dest.parent).free
         > size - offset + reserve,
@@ -870,16 +743,12 @@ def install(app, jobs, lock):
                         json={"unload_models": True, "free_memory": True},
                     ) as r:
                         r.raise_for_status()
-                message = (
-                    await move(key, body["drive"])
-                    if verb == "move"
-                    else await remove_component(key)
-                )
+                message = await remove_component(key)
                 return web.json_response(dict(message=message))
 
     app.add_routes(
         [
             web.post("/models/preflight", inspect),
-            web.post("/models/{action:verify|profile|move|discard|detach}", action),
+            web.post("/models/{action:verify|profile|discard|detach}", action),
         ]
     )

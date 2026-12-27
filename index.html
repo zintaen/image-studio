@@ -299,9 +299,8 @@
           <div class="diskCard">
             <h3 data-i="cpu" data-i18n="Bộ nhớ lưu trữ">Bộ nhớ lưu trữ</h3>
             <div id="disks"></div>
-            <small data-i18n="Cắm SSD ngoài để lưu model mới trực tiếp trên ổ đó. Giữ ổ kết nối trong suốt quá trình tạo ảnh."
-              >Cắm SSD ngoài để lưu model mới trực tiếp trên ổ đó. Giữ ổ kết nối
-              trong suốt quá trình tạo ảnh.</small
+            <small data-i18n="Model và thành phần đều lưu trên ổ trong của máy."
+              >Model và thành phần đều lưu trên ổ trong của máy.</small
             >
           </div>
         </div>
@@ -340,18 +339,14 @@
             >
           </div>
           <div id="linkSource" hidden>
-            <label for="localPath" data-i18n="Đường dẫn file trên máy hoặc SSD">Đường dẫn file trên máy hoặc SSD</label
+            <label for="localPath" data-i18n="Đường dẫn file trên máy">Đường dẫn file trên máy</label
             ><input
               id="localPath"
-              placeholder="/Volumes/SSD/model.gguf"
+              placeholder="/Users/…/model.gguf"
             /><small data-i18n="Trong Finder, chọn file rồi nhấn ⌥⌘C để sao chép đường dẫn. Không tạo bản sao. Gỡ liên kết vẫn giữ file gốc."
               >Trong Finder, chọn file rồi nhấn ⌥⌘C để sao chép đường dẫn. Không
               tạo bản sao. Gỡ liên kết vẫn giữ file gốc.</small
             >
-          </div>
-          <div id="destination">
-            <label for="drive" data-i18n="Lưu vào">Lưu vào</label
-            ><select id="drive"></select>
           </div>
           <div id="transfer" hidden>
             <span></span><progress max="100"></progress
@@ -361,8 +356,8 @@
             Tải model
           </button>
           <div role="status" id="modelMessage"></div>
-          <small data-i18n="Nếu mất mạng, chọn lại cùng file và ổ đĩa để tiếp tục. Chỉ nhập từ nguồn tin cậy. Studio kiểm tra kiến trúc trước khi thêm. LoRA Nhanh được thiết kế cho Omni v0.2."
-            >Nếu mất mạng, chọn lại cùng file và ổ đĩa để tiếp tục. Chỉ nhập từ
+          <small data-i18n="Nếu mất mạng, chọn lại cùng file để tiếp tục. Chỉ nhập từ nguồn tin cậy. Studio kiểm tra kiến trúc trước khi thêm. LoRA Nhanh được thiết kế cho Omni v0.2."
+            >Nếu mất mạng, chọn lại cùng file để tiếp tục. Chỉ nhập từ
             nguồn tin cậy. Studio kiểm tra kiến trúc trước khi thêm. LoRA Nhanh
             được thiết kế cho Omni v0.2.</small
           >

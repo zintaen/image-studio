@@ -193,7 +193,7 @@
       page.append(node("h3",d.db==="ok"&&d.writable&&connected?t("Hệ thống sẵn sàng"):t("Cần kiểm tra")),
         node("p",`${t("ComfyUI")} ${connected?t("đã kết nối"):t("ngoại tuyến")} · SQLite ${d.db} · ${d.online}/${d.total} ${t("model")} · ${d.encoders.join(", ")||t("Chưa có encoder")}`),
         node("p",`${t("RAM khả dụng")} ${d.available} GiB · ${t("Ổ trong còn")} ${d.free} GiB · ${t("Hàng đợi tối đa")} ${d.capacity} ${t("ảnh")}`),
-        node("p",d.reason||t("Ảnh lưu trên ")+(d.external?t("SSD ngoài"):t("máy Mac"))));
+        node("p",d.reason||t("Ảnh lưu trên ")+(d.external?t("ổ ngoài"):t("máy Mac"))));
       const total=Object.values(d.storage).reduce((a,b)=>a+b,0)||1;
       for(const [label,size] of Object.entries(d.storage)){
         const line=node("div","","usage");
@@ -238,7 +238,7 @@
         if(!data?.settings||!confirm(t("Áp dụng cấu hình và hợp nhất mô tả đã lưu?")))return;
         options=await api("/settings",data);appearance();refresh();applyLanguage(data.settings?.language);say(t("Đã nhập cài đặt."));
       });
-      page.append(file,button(t("Nhập cài đặt"),()=>file.click()),node("p",t("Để chuyển thư viện sang SSD, phục hồi bản sao hoặc cập nhật phiên bản, dùng menu Image Studio trên thanh menu macOS.")));
+      page.append(file,button(t("Nhập cài đặt"),()=>file.click()),node("p",t("Để phục hồi bản sao hoặc cập nhật phiên bản, dùng menu Image Studio trên thanh menu macOS.")));
     });
     tabs.firstChild.click()
   }

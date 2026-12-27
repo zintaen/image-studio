@@ -126,7 +126,7 @@ def archive_matches(j, path):
 def validate_archive(j, path):
     if not archive_matches(j, path):
         raise web.HTTPConflict(
-            text="File gốc đã đổi hoặc chưa kết nối SSD. Studio giữ nguyên bản ghi."
+            text="File gốc đã đổi hoặc không còn ở vị trí đã lưu. Studio giữ nguyên bản ghi."
         )
 
 
@@ -136,7 +136,7 @@ def archive_hashes(rows):
         path = path_for(j)
         sig = file_id(path)
         if not sig or not path.is_file():
-            raise web.HTTPConflict(text="Không tìm thấy ảnh gốc. Kiểm tra ổ đĩa.")
+            raise web.HTTPConflict(text="Không tìm thấy ảnh gốc. Kiểm tra thư mục ảnh.")
         result[j["id"]] = (sig, file_hash(path))
     return result
 
@@ -379,7 +379,7 @@ class Collection:
                 path = path_for(j)
                 if file_id(path) != signatures[key][0]:
                     raise web.HTTPConflict(
-                        text="Không tìm thấy ảnh gốc. Kiểm tra ổ đĩa."
+                        text="Không tìm thấy ảnh gốc. Kiểm tra thư mục ảnh."
                     )
                 data = dict(
                     j,

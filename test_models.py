@@ -1,4 +1,4 @@
-"""Model management tests use synthetic tensors and disposable drive folders."""
+"""Model management tests use synthetic tensors and disposable folders."""
 
 import asyncio
 from contextlib import ExitStack
@@ -26,10 +26,8 @@ class Hub(unittest.IsolatedAsyncioTestCase):
             self.stack.enter_context(tempfile.TemporaryDirectory())
         ).resolve()
         self.models = self.root / "data" / "diffusion_models"
-        self.external = self.root / "SSD" / "Image Studio"
         for path in [
             self.models,
-            self.external,
             self.models.parent / "checkpoints",
             self.models.parent / "loras",
             self.models.parent / "text_encoders",
@@ -49,21 +47,6 @@ class Hub(unittest.IsolatedAsyncioTestCase):
                 GIB=4096,
             )
         )
-        self.stack.enter_context(
-            patch.object(
-                m, "drives", return_value={"mac": self.models, "ssd": self.external}
-            )
-        )
-        self.stack.enter_context(
-            patch.object(
-                h,
-                "drive_key",
-                side_effect=lambda path: (
-                    "ssd" if path.is_relative_to(self.external) else "mac"
-                ),
-            )
-        )
-        self.stack.enter_context(patch.object(Path, "is_mount", return_value=True))
         meta = {"profiles": {}, "components": {}}
         components = {}
         for key, (folder, name, url, _, _) in h.COMPONENTS.items():
@@ -156,34 +139,16 @@ class Hub(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(next(iter(h.partials().values()))[1]["name"], "m.gguf")
         self.assertTrue(duplicate.exists())
 
-    async def test_transfer_and_rollback(self):
+    async def test_detach_owned_component(self):
+        file = h.default_path("vae")
+        self.assertTrue(file.is_file())
         m.transfer = {}
-        await h.move("default", "ssd")
-        self.assertTrue(self.model.is_symlink() and m.available(m.catalog["default"]))
-        self.assertEqual(
-            m.source_path(m.catalog["default"]), self.external / self.model.name
-        )
-        await h.move("default", "mac")
-        self.assertFalse(self.model.is_symlink())
-        self.assertFalse((self.external / self.model.name).exists())
-        self.assertEqual(self.model.read_bytes(), b"Q" * 6000)
-        with patch.object(m, "save", side_effect=OSError()):
-            with self.assertRaises(OSError):
-                await h.move("default", "ssd")
-        self.assertTrue(m.available(m.catalog["default"]))
-        self.assertFalse(self.model.is_symlink())
-        m.cancel = True
-        with self.assertRaises(web.HTTPBadRequest):
-            await h.move("default", "ssd")
-        self.assertFalse(list(self.external.iterdir()))
-        self.assertTrue(self.model.exists())
+        await h.remove_component("vae")
+        self.assertFalse(file.exists())
 
     async def test_component_round_trip_and_hash(self):
         file = h.default_path("vae")
         m.transfer = {}
-        await h.move("vae", "ssd")
-        self.assertTrue(h.present(h.component("vae")))
-        await h.move("vae", "mac")
         original = file.read_bytes()
         file.write_bytes(b"!" * len(original))
         with self.assertRaises(web.HTTPBadRequest):
@@ -236,7 +201,7 @@ class Hub(unittest.IsolatedAsyncioTestCase):
 
     async def test_install_encoder(self):
         raw = b"BF16" * 10
-        params = "/models/add?source=file&role=BF16&drive=mac&name=upload.safetensors"
+        params = "/models/add?source=file&role=BF16&name=upload.safetensors"
         r = await self.client.post(params, data=raw)
         self.assertEqual(r.status, 200, await r.text())
         self.assertEqual(h.default_path("BF16").read_bytes(), raw)

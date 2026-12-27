@@ -56,16 +56,15 @@ final class Studio: NSObject, WKScriptMessageHandler, NSWindowDelegate, NSApplic
     @objc func maintain(_ item:NSMenuItem) {
         guard ready, !closing, let action=item.representedObject as? String else{return}
         var args=[action]
-        if action=="move" || action=="restore" {
+        if action=="restore" {
             let panel=NSOpenPanel()
             panel.canChooseDirectories=true
             panel.canChooseFiles=false
-            panel.message=action=="move" ? "Chọn thư mục trên ổ ngoài. Studio sao chép, kiểm tra và giữ bản gốc." : "Chọn bản sao lịch sử trong thư mục backup."
-            panel.directoryURL=action=="restore" ? root.appendingPathComponent("backup") : URL(fileURLWithPath:"/Volumes")
+            panel.message="Chọn bản sao lịch sử trong thư mục backup."
+            panel.directoryURL=root.appendingPathComponent("backup")
             guard panel.runModal() == .OK,let url=panel.url else{return}
             args.append(url.path)
         }
-        if action=="internal" {args=["move","mac"]}
         let a=NSAlert()
         a.messageText=item.title
         a.informativeText=action=="restore" ? "Thay lịch sử và cài đặt bằng bản đã chọn. Studio sao lưu trạng thái hiện tại trước khi phục hồi rồi thoát." : "Studio sẽ dừng dịch vụ, thực hiện thao tác rồi thoát. Mở lại ứng dụng sau khi hoàn tất."
@@ -145,7 +144,7 @@ final class Studio: NSObject, WKScriptMessageHandler, NSWindowDelegate, NSApplic
             parent.submenu=sub
         }
         if let appMenu=menu.items.first?.submenu {
-            for (name,key) in [("Kiểm tra và cài cập nhật…","update"),("Quay về phiên bản trước…","rollback"),("Khôi phục bản sao…","restore"),("Chuyển thư viện sang SSD…","move"),("Đưa thư viện về máy…","internal")].reversed(){
+            for (name,key) in [("Kiểm tra và cài cập nhật…","update"),("Quay về phiên bản trước…","rollback"),("Khôi phục bản sao…","restore")].reversed(){
                 let entry=NSMenuItem(title:name,action:#selector(maintain(_:)),keyEquivalent:"")
                 entry.target=self
                 entry.representedObject=key

@@ -68,7 +68,7 @@ Original PNGs stay in `ComfyUI/output`. Note that generated PNGs may embed promp
 
 - **Qwen Image 2.1 GGUF** needs the Qwen3-VL 8B encoder, the matching VAE, and the Omni Turbo LoRA for Fast mode.
 - **SD 1.5 / SDXL Base** need full SafeTensors checkpoints (UNet + CLIP + VAE). Use Euler, 20–35 steps, img2img denoise 0.7. Do not apply Qwen LoRAs. UNet-only or pickle checkpoints are not supported.
-- To use files on an external SSD, choose **Link**, paste the path (⌥⌘C in Finder), and press **Rescan** after remounting. The app verifies SHA-256 before accepting a new location. Do not disconnect the drive while generating.
+- To reuse a file already on this Mac, choose **Link** and paste its path (⌥⌘C in Finder). The app verifies SHA-256 and keeps the original in place; unlinking never deletes your file. All models live on the internal disk.
 - Hugging Face downloads resume after network failures and can be cancelled cleanly.
 - Optional AI upscaler: `ComfyUI/.venv/bin/python setup/weights.py upscale` downloads the pinned 4x-UltraSharp model (~64 MB) into `ComfyUI/models/upscale_models/`. Without it, the Lanczos tools still work.
 

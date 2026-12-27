@@ -6,8 +6,6 @@ import json
 import os
 import re
 import secrets
-import subprocess
-import plistlib
 import records
 import model_hub as hub
 from safetensors import safe_open
@@ -134,52 +132,12 @@ def save():
     temp.replace(CATALOG)
 
 
-def drives():
-    result = {"mac": MODELS}
-    for p in Path("/Volumes").iterdir():
-        if p.name in ("Recovery", "Preboot", "VM", "Update") or p.is_symlink():
-            continue
-        try:
-            if (
-                p.is_mount()
-                and os.access(p, os.W_OK)
-                and not (p / "Image Studio").is_symlink()
-            ):
-                result[str(p)] = p / "Image Studio"
-        except OSError:
-            continue
-    return result
-
-
-def location(p):
-    return p.parts[2] if str(p).startswith("/Volumes/") else "Mac"
-
-
 def directory(m):
     return CHECKPOINTS if m["kind"] in ("SDXL", "SD 1.5") else MODELS
 
 
 def source_path(m):
     return ROOT / Path(m["path"])
-
-
-def volume(path):
-    if not str(path).startswith("/Volumes/"):
-        return None
-    try:
-        raw = subprocess.check_output(
-            [
-                "/usr/sbin/diskutil",
-                "info",
-                "-plist",
-                str(Path("/Volumes") / path.parts[2]),
-            ],
-            timeout=4,
-            stderr=subprocess.DEVNULL,
-        )
-        return plistlib.loads(raw).get("VolumeUUID")
-    except Exception:
-        return None
 
 
 def available(entry):
@@ -194,7 +152,7 @@ def available(entry):
         return False
 
 
-def register(path, name, owned, kind, default=False, *, digest=None, volume_id=None):
+def register(path, name, owned, kind, default=False, *, digest=None):
     key = "default" if default else secrets.token_hex(8)
     target = directory(dict(kind=kind))
     alias = (
@@ -212,7 +170,6 @@ def register(path, name, owned, kind, default=False, *, digest=None, volume_id=N
         kind=kind,
         owned=owned,
         sig=sig,
-        volume=volume(path) if digest is None else volume_id,
         sha=digest or records.digest(path),
     )
     try:
@@ -248,11 +205,6 @@ def reconnect():
         if available(m) or transfer is not None:
             continue
         path = source_path(m)
-        if m.get("volume"):
-            for mount in Path("/Volumes").iterdir():
-                if volume(mount / "x") == m["volume"]:
-                    path = mount.joinpath(*path.parts[3:])
-                    break
         if not path.is_file() or not m.get("sha") or path.stat().st_size != m["sig"][0]:
             continue
         if file_sha(path) != m["sha"]:
@@ -280,7 +232,7 @@ def get_model(key):
     entry = catalog.get(key)
     check(
         entry and available(entry),
-        "Model không có sẵn. Kết nối lại SSD hoặc chọn model khác.",
+        "Model không có sẵn. Kiểm tra lại file hoặc chọn model khác.",
     )
     return entry
 
@@ -332,8 +284,6 @@ def summary():
                 id=key,
                 profile=profile,
                 profileSaved=key in hub.profiles,
-                drive=hub.drive_key(source_path(m)),
-                movable=m["owned"] or source_path(m) == directory(m) / m["file"],
                 sha=m.get("sha"),
                 invalid=m.get("invalid", False),
                 name=m["name"],
@@ -341,7 +291,6 @@ def summary():
                 arch=m["kind"] if directory(m) == CHECKPOINTS else "Qwen Image 2.1",
                 size=round(size, 2),
                 ram=round(weights, 2),
-                location=location(source_path(m)),
                 online=available(m),
                 owned=m["owned"],
             )
@@ -350,22 +299,10 @@ def summary():
 
 
 async def listing(req):
-    places = []
-    for key, path in drives().items():
-        try:
-            places.append(
-                dict(
-                    id=key,
-                    label=location(path),
-                    free=round(
-                        shutil.disk_usage(path if key == "mac" else path.parent).free
-                        / GIB,
-                        1,
-                    ),
-                )
-            )
-        except OSError:
-            pass
+    try:
+        free = round(shutil.disk_usage(MODELS).free / GIB, 1)
+    except OSError:
+        free = None
     upscale_dir = MODELS.parent / "upscale_models"
     upscale = None
     if upscale_dir.is_dir():
@@ -383,7 +320,7 @@ async def listing(req):
             partials=[d for _, d in hub.partials().values()]
             if transfer is None
             else [],
-            drives=places,
+            storage=dict(free=free),
             transfer=transfer,
         ),
         headers={"Cache-Control": "no-store"},
@@ -501,7 +438,7 @@ async def copy_model(stream, folder, name, size, sha, role="model"):
     offset = temp.stat().st_size if temp.exists() else 0
     check(
         shutil.disk_usage(folder).free > size - offset + reserve,
-        "Không đủ chỗ. Chọn SSD khác hoặc liên kết file có sẵn.",
+        "Không đủ chỗ. Giải phóng dung lượng hoặc liên kết file có sẵn.",
     )
     transfer.update(name=name, total=size, done=offset)
     keep = False
@@ -547,7 +484,7 @@ async def copy_model(stream, folder, name, size, sha, role="model"):
                 if attempt == 4:
                     keep = True
                     raise web.HTTPBadRequest(
-                        text="Mạng gián đoạn. Chọn lại cùng file và ổ đĩa để tiếp tục."
+                        text="Mạng gián đoạn. Chọn lại cùng file để tiếp tục."
                     )
                 await asyncio.sleep(2**attempt)
         digest = await asyncio.to_thread(file_sha, temp)
@@ -560,21 +497,13 @@ async def copy_model(stream, folder, name, size, sha, role="model"):
             transfer["existing"] = True
             return existing
         kind = await asyncio.to_thread(hub.inspect_role, role, temp, suffix, digest)
-        volume_id = await asyncio.to_thread(volume, dest)
         check(not cancel, "Đã hủy nhập model.")
         check(not os.path.lexists(dest), "Tên file đã tồn tại.")
         temp.rename(dest)
         try:
             if role == "model":
-                return register(
-                    dest,
-                    Path(name).stem,
-                    True,
-                    kind,
-                    digest=digest,
-                    volume_id=volume_id,
-                )
-            return hub.install_component(role, dest, kind, digest, True, volume_id)
+                return register(dest, Path(name).stem, True, kind, digest=digest)
+            return hub.install_component(role, dest, kind, digest, True)
         except Exception:
             dest.rename(temp)
             raise
@@ -618,23 +547,23 @@ async def add(req):
             existing = hub.duplicate(digest)
             if existing:
                 return web.json_response(dict(id=existing, existing=True))
+            check(
+                not str(p).startswith("/Volumes/"),
+                "Chỉ liên kết file trên ổ trong của máy.",
+            )
             kind = await asyncio.to_thread(
                 hub.inspect_role, role, p, p.suffix.lower(), digest
             )
-            volume_id = await asyncio.to_thread(volume, p)
             check(
                 not cancel and sig == signature(p),
                 "Đã hủy hoặc file thay đổi trong khi kiểm tra.",
             )
             if role == "model":
-                key = register(
-                    p, p.stem, False, kind, digest=digest, volume_id=volume_id
-                )
+                key = register(p, p.stem, False, kind, digest=digest)
             else:
-                key = hub.install_component(role, p, kind, digest, False, volume_id)
+                key = hub.install_component(role, p, kind, digest, False)
         else:
-            folder = drives().get(req.query.get("drive"))
-            check(folder, "Ổ đĩa đã ngắt kết nối.")
+            folder = MODELS
             if source == "hf":
                 timeout = aiohttp.ClientTimeout(
                     total=None, sock_connect=20, sock_read=90
@@ -679,7 +608,7 @@ async def add(req):
         KeyError,
     ) as e:
         raise web.HTTPBadRequest(
-            text="Không thể đọc hoặc ghi model. Kiểm tra ổ đĩa, quyền truy cập và kết nối."
+            text="Không thể đọc hoặc ghi model. Kiểm tra quyền truy cập và kết nối."
         ) from e
     finally:
         transfer = None
@@ -698,7 +627,7 @@ async def remove(key):
     file = source_path(m)
     alias = directory(m) / m["file"]
     if m["owned"]:
-        check(available(m), "Kết nối đúng ổ đĩa và kiểm tra file trước khi xóa.")
+        check(available(m), "Kiểm tra file trước khi xóa.")
         proc = await asyncio.create_subprocess_exec("/usr/bin/trash", str(file))
         check(await proc.wait() == 0, "Không chuyển được vào Thùng rác.")
     if alias != file and alias.is_symlink() and alias.readlink() == file:

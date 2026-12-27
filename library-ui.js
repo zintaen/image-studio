@@ -398,7 +398,7 @@
       activeButton(b, true);
       filterChanged();
       if (result.skipped)
-        notify(t("Không đọc được ") + result.skipped + t(" ảnh. Kiểm tra kết nối SSD."));
+        notify(t("Không đọc được ") + result.skipped + t(" ảnh. Kiểm tra vị trí lưu ảnh."));
     } catch (e) {
       message(e.message);
     } finally {
@@ -499,7 +499,7 @@
       if (selecting || e.metaKey || e.ctrlKey) return toggle(j);
       if (j.missing)
         return notify(
-          t("Không tìm thấy file gốc. Kiểm tra Finder hoặc kết nối SSD."),
+          t("Không tìm thấy file gốc. Kiểm tra Finder."),
         );
       if (j.archived_at) return viewer(j, pageItems);
       openImage(j);
@@ -581,7 +581,7 @@
     const notice = el("notice");
     notice.hidden = !(inTrash || duplicateMode);
     notice.textContent = inTrash
-      ? t("Ảnh còn trên ổ đĩa để bạn khôi phục. Chọn ảnh để chuyển file gốc sang Thùng rác macOS. Số đo hiệu năng vẫn được giữ.")
+      ? t("Ảnh vẫn được giữ trên máy để bạn khôi phục. Chọn ảnh để chuyển file gốc sang Thùng rác macOS. Số đo hiệu năng vẫn được giữ.")
       : duplicateMode
         ? t("Các nhóm có điểm ảnh giống hệt nhau, kể cả khi metadata khác. Không có ảnh nào bị tự động xóa.")
         : "";
@@ -1123,7 +1123,7 @@
       left.src = src(j);
       left.alt = j.text || j.file;
       left.onerror = right.onerror = () =>
-        (status.textContent = t("Không tìm thấy ảnh gốc. Kiểm tra ổ đĩa."));
+        (status.textContent = t("Không tìm thấy ảnh gốc. Kiểm tra thư mục ảnh."));
       previous.hidden = next.hidden = !!pair || openList.length < 2;
       viewResult.hidden = !!j.archived_at;
       right.parentElement.hidden = split.hidden = track.hidden = !pair;

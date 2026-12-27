@@ -1,16 +1,12 @@
 """Offline, user-initiated maintenance. Invoked by the native app after drain."""
 
 from pathlib import Path
-import hashlib
 import os
 import re
-import shutil
 import socket
 import sqlite3
 import subprocess
 import sys
-import tempfile
-import time
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKUP = ROOT / "backup"
@@ -53,81 +49,6 @@ def restore(folder):
         + saved.name
         + ". Danh mục model và file ảnh hiện có được giữ nguyên."
     )
-
-
-def digest(p):
-    with p.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").digest()
-
-
-def move_output(destination):
-    """Copy and verify before switching. Never merge two libraries or purge originals."""
-    output = ROOT / "ComfyUI/output"
-    source = output.resolve(strict=True)
-    if not source.is_dir():
-        raise ValueError("Kết nối ổ chứa ảnh hiện tại.")
-    local = destination == "mac"
-    if local:
-        if not output.is_symlink():
-            raise ValueError("Ảnh đã ở trên máy.")
-        parent = output.parent
-    else:
-        parent = Path(destination).resolve(strict=True)
-        if (
-            not parent.is_relative_to("/Volumes")
-            or len(parent.parts) < 3
-            or parent.is_relative_to(source)
-        ):
-            raise ValueError("Chọn thư mục trên ổ ngoài.")
-        if not Path(*parent.parts[:3]).is_mount():
-            raise ValueError("Ổ ngoài đã ngắt.")
-    target = parent / "Image Studio Output"
-    if not local and target.exists():
-        raise ValueError("Thư mục Image Studio Output đã tồn tại. Chọn vị trí khác.")
-    entries = list(source.rglob("*"))
-    if any(p.is_symlink() or not (p.is_file() or p.is_dir()) for p in entries):
-        raise ValueError(
-            "Thư mục output có liên kết hoặc tệp đặc biệt. Kiểm tra trước khi chuyển."
-        )
-    if (
-        shutil.disk_usage(parent).free
-        < sum(f.stat().st_size for f in entries if f.is_file()) + 2 * 2**30
-    ):
-        raise ValueError("Không đủ chỗ, cần dự phòng 2 GiB.")
-    previous = output.with_name("output.previous-" + str(time.time_ns()))
-    staged = Path(tempfile.mkdtemp(prefix=".studio-import-", dir=parent))
-    try:
-        for p in entries:
-            new = staged / p.relative_to(source)
-            if p.is_dir():
-                new.mkdir(exist_ok=True, parents=True)
-            else:
-                new.parent.mkdir(exist_ok=True, parents=True)
-                shutil.copyfile(p, new)
-                if digest(p) != digest(new):
-                    raise ValueError("Không xác minh được " + p.name)
-        if not local:
-            staged.rename(target)
-        output.rename(previous)
-        try:
-            if local:
-                staged.rename(output)
-            else:
-                output.symlink_to(target, target_is_directory=True)
-        except Exception:
-            previous.rename(output)
-            raise
-        old = source if previous.is_symlink() else previous
-        if previous.is_symlink():
-            previous.unlink()
-        return (
-            "Đã kiểm tra và chuyển thư viện. Bản gốc vẫn ở "
-            + str(old)
-            + ". Chỉ xóa bản gốc sau khi kiểm tra."
-        )
-    finally:
-        if staged.is_dir():
-            shutil.rmtree(staged)
 
 
 def git(*args):
@@ -195,8 +116,6 @@ if __name__ == "__main__":
         action = sys.argv[1]
         if action == "restore":
             result = restore(Path(sys.argv[2]))
-        elif action == "move":
-            result = move_output(sys.argv[2])
         elif action in ("update", "rollback"):
             result = update(action)
         else:

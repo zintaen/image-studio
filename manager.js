@@ -1,20 +1,17 @@
 (() => {
   const tt = window.t;
   const picker = $("#pickModel"),
-    drive = $("#drive"),
     preset = $("#preset"),
     add = $("#addModel");
   let source = "hf",
     items = [],
     components = [],
-    places = [],
     busy = false,
     uploading = false,
     previous = "",
     transferSeen = false,
     chosen = "",
     manifestReady = false,
-    requestedDrive = "mac",
     upscaleModel = null,
     reload = false;
   const component = (id) => components.find((c) => c.id === id);
@@ -83,7 +80,7 @@
     else if (!m.online)
       reason = m.invalid
         ? "Sai SHA-256. Kiểm tra lại model."
-        : "Model ngoại tuyến. Kết nối SSD hoặc chọn model khác.";
+        : "Model ngoại tuyến. Kiểm tra file hoặc chọn model khác.";
     else if (!sd && !installed(encoder))
       reason =
         "Thiếu encoder " +
@@ -193,7 +190,6 @@
     });
     for (const tab of ["hf", "link", "file"])
       $("#" + tab + "Source").hidden = tab !== v;
-    $("#destination").hidden = v === "link";
     const fixed = component(role.value);
     preset.hidden = $('label[for="preset"]').hidden = role.value !== "model";
     const custom =
@@ -226,32 +222,6 @@
   );
   preset.onchange = role.onchange = () => changeSource(source);
   changeSource(source);
-  function showDrives(drives) {
-    drive.replaceChildren();
-    $("#disks").replaceChildren();
-    for (const d of drives) {
-      drive.add(new Option(d.label + tt(" · Còn ") + d.free + tt(" GiB"), d.id));
-      const row = element("div", "", "row");
-      row.append(
-        element("strong", d.label),
-        element("span", "Còn " + d.free + " GiB"),
-      );
-      $("#disks").append(row);
-    }
-    if (drives.some((d) => d.id === requestedDrive))
-      drive.value = requestedDrive;
-    else {
-      requestedDrive = "";
-      drive.prepend(new Option(tt("Chọn lại ổ đĩa…"), "", true, true));
-      drive.options[0].disabled = true;
-      drive.value = "";
-      message("Ổ đĩa đã ngắt. Hãy chọn lại nơi lưu.", true);
-    }
-  }
-  drive.onchange = () => {
-    requestedDrive = drive.value;
-    message("");
-  };
   async function post(url, body, type = "application/json") {
     const r = await fetch(url, {
       method: "POST",
@@ -309,8 +279,6 @@
             const prompt = entry.owned
               ? tt("Chuyển ") +
                 entry.name +
-                tt(" trên ") +
-                entry.location +
                 tt(" vào Thùng rác?")
               : tt("Gỡ liên kết ") + entry.name + tt(" và giữ file gốc?");
             if (
@@ -326,43 +294,8 @@
       );
     }
     tools.append(controls);
-    const options = places.filter((d) => d.id !== entry.drive);
-    if (entry.online && (entry.movable || entry.owned) && options.length) {
-      const wrap = element("div", "", "relocate");
-      const target = selectField(
-        wrap,
-        "Chuyển sang",
-        options.map((d) => [d.id, d.label]),
-        options[0].id,
-      );
-      wrap.append(
-        button("Chuyển file", () => {
-          if (
-            confirm(
-              tt("Chuyển ") +
-                entry.name +
-                tt(" từ ") +
-                entry.location +
-                tt(" sang ") +
-                target.selectedOptions[0].text +
-                tt("? Bản gốc sẽ được xóa sau khi xác minh bản sao."),
-            )
-          )
-            perform("move", { id: entry.id, drive: target.value });
-        }),
-      );
-      tools.append(wrap);
-    } else if (entry.online && (entry.movable || entry.owned))
-      tools.append(
-        element("small", "Cắm SSD ngoài có quyền ghi để chuyển file."),
-      );
-    else if (entry.online)
-      tools.append(
-        element(
-          "small",
-          "Đây là file liên kết bên ngoài. Studio giữ nguyên vị trí gốc.",
-        ),
-      );
+    if (entry.online && !entry.owned)
+      tools.append(element("small", "Studio giữ nguyên vị trí file gốc."));
     container.append(tools);
   }
   function profilePanel(m, block) {
@@ -484,7 +417,7 @@
     $("#modelCount").textContent = items.length + " " + tt("model");
     if (!items.length)
       $("#installed").textContent = tt(
-        "Chưa có model. Thêm file hoặc liên kết SSD để bắt đầu.",
+        "Chưa có model. Thêm file hoặc liên kết file có sẵn để bắt đầu.",
       );
     for (const m of items) {
       const selected = m.id === chosen;
@@ -510,9 +443,7 @@
         element("strong", label(m)),
         element(
           "small",
-          m.location +
-            " · " +
-            m.size +
+          m.size +
             " GiB" +
             tt(" · Trọng số ≈ ") +
             m.ram +
@@ -560,14 +491,10 @@
             if (
               !confirm(
                 m.owned
-                  ? tt("Chuyển file ") +
-                      m.name +
-                      tt(" trên ") +
-                      m.location +
-                      tt(" vào Thùng rác?")
+                  ? tt("Chuyển file ") + m.name + tt(" vào Thùng rác?")
                   : tt("Gỡ ") +
                       m.name +
-                      tt(" khỏi Studio? File gốc vẫn còn trên ổ đĩa."),
+                      tt(" khỏi Studio? File gốc vẫn còn trên máy."),
               )
             )
               return;
@@ -592,10 +519,8 @@
     if (apply) configure(m);
     $("#modelInfo").textContent = m?.online
       ? m.arch +
-        " · " +
-        m.location +
         (m.profile?.lora ? " · " + component(m.profile.lora)?.name : "")
-      : tt("Kiểm tra ổ đĩa hoặc đổi model");
+      : tt("Kiểm tra file model hoặc đổi model");
     window.dispatchEvent(new Event("modelchange"));
   }
   picker.onchange = () => choose(picker.value);
@@ -640,8 +565,8 @@
             : c.category === "text_encoders"
               ? "Encoder"
               : "Qwen 2.1",
-          c.online ? c.location : tt(c.issue),
-        ].join(" · "),
+          c.online ? "" : tt(c.issue),
+        ].filter(Boolean).join(" · "),
       ),
     );
     row.append(info);
@@ -824,17 +749,12 @@
         element("strong", d.name),
         element(
           "small",
-          d.location +
-            " · " +
-            prettySize(d.bytes) +
-            (d.total ? " / " + prettySize(d.total) : ""),
+          prettySize(d.bytes) + (d.total ? " / " + prettySize(d.total) : ""),
         ),
       );
       if (d.url)
         buttons.append(
           button("Tải tiếp", () => {
-            requestedDrive = d.drive;
-            drive.value = d.drive;
             role.value = d.role;
             preset.value = "custom";
             $("#hfUrl").value = d.url;
@@ -892,14 +812,18 @@
         d.items,
         parts,
         partials,
-        d.drives.map((x) => x.id),
+        d.storage || null,
         d.upscale || null,
       ]);
-      places = d.drives;
-      const ds = JSON.stringify(d.drives);
-      if (drive.dataset.last !== ds) {
-        showDrives(d.drives);
-        drive.dataset.last = ds;
+      const disks = $("#disks");
+      disks.replaceChildren();
+      if (d.storage?.free != null) {
+        const row = element("div", "", "row");
+        row.append(
+          element("strong", "Ổ trong"),
+          element("span", tt("Còn ") + d.storage.free + tt(" GiB")),
+        );
+        disks.append(row);
       }
       if (signature !== previous) {
         items = d.items;
@@ -938,7 +862,7 @@
     task(async () => {
       await post("/models/rescan");
       previous = "";
-      message("Đã cập nhật danh sách model và ổ đĩa.");
+      message("Đã cập nhật danh sách model.");
     });
   $("#abortImport").onclick = async () => {
     try {
@@ -955,7 +879,6 @@
       probe;
     const params = new URLSearchParams({
       source,
-      drive: drive.value,
       role: role.value,
     });
     if (source === "file") {
@@ -979,14 +902,12 @@
             ".gguf";
       probe = body = JSON.stringify({ url });
     }
-    if (source !== "link" && !drive.value)
-      return message("Chọn ổ đĩa để lưu.", true);
     await task(async () => {
       const meta = await post("/models/preflight?" + params, probe);
       if (meta.existing)
         return message("Đã có file trùng SHA-256. Không tạo bản sao.");
       const target =
-        source === "link" ? tt("Giữ tại chỗ") : drive.selectedOptions[0]?.text;
+        source === "link" ? tt("Giữ tại chỗ") : tt("Lưu trên ổ trong");
       if (
         !confirm(
           [
