@@ -58,9 +58,15 @@
   color: var(--ink);
   min-width: 0;
 }
-.lib-tools select,
-.lib-filters select {
+.lib-tools select {
   min-width: max-content;
+  height: auto;
+  min-height: 40px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.lib-filters select {
+  min-width: 0;
   height: auto;
   min-height: 40px;
   padding-top: 7px;
