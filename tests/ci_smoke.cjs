@@ -9,6 +9,10 @@ const assert = require("node:assert/strict");
     const page = await browser.newPage({
       viewport: { width: 1280, height: 900 },
     });
+    // Skip the first-run onboarding sheet so it cannot block clicks.
+    await page.addInitScript(() =>
+      localStorage.setItem("studio.onboarded.v1", "1"),
+    );
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
     page.on("response", (r) => {
