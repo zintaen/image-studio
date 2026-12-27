@@ -112,18 +112,26 @@ def public(j):
     return {k: v for k, v in j.items() if k not in ("workflow", "hashes")}
 
 
-def thumbnail(filename):
+def rendition(filename, box, quality, tag):
     file = OUTPUT / filename
-    target = THUMBS / (file.stem + ".webp")
+    target = THUMBS / (file.stem + tag + ".webp")
     if not target.exists() or target.stat().st_mtime < file.stat().st_mtime:
         with Image.open(file) as im:
-            im.thumbnail((480, 480))
+            im.thumbnail(box)
             import io
 
             buf = io.BytesIO()
-            im.save(buf, format="WEBP", quality=84)
+            im.save(buf, format="WEBP", quality=quality)
             target.write_bytes(buf.getvalue())
     return target
+
+
+def thumbnail(filename):
+    return rendition(filename, (480, 480), 84, "")
+
+
+def preview(filename):
+    return rendition(filename, (1600, 1600), 86, "-preview")
 
 
 async def library(req):

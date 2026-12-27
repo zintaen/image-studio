@@ -26,6 +26,8 @@
     item.archived_at
       ? "/library/bin/" + encodeURIComponent(item.id)
       : url(item);
+  const preview = (item) =>
+    item.archived_at ? src(item) : "/preview/" + item.id;
   const bytes = (size) =>
     !size
       ? "—"
@@ -965,7 +967,7 @@
               if (++done === list.length) finish();
               resolve();
             };
-            im.src = src(j);
+            im.src = preview(j);
           }),
       ),
     );
@@ -1120,7 +1122,7 @@
       d.querySelector("h2").textContent = pair
         ? t("So sánh")
         : index + 1 + " / " + openList.length + " · " + j.file;
-      left.src = src(j);
+      left.src = preview(j);
       left.alt = j.text || j.file;
       left.onerror = right.onerror = () =>
         (status.textContent = t("Không tìm thấy ảnh gốc. Kiểm tra thư mục ảnh."));
@@ -1133,11 +1135,11 @@
       if (pair) {
         if (pair.url) {
           left.src = pair.url;
-          right.src = src(j);
+          right.src = preview(j);
           a.textContent = t("Trước");
           b.textContent = t("Sau");
         } else {
-          right.src = src(pair);
+          right.src = preview(pair);
           a.textContent = "A · " + label(j);
           b.textContent = "B · " + label(pair);
         }

@@ -61,6 +61,52 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator("#gallery .libraryCard").count(), 1);
     await page.click("#lib-filter");
     await page.waitForSelector("#lib-filters");
+    // Export dialog offers the metadata opt-in.
+    await page.click("#lib-select");
+    await page.locator("#gallery .libraryCard").first().click();
+    await page.waitForSelector("#lib-export:not([disabled])");
+    await page.click("#lib-export");
+    await page.waitForSelector("dialog.lib-edit[open] #lib-meta");
+    await page.keyboard.press("Escape");
+    // Guided interview renders inline in the brief rail.
+    await page.click('nav [data-view=create]');
+    await page.click('.tb-path-btn[data-path="interview"]');
+    await page.waitForSelector("#interviewPanel:not([hidden])");
+    assert(
+      await page.locator("#interviewPanel button").count() > 0,
+      "interview panel has options",
+    );
+    await page.click('.tb-path-btn[data-path="manual"]');
+    // Batch mode checkbox is present on the composer.
+    assert.equal(await page.locator("#batchLines").count(), 1);
+    // Models page: no drive picker, storage info comes from /models.
+    await page.click("nav [data-view=models]");
+    await page.waitForSelector("#models");
+    assert.equal(await page.locator("#drive").count(), 0);
+    assert.equal(await page.locator("#destination").count(), 0);
+    const listing = await page.evaluate(async () => {
+      const r = await fetch("/models", { cache: "no-store" });
+      return r.json();
+    });
+    assert.ok(listing.storage && typeof listing.storage.free === "number");
+    assert.equal(listing.drives, undefined);
+    // Settings sheet: stats tab and version row render.
+    await page.click("#settingsButton");
+    await page.waitForSelector("#studioSheet[open]");
+    await page.getByRole("button", { name: "Thống kê", exact: true }).click();
+    await page.waitForSelector("#studioSheet .settingsPage h3");
+    await page.getByRole("button", { name: "Chung", exact: true }).click();
+    await page.waitForFunction(() =>
+      document.querySelector("#studioSheet").textContent.includes("Phiên bản"),
+    );
+    const ver = await page.evaluate(async () => {
+      const r = await fetch("/version");
+      return r.json();
+    });
+    assert.match(ver.version, /^\d{4}\.\d+\.\d+$/);
+    await page.keyboard.press("Escape");
+    await page.click('nav [data-view=library]');
+    await page.waitForSelector("#gallery .libraryCard");
     for (const width of [1280, 375]) {
       await page.setViewportSize({ width, height: 830 });
       for (const tab of ["queue", "create", "models", "library"]) {

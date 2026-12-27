@@ -51,15 +51,26 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" build/Image-Studio.app.zip build/Image-Studio.app.zip.sha256 --clobber
           else
+            prev="$(git tag --list 'v*' --sort=-version:refname | grep -vx "$tag" | head -1 || true)"
+            {
+              echo "Prebuilt Image Studio.app for Apple Silicon (macOS 14+)."
+              echo
+              echo "The app expects the repository checked out at \`~/image-studio\`. After downloading:"
+              echo
+              echo "1. Clone or unzip this repo to \`~/image-studio\`"
+              echo "2. Move \`Image Studio.app\` to \`~/Applications\`"
+              echo "3. Run \`cd ~/image-studio && ./Install.command\` once to fetch ComfyUI and model weights (~15 GB), or \`ComfyUI/.venv/bin/python setup/weights.py upscale\` for the optional AI upscale model"
+              echo
+              echo "Everything runs locally; no account or API key required."
+              echo
+              echo "## Changes"
+              if [ -n "$prev" ]; then
+                git log --pretty='- %s' "$prev..HEAD"
+              else
+                git log --pretty='- %s' -30
+              fi
+            } > /tmp/release-notes.md
             gh release create "$tag" build/Image-Studio.app.zip build/Image-Studio.app.zip.sha256 \
               --title "$tag" \
-              --notes "Prebuilt Image Studio.app for Apple Silicon (macOS 14+).
-
-          The app expects the repository checked out at \`~/image-studio\`. After downloading:
-
-          1. Clone or unzip this repo to \`~/image-studio\`
-          2. Move \`Image Studio.app\` to \`~/Applications\`
-          3. Run \`cd ~/image-studio && ./Install.command\` once to fetch ComfyUI and model weights (~15 GB), or \`ComfyUI/.venv/bin/python setup/weights.py upscale\` for the optional AI upscale model
-
-          Everything runs locally; no account or API key required."
+              --notes-file /tmp/release-notes.md
           fi

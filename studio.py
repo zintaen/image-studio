@@ -667,6 +667,8 @@ async def media(req):
         raise web.HTTPNotFound()
     if req.match_info["kind"] == "thumb":
         return web.FileResponse(await asyncio.to_thread(records.thumbnail, name))
+    if req.match_info["kind"] == "preview":
+        return web.FileResponse(await asyncio.to_thread(records.preview, name))
     return web.FileResponse((refs if ref else out) / name)
 
 
@@ -825,6 +827,7 @@ app.add_routes(
         web.get(path, page)
         for path in (
             "/",
+            "/icon.svg",
             "/tokens.css",
             "/fonts/fonts.css",
             "/style.css",
@@ -865,7 +868,7 @@ app.add_routes(
         web.post("/upscale/model", upscale_model),
         web.get("/stats", stats),
         web.post("/cancel/{id}", cancel),
-        web.get("/{kind:image|ref|thumb}/{id}", media),
+        web.get("/{kind:image|ref|thumb|preview}/{id}", media),
     ]
 )
 if __name__ == "__main__":
