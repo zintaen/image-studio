@@ -20,10 +20,12 @@
     n >= 2 ** 30
       ? (n / 2 ** 30).toFixed(2) + " GiB"
       : (n / 2 ** 20).toFixed(1) + " MiB";
-  const label = (m) =>
-    (m.name.startsWith("qwen-image-2.1-omni-") ? "Omni v0.2" : m.name) +
-    " · " +
-    m.kind;
+  const label = (m) => {
+    const name = m.name.startsWith("qwen-image-2.1-omni-")
+      ? "Omni v0.2"
+      : m.name;
+    return name + (m.kind && m.kind !== name ? " · " + m.kind : "");
+  };
   function element(tag, text = "", cls = "") {
     const node = document.createElement(tag);
     node.textContent = typeof text === "string" ? tt(text) : text;
@@ -62,6 +64,7 @@
   }
   function status(m, encoder, fastMode, style) {
     const sd = isSD(m);
+    const ideo = m && m.arch === "Ideogram 4.6";
     const installed = (id) =>
       manifestReady
         ? !!component(id)?.online
@@ -86,7 +89,11 @@
         "Thiếu encoder " +
         (encoder || "Qwen") +
         ". Mở Model để cài hoặc đổi bộ mã hóa.";
-    else if (!sd && !installed("vae"))
+    else if (ideo && !installed("ideogram-vae"))
+      reason = "Thiếu VAE Ideogram 4.6. Mở Model để cài.";
+    else if (ideo && !installed("ideogram-magic"))
+      reason = "Thiếu LoRA Magic Prompt. Mở Model để cài.";
+    else if (!sd && !ideo && !installed("vae"))
       reason = "Thiếu VAE Qwen 2.1. Mở Model để cài.";
     else if (fastMode && !fast)
       reason = "Thiếu LoRA Turbo. Chọn Chất lượng hoặc cài LoRA trong Model.";
@@ -176,6 +183,9 @@
       ["BF16", "Text Encoder · BF16"],
       ["vae", "VAE · Qwen 2.1"],
       ["turbo", "LoRA · Omni Turbo 8 bước"],
+      ["ideogram", "Model diffusion · Ideogram 4.6"],
+      ["ideogram-vae", "VAE · Ideogram 4.6 (FLUX.2)"],
+      ["ideogram-magic", "LoRA · Magic Prompt Ideogram 4.6"],
     ],
     "model",
   );
@@ -311,9 +321,12 @@
         [
           "fast",
           tt("Nhanh · ") + (isSD(m) ? 20 : 8) + tt(" bước"),
-          !isSD(m) && !component("turbo")?.online,
+          (!isSD(m) && !component("turbo")?.online) || m.arch === "Ideogram 4.6",
         ],
-        ["quality", tt("Chất lượng · 35 bước")],
+        [
+          "quality",
+          "Chất lượng · " + (m.arch === "Ideogram 4.6" ? "12" : "35") + " bước",
+        ],
       ],
       p.mode,
     );
@@ -537,16 +550,26 @@
       "LoRA tốc độ",
       "Cho chế độ Nhanh: ít bước lấy mẫu hơn, ảnh ra nhanh hơn.",
     ],
+    "loras-magic": [
+      "LoRA Magic Prompt",
+      "Bắt buộc cho Ideogram 4.6: viết lại mô tả thành caption có cấu trúc.",
+    ],
     "loras-style": [
       "LoRA phong cách",
       "Điều chỉnh phong cách ảnh. Chỉ dùng LoRA tương thích với model.",
+    ],
+    "diffusion_models": [
+      "Model diffusion",
+      "Trọng số mô hình tạo ảnh chính. Cần bộ mã hóa và VAE tương ứng.",
     ],
   };
   const groupOf = (c) =>
     c.category === "loras"
       ? c.id === "turbo"
         ? "loras-speed"
-        : "loras-style"
+        : c.id === "ideogram-magic"
+          ? "loras-magic"
+          : "loras-style"
       : PURPOSE[c.category]
         ? c.category
         : "other";
@@ -560,7 +583,7 @@
         "small",
         [
           prettySize(c.bytes),
-          c.custom
+          c.custom || c.arch !== "Qwen Image 2.1"
             ? c.arch
             : c.category === "text_encoders"
               ? "Encoder"
@@ -691,7 +714,15 @@
     );
     const buckets = {};
     for (const c of components) (buckets[groupOf(c)] ||= []).push(c);
-    const order = ["text_encoders", "vae", "loras-speed", "loras-style", "other"];
+    const order = [
+      "diffusion_models",
+      "text_encoders",
+      "vae",
+      "loras-speed",
+      "loras-magic",
+      "loras-style",
+      "other",
+    ];
     for (const key of order) {
       const list = buckets[key];
       if (!list?.length) continue;

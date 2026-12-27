@@ -20,7 +20,11 @@ SHEET = Path(__file__).resolve().parent / "model_assets.json"
 OMNI = "https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized/resolve/d0d74a2c0c902631e0865fc589d8ee4a6d52231a/omni_v0.2/"
 QWEN = "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/aacf31a6d48e707f352ecba714cee0680da3479b/"
 ARCH = "Qwen Image 2.1"
+IDEO = "Ideogram 4.6"
+IDEO_MIRROR = "https://huggingface.co/visualbruno/Ideogram-4.6-dev-Comfy/resolve/main/"
+IDEO_VAE = "https://huggingface.co/HuginnAI/Ideogram-4.6-dev-Comfy/resolve/main/vae/flux2-vae.safetensors"
 SD = ("SD 1.5", "SDXL")
+ARCHES = {"ideogram": IDEO, "ideogram-vae": IDEO, "ideogram-magic": IDEO}
 PART = re.compile(r"\.studio-([0-9a-f]{64}|[0-9a-f]{32})\.part")
 COMPONENTS = {
     "INT8": (
@@ -50,6 +54,27 @@ COMPONENTS = {
         OMNI + "chatrlabs-omni-turbo-v0.2-8step-fp32.safetensors",
         671150696,
         "cc3ede9ea9c73f37c599a1de3f19406c5a243ea0646a5efe7123d5ae8e8c2aa4",
+    ),
+    "ideogram": (
+        "diffusion_models",
+        "Model diffusion · Ideogram 4.6 INT8",
+        IDEO_MIRROR + "ideogram_4.6_int8_convrot.safetensors",
+        9588217306,
+        "065b12b2ccd96cf7a79a89d8bb8bd932e7fd756b24ed249c980d1a712042d5af",
+    ),
+    "ideogram-vae": (
+        "vae",
+        "VAE · Ideogram 4.6 (FLUX.2)",
+        IDEO_VAE,
+        336211292,
+        "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+    ),
+    "ideogram-magic": (
+        "loras",
+        "LoRA · Magic Prompt Ideogram 4.6",
+        IDEO_MIRROR + "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+        840052936,
+        "6619532aa6cd3ee869a5efeb7f808b35fbdf48c0e96e52bcba24fdcedf2670c0",
     ),
 }
 META = (
@@ -88,7 +113,7 @@ def component(key):
         name=name,
         size=size,
         sha=sha,
-        arch=ARCH,
+        arch=ARCHES.get(key, ARCH),
         path=storage_path(alias.resolve()),
         owned=not alias.is_symlink(),
     )
@@ -207,8 +232,11 @@ def check_lora(path):
 def profile_for(key):
     entry = m.catalog[key]
     sd = entry["kind"] in SD
+    ideo = m.arch_of(entry) == IDEO
     result = dict(
-        mode="fast" if sd or present(component("turbo")) else "quality",
+        mode="fast"
+        if sd or (not ideo and present(component("turbo")))
+        else "quality",
         ratio="1:1",
         encoder="Built-in"
         if sd
@@ -223,18 +251,31 @@ def profile_for(key):
 def validate_profile(key, profile):
     row = m.get_model(key)
     sd = row["kind"] in SD
+    ideo = m.arch_of(row) == IDEO
     if not sd:
         encoder = profile["encoder"]
         m.check(
             encoder in ("INT8", "BF16") and present(component(encoder)),
             "Thiếu bộ mã hóa văn bản. Mở Model để cài hoặc đổi encoder.",
         )
-        m.check(present(component("vae")), "Thiếu VAE Qwen 2.1. Mở Model để khôi phục.")
-        if profile["mode"] == "fast":
+        if ideo:
+            m.check(
+                present(component("ideogram-vae")),
+                "Thiếu VAE Ideogram 4.6. Mở Model để cài.",
+            )
+            m.check(
+                present(component("ideogram-magic")),
+                "Thiếu LoRA Magic Prompt. Mở Model để cài.",
+            )
+        else:
+            m.check(present(component("vae")), "Thiếu VAE Qwen 2.1. Mở Model để khôi phục.")
+        if profile["mode"] == "fast" and not ideo:
             m.check(
                 present(component("turbo")),
                 "Thiếu LoRA Turbo. Chọn Chất lượng hoặc cài lại LoRA.",
             )
+        if ideo:
+            m.check(profile["mode"] == "quality", "Ideogram 4.6 chạy 12 bước cố định.")
     else:
         m.check(
             profile["encoder"] == "Built-in", "Checkpoint SD dùng bộ mã hóa tích hợp."
@@ -254,7 +295,7 @@ def validate_profile(key, profile):
         m.check(
             adapter
             and profile["lora"] not in COMPONENTS
-            and adapter["arch"] == (row["kind"] if sd else ARCH)
+            and adapter["arch"] == m.arch_of(row)
             and present(adapter),
             "LoRA không tương thích hoặc đã ngắt kết nối.",
         )
@@ -547,7 +588,7 @@ def inspect_role(role, path, suffix, sha):
     m.check(
         role in COMPONENTS and sha == COMPONENTS[role][4], "Sai SHA-256 của thành phần."
     )
-    return ARCH
+    return ARCHES.get(role, ARCH)
 
 
 async def preflight(req):
@@ -587,7 +628,7 @@ async def preflight(req):
             if existing:
                 return web.json_response(dict(size=size, name=name, existing=existing))
             arch = (
-                ARCH
+                ARCHES.get(role, ARCH)
                 if role in COMPONENTS
                 else await remote_arch(session, url, name, role)
             )
@@ -649,6 +690,13 @@ async def remote_arch(session, url, name, role):
                         "Không nhận diện được LoRA.",
                     )
                     return "LoRA · sẽ kiểm tra đầy đủ khi nhập"
+                if "embed_image_indicator.weight" in keys:
+                    m.check(
+                        "final_layer.linear.weight" in keys
+                        and "ref_latent_proj.weight" in keys,
+                        "Checkpoint Ideogram không đầy đủ.",
+                    )
+                    return IDEO
                 m.check(
                     "first_stage_model.decoder.conv_out.weight" in keys
                     and "model.diffusion_model.input_blocks.0.0.weight" in keys,

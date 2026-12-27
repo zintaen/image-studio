@@ -28,6 +28,30 @@ upscale = (
     66961958,
     "a5812231fc936b42af08a5edba784195495d303d5b3248c24489ef0c4021fe01",
 )
+ideogram_mirror = "visualbruno/Ideogram-4.6-dev-Comfy/resolve/main/"
+ideogram = [
+    (
+        "diffusion_models",
+        ideogram_mirror,
+        "ideogram_4.6_int8_convrot.safetensors",
+        9588217306,
+        "065b12b2ccd96cf7a79a89d8bb8bd932e7fd756b24ed249c980d1a712042d5af",
+    ),
+    (
+        "vae",
+        "HuginnAI/Ideogram-4.6-dev-Comfy/resolve/main/vae/",
+        "flux2-vae.safetensors",
+        336211292,
+        "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+    ),
+    (
+        "loras",
+        ideogram_mirror,
+        "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+        840052936,
+        "6619532aa6cd3ee869a5efeb7f808b35fbdf48c0e96e52bcba24fdcedf2670c0",
+    ),
+]
 assets = [
     (
         "diffusion_models",
@@ -58,6 +82,8 @@ assets = [
 ]
 if "upscale" in sys.argv[1:]:
     assets.append(upscale)
+if "ideogram" in sys.argv[1:]:
+    assets += ideogram
 if sys.argv[1:] == ["upscale"]:
     assets = [upscale]
 for folder, base, name, size, sha in assets:

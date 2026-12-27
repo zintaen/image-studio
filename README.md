@@ -9,7 +9,7 @@ A private, fully local image generation studio for Apple Silicon Macs. It pairs 
 - **Guided prompt interview.** Answer a few structured questions (subject, style, scene, lighting, mood, constraints) and the app composes a clean English prompt for the model. Optional AI polish via Apple Intelligence (on-device) or a local LM Studio/Ollama server. A manual composer remains for direct control.
 - **Batch generation.** Set "images per job" for variants with auto-incrementing seeds, or enable "one image per line" to queue a whole list of prompts at once.
 - **AI upscale.** ESRGAN upscaling (2×/4×) through ComfyUI with the optional 4x-UltraSharp model, alongside fast Lanczos, face-sharpen, and cutout tools.
-- **Local image models.** Qwen Image 2.1 in GGUF quantizations (Q4_K_M recommended, INT8/BF16 encoder options), plus SD 1.5 and SDXL Base checkpoints.
+- **Local image models.** Qwen Image 2.1 in GGUF quantizations (Q4_K_M recommended, INT8/BF16 encoder options), Ideogram 4.6 for text-to-image and precise multi-turn edits, plus SD 1.5 and SDXL Base checkpoints.
 - **Library.** Search (including `tag:` and `album:` filters), favorites, albums, virtual folders, tags, bulk select, batch rename, ZIP export, contact sheets, and a trash with undo.
 - **Auto-tagging.** Finished images are tagged on-device with Apple Vision — toggleable in Settings.
 - **Queue with forecasts.** Estimated per-image time is computed from your own recent runs, not generic benchmarks.
@@ -67,6 +67,7 @@ Original PNGs stay in `ComfyUI/output`. Note that generated PNGs may embed promp
 ## Models
 
 - **Qwen Image 2.1 GGUF** needs the Qwen3-VL 8B encoder, the matching VAE, and the Omni Turbo LoRA for Fast mode.
+- **Ideogram 4.6** needs its INT8 diffusion checkpoint (~9,6 GB), the FLUX.2 VAE, the Magic Prompt LoRA, and the same Qwen3-VL encoder. One checkpoint covers generation and precise edits: Magic Prompt rewrites your brief into a structured caption, and Snapback restores every pixel the edit did not touch, so repeated edits do not drift. Install the three files from the Models page; `ComfyUI/.venv/bin/python setup/weights.py INT8 ideogram` fetches them during setup. Ideogram weights are non-commercial — review the license before use.
 - **SD 1.5 / SDXL Base** need full SafeTensors checkpoints (UNet + CLIP + VAE). Use Euler, 20–35 steps, img2img denoise 0.7. Do not apply Qwen LoRAs. UNet-only or pickle checkpoints are not supported.
 - To reuse a file already on this Mac, choose **Link** and paste its path (⌥⌘C in Finder). The app verifies SHA-256 and keeps the original in place; unlinking never deletes your file. All models live on the internal disk.
 - Hugging Face downloads resume after network failures and can be cancelled cleanly.

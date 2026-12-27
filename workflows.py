@@ -10,6 +10,118 @@ ENCODERS = {
     "BF16": "qwen3vl_8b_bf16.safetensors",
     "INT8": "qwen3vl_8b_int8_convrot.safetensors",
 }
+IDEOGRAM_LORA = "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
+IDEOGRAM_VAE = "flux2-vae.safetensors"
+
+
+def ideogram(text, w, h, seed, ref, magic=False):
+    """Ideogram 4.6 graph, mirroring the official ComfyUI templates.
+    Node ids keep the Qwen layout (3 encoder, 4 VAE, 10 DiT, 11 LoRA,
+    5 text encode, 14 sampler, 15 decode, 16 save) so fingerprints, replay
+    and the queue monitor keep working; 17/18/19/12/50 are sampling and
+    magic prompt, 1/2/59/60/61 are the reference edit chain. With magic=False
+    the prompt goes straight to the text encoder and the LoRA/MagicPrompt
+    nodes are omitted, which is much faster on Apple Silicon."""
+
+    def node(kind, **kw):
+        return {"class_type": kind, "inputs": kw}
+
+    p = {
+        "3": node(
+            "CLIPLoader",
+            clip_name="",
+            type="ideogram4",
+            device="default",
+        ),
+        "4": node("VAELoader", vae_name=IDEOGRAM_VAE),
+        "10": node("UNETLoader", unet_name="", weight_dtype="default"),
+        "5": node("CLIPTextEncode", clip=["3", 0], text=text),
+        "18": node("KSamplerSelect", sampler_name="euler"),
+        "19": node("RandomNoise", noise_seed=seed),
+        "17": node(
+            "Ideogram4Scheduler",
+            steps=12,
+            width=w,
+            height=h,
+            mu=1.25,
+            std=2.25,
+            alpha=0.25,
+        ),
+        "12": node("BasicGuider", model=["10", 0]),
+    }
+    if magic:
+        p["11"] = node(
+            "LoraLoader",
+            model=["10", 0],
+            clip=["3", 0],
+            lora_name=IDEOGRAM_LORA,
+            strength_model=0.0,
+            strength_clip=1.0,
+        )
+        p["50"] = node(
+            "Ideogram46MagicPrompt",
+            clip=["11", 1],
+            prompt=text,
+            seed=seed,
+            max_length=8192,
+            temperature=0.7,
+            top_k=20,
+            top_p=0.8,
+        )
+        p["5"]["inputs"]["text"] = ["50", 0]
+    latent, images = ["9", 0], ["15", 0]
+    if ref:
+        p["1"] = node("LoadImage", image="omni-studio/" + ref)
+        p["2"] = node(
+            "ResizeImageMaskNode",
+            input=["1", 0],
+            resize_type="stretch to multiple",
+            **{"resize_type.multiple": 32},
+            scale_method="lanczos",
+        )
+        p["60"] = node("GetImageSize", image=["2", 0])
+        if magic:
+            p["50"]["inputs"]["images.image1"] = ["1", 0]
+        p["59"] = node(
+            "ReferenceMultiLatent",
+            positive=["5", 0],
+            vae=["4", 0],
+            resolution="keep resolution",
+            **{"images.image0": ["2", 0]},
+        )
+        p["12"]["inputs"]["conditioning"] = ["59", 0]
+        latent = ["59", 2]
+        p["61"] = node(
+            "Ideogram46Snapback",
+            image=["15", 0],
+            reference=["1", 0],
+            change_threshold=15.0,
+            blur=8.0,
+            feather=60.0,
+            shade_match=True,
+        )
+        images = ["61", 0]
+        p["17"]["inputs"]["width"] = ["60", 0]
+        p["17"]["inputs"]["height"] = ["60", 1]
+    else:
+        p["9"] = node("EmptyFlux2LatentImage", width=w, height=h, batch_size=1)
+        if magic:
+            p["62"] = node("PrimitiveInt", value=w)
+            p["63"] = node("PrimitiveInt", value=h)
+            p["50"]["inputs"]["width"] = ["62", 0]
+            p["50"]["inputs"]["height"] = ["63", 0]
+        p["12"]["inputs"]["conditioning"] = ["5", 0]
+    p["14"] = node(
+        "SamplerCustomAdvanced",
+        noise=["19", 0],
+        guider=["12", 0],
+        sampler=["18", 0],
+        sigmas=["17", 0],
+        latent_image=latent,
+    )
+    p["15"] = node("VAEDecode", samples=["14", 0], vae=["4", 0])
+    p["16"] = node("SaveImage", images=images, filename_prefix="OmniStudio")
+    return p
 
 
 def standard(model, text, negative, seed, fast, w, h, ref):

@@ -172,6 +172,8 @@
     frameY = $("#frameY");
   const qwen = () =>
     $("#pickModel").selectedOptions[0]?.dataset.arch === "Qwen Image 2.1";
+  const ideo = () =>
+    $("#pickModel").selectedOptions[0]?.dataset.arch === "Ideogram 4.6";
   const supported = (file) =>
     ["image/jpeg", "image/png", "image/webp"].includes(file.type) &&
     file.size <= 15 * 1024 * 1024;
@@ -268,15 +270,23 @@
       extend: t("Mở rộng"),
     }[mode];
     toggle.classList.toggle("on", mode !== "plain");
-    all("[data-region]").forEach((b) =>
-      b.setAttribute("aria-pressed", String(mode === b.dataset.region)),
-    );
+    all("[data-region]").forEach((b) => {
+      b.disabled = ideo() && b.dataset.region !== "plain";
+      b.setAttribute("aria-pressed", String(mode === b.dataset.region));
+    });
+    if (ideo() && mode !== "plain") {
+      mode = "plain";
+    }
+    if (ideo()) strength.value = 100;
+    strength.disabled = ideo();
     $("#paintTools").hidden = mode !== "paint";
     $("#featherTools").hidden = mode === "plain";
     $("#extendTools").hidden = $("#frameTools").hidden = mode !== "extend";
     $("#editSurface").hidden =
-      mode === "plain" && strength.value === "100" && qwen();
-    $("#regionHint").textContent = {
+      mode === "plain" && strength.value === "100" && (qwen() || ideo());
+    $("#regionHint").textContent = ideo()
+      ? t("Ideogram 4.6 chỉnh theo mô tả và giữ nguyên phần ảnh không đổi.")
+      : {
       plain:
         qwen() && strength.value === "100"
           ? t("Ảnh gốc là tham chiếu. Giảm mức thay đổi để bám sát ảnh.")
@@ -307,7 +317,7 @@
       }),
   );
   function defaultStrength() {
-    strength.value = qwen() || mode === "extend" ? 100 : 70;
+    strength.value = qwen() || ideo() || mode === "extend" ? 100 : 70;
   }
   function syncReference() {
     if (reference === lastRef) return;

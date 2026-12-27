@@ -42,6 +42,12 @@ def inspect_file(path, suffix=None):
         try:
             with safe_open(str(path), framework="numpy") as f:
                 keys = set(f.keys())
+                if (
+                    "embed_image_indicator.weight" in keys
+                    and "final_layer.linear.weight" in keys
+                    and "ref_latent_proj.weight" in keys
+                ):
+                    return "Ideogram 4.6"
                 required = {
                     "model.diffusion_model.input_blocks.0.0.weight",
                     "first_stage_model.decoder.conv_out.weight",
@@ -136,6 +142,12 @@ def directory(m):
     return CHECKPOINTS if m["kind"] in ("SDXL", "SD 1.5") else MODELS
 
 
+def arch_of(m):
+    if directory(m) == CHECKPOINTS or m["kind"] == "Ideogram 4.6":
+        return m["kind"]
+    return "Qwen Image 2.1"
+
+
 def source_path(m):
     return ROOT / Path(m["path"])
 
@@ -189,6 +201,17 @@ def initialize():
     if "default" not in catalog and p.is_file():
         register(p, "Omni v0.2", False, inspect_file(p), True)
 
+    for p in MODELS.glob("*.safetensors"):
+        if "ideogram" not in p.name.lower() or not p.is_file():
+            continue
+        if any(
+            m["file"] == p.name or source_path(m) == p for m in catalog.values()
+        ):
+            continue
+        try:
+            register(p, "Ideogram 4.6", False, inspect_file(p))
+        except Exception:
+            pass
     for m in catalog.values():
         path = source_path(m)
         if path.is_relative_to(ROOT):
@@ -270,11 +293,15 @@ def summary():
         profile = hub.profile_for(key)
         weights = size
         if directory(m) == MODELS:
-            for part in (
-                "vae",
-                profile["encoder"],
-                "turbo" if profile["mode"] == "fast" else None,
-            ):
+            if arch_of(m) == "Ideogram 4.6":
+                parts = ("ideogram-vae", profile["encoder"], "ideogram-magic")
+            else:
+                parts = (
+                    "vae",
+                    profile["encoder"],
+                    "turbo" if profile["mode"] == "fast" else None,
+                )
+            for part in parts:
                 if part in hub.COMPONENTS:
                     weights += hub.COMPONENTS[part][3] / GIB
         if profile["lora"] in hub.extras:
@@ -288,7 +315,7 @@ def summary():
                 invalid=m.get("invalid", False),
                 name=m["name"],
                 kind=quant(m),
-                arch=m["kind"] if directory(m) == CHECKPOINTS else "Qwen Image 2.1",
+                arch=arch_of(m),
                 size=round(size, 2),
                 ram=round(weights, 2),
                 online=available(m),
@@ -503,7 +530,10 @@ async def copy_model(stream, folder, name, size, sha, role="model"):
         try:
             if role == "model":
                 return register(dest, Path(name).stem, True, kind, digest=digest)
-            return hub.install_component(role, dest, kind, digest, True)
+            key = hub.install_component(role, dest, kind, digest, True)
+            if role == "ideogram":
+                register(dest, "Ideogram 4.6", True, "Ideogram 4.6", digest=digest)
+            return key
         except Exception:
             dest.rename(temp)
             raise

@@ -31,8 +31,18 @@ class Checks(unittest.IsolatedAsyncioTestCase):
                 continue
             model = models.get_model(j["model"])
             p = workflows.replay(j, model)
-            self.assertEqual(p["14"]["inputs"]["seed"], j["seed"])
-            self.assertEqual(p["14"]["inputs"]["steps"], j["steps"])
+            seed = (
+                p["14"]["inputs"]["seed"]
+                if "seed" in p["14"]["inputs"]
+                else p["19"]["inputs"]["noise_seed"]
+            )
+            self.assertEqual(seed, j["seed"])
+            steps = (
+                p["14"]["inputs"]["steps"]
+                if "steps" in p["14"]["inputs"]
+                else p["17"]["inputs"]["steps"]
+            )
+            self.assertEqual(steps, j["steps"])
             if (
                 "3" in p
                 and not (
@@ -100,6 +110,37 @@ class Checks(unittest.IsolatedAsyncioTestCase):
                         req = nodes[n["class_type"]]["input"]["required"]
                         self.assertFalse(set(req) - set(n["inputs"]))
                     self.assertEqual(w, 512 if arch == "SD 1.5" else 1024)
+
+    def test_ideogram(self):
+        nodes = json.load(urlopen("http://127.0.0.1:8188/api/object_info"))
+        with tempfile.TemporaryDirectory() as d:
+            file = Path(d) / "ideogram_4.6_test.safetensors"
+            save_file(
+                {
+                    "embed_image_indicator.weight": np.zeros(1),
+                    "final_layer.linear.weight": np.zeros(1),
+                    "ref_latent_proj.weight": np.zeros(1),
+                },
+                str(file),
+            )
+            self.assertEqual(models.inspect_file(file), "Ideogram 4.6")
+            self.assertEqual(models.arch_of(dict(kind="Ideogram 4.6")), "Ideogram 4.6")
+            for magic in (False, True):
+                for ref in [None, "ref.png"]:
+                    p = workflows.ideogram("a red apple", 1024, 1024, 7, ref, magic)
+                    for n in p.values():
+                        req = nodes[n["class_type"]]["input"]["required"]
+                        self.assertFalse(set(req) - set(n["inputs"]))
+                    self.assertEqual(
+                        p["16"]["inputs"]["images"],
+                        ["15", 0] if not ref else ["61", 0],
+                    )
+                    self.assertEqual(
+                        p["14"]["inputs"]["latent_image"],
+                        ["9", 0] if not ref else ["59", 2],
+                    )
+                    self.assertEqual("50" in p, magic)
+                    self.assertEqual("11" in p, magic)
 
     async def test_resume(self):
         data = b"abc" * 2000

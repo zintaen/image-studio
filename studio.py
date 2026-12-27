@@ -189,6 +189,7 @@ async def watch():
                                     "14": "Đang tạo ảnh",
                                     "15": "Giải mã",
                                     "16": "Lưu ảnh",
+                                    "50": "AI viết lại mô tả",
                                 }.get(str(d.get("node")), "Chuẩn bị")
                         if e.get("type") == "progress":
                             d = e["data"]
@@ -269,6 +270,9 @@ async def submit(req):
             )
         model_id = form.get("model", models.preferred())
         model = models.get_model(model_id)
+        ideo = models.arch_of(model) == "Ideogram 4.6"
+        if ideo:
+            fast = False
         if any(
             j["status"] in active and j.get("model", "default") != model_id
             for j in jobs.values()
@@ -306,6 +310,15 @@ async def submit(req):
         sd = models.directory(model) == models.CHECKPOINTS
         if sd:
             encoder = "Built-in"
+        if ideo and encoder not in workflows.ENCODERS:
+            encoder = next(
+                (
+                    key
+                    for key, name in workflows.ENCODERS.items()
+                    if (comfy / "models/text_encoders" / name).is_file()
+                ),
+                None,
+            )
         if any(
             j["status"] in active and j.get("encoder") != encoder for j in jobs.values()
         ):
@@ -313,6 +326,13 @@ async def submit(req):
         if original:
             p = workflows.replay(original, model)
             w, h = original["width"], original["height"]
+        elif ideo:
+            models.check(encoder in workflows.ENCODERS, "Encoder không hợp lệ")
+            p = workflows.ideogram(
+                text, w, h, int(seed), ref, form.get("magic") == "1"
+            )
+            p["3"]["inputs"]["clip_name"] = workflows.ENCODERS[encoder]
+            p["10"]["inputs"]["unet_name"] = model["file"]
         elif sd:
             p, w, h = workflows.standard(
                 model, text, negative, int(seed), fast, w, h, ref
@@ -324,12 +344,12 @@ async def submit(req):
             p["3"]["inputs"]["clip_name"] = workflows.ENCODERS[encoder]
         if not original:
             models.apply_profile(p, model_id, fast, encoder)
-        steps = p["14"]["inputs"]["steps"]
+        steps = p["14"]["inputs"].get("steps") or p["17"]["inputs"]["steps"]
         forecast = records.forecast(jobs, model_id, encoder, w, h, steps)
         limits = ops.limits(forecast)
         if limits["reason"]:
             raise web.HTTPConflict(text=limits["reason"])
-        if not original and ref:
+        if not original and ref and not ideo:
             await asyncio.to_thread(editor.apply, p, form, ref, w, h, reference)
         hashes = await asyncio.to_thread(workflows.fingerprints, p, model)
         if original:
@@ -337,7 +357,7 @@ async def submit(req):
         edit = (
             original.get("edit")
             if original
-            else (form.get("editorMode") if ref else None)
+            else (form.get("editorMode") if ref and not ideo else None)
         )
         if edit not in ("plain", "paint", "extend"):
             edit = None
@@ -364,7 +384,7 @@ async def submit(req):
             ratio=ratio,
             negative=negative,
             seed=int(seed),
-            steps=p["14"]["inputs"]["steps"],
+            steps=steps,
             start=int(time.time() * 1000),
             width=w,
             height=h,

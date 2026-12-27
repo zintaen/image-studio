@@ -453,7 +453,10 @@ function tasks() {
 }
 function syncMode(){
   const fast = $("[value=fast]");
-  const allowed = $("#pickModel").selectedOptions[0]?.dataset.arch === "Qwen Image 2.1" ? turbo : true;
+  const arch = $("#pickModel").selectedOptions[0]?.dataset.arch;
+  const allowed = arch === "Qwen Image 2.1" ? turbo : arch !== "Ideogram 4.6";
+  const magicWrap = $("#magicWrap");
+  if (magicWrap) magicWrap.hidden = arch !== "Ideogram 4.6";
   if (fast.disabled === allowed) {
     fast.disabled = !allowed;
     fast.defaultChecked = allowed;
